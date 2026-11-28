@@ -21,7 +21,8 @@ sets (they differ). Do not change generated files independently of source.
 | opencode    | `generate-opencode-skills.sh`, `generate-opencode-agents.sh`, `generate-opencode-commands.sh`, `generate-opencode-plugin.sh` | `validate-opencode-skills.sh`, `validate-opencode-agents.sh`, `validate-opencode-commands.sh`, `validate-opencode-plugin.sh` |
 | Antigravity | `generate-antigravity-packages.sh`                                                                                           | `validate-antigravity-packages.sh`                                                                                           |
 | Muse        | `generate-muse-packages.sh`                                                                                                  | `validate-muse-packages.sh`                                                                                                  |
-| OMP         | `generate-omp-skills.sh`                                                                                                     | `validate-omp-skills.sh`                                                                                                     |
+| OMP         | `generate-omp-skills.sh`, `generate-omp-agents.sh`, `generate-omp-commands.sh`, `generate-omp-packages.sh`                   | `validate-omp-skills.sh`, `validate-omp-agents.sh`, `validate-omp-commands.sh`, `validate-omp-packages.sh`                   |
+| Pi          | `generate-pi-skills.sh`                                                                                                      | `validate-pi-skills.sh`                                                                                                      |
 
 All entrypoints above live under `scripts/`. See `scripts/sync.sh --help` for the
 cross-tool `agents` target and inventory generation.

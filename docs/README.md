@@ -13,14 +13,14 @@ Claude-only notes, and path-specific Claude rules live under
 
 ## Layout
 
-| Path             | Purpose                                                                          |
-| ---------------- | -------------------------------------------------------------------------------- |
-| `install/`       | Runtime-specific install guides for Claude, Cursor, Codex, opencode, and OMP.    |
-| `internal/`      | Architecture notes, native-package records, and spike dossiers.                  |
-| `plans/`         | Multi-phase implementation plans — see below.                                    |
-| `releases/`      | One file per tagged release, drafted by `ycc:bundle-release`.                    |
-| `prps/`          | Product Requirements / Plans / Reviews — PRP-workflow artifacts.                 |
-| `inventory.json` | **Generated.** Skill/command/agent manifest. Regenerate via `./scripts/sync.sh`. |
+| Path             | Purpose                                                                                          |
+| ---------------- | ------------------------------------------------------------------------------------------------ |
+| `install/`       | Runtime-specific install guides for Claude, Cursor, Codex, opencode, OMP, Antigravity, and Muse. |
+| `internal/`      | Architecture notes, native-package records, and spike dossiers.                                  |
+| `plans/`         | Multi-phase implementation plans — see below.                                                    |
+| `releases/`      | One file per tagged release, drafted by `ycc:bundle-release`.                                    |
+| `prps/`          | Product Requirements / Plans / Reviews — PRP-workflow artifacts.                                 |
+| `inventory.json` | **Generated.** Skill/command/agent manifest. Regenerate via `./scripts/sync.sh`.                 |
 
 ## Install Guides
 
@@ -33,6 +33,8 @@ Runtime-specific install instructions live under [`install/`](install/):
 - [`install/opencode.md`](install/opencode.md) — opencode-native skills, agents, commands, config, and rules.
 - [`install/agents.md`](install/agents.md) — cross-tool skills in `~/.agents/skills`.
 - [`install/omp.md`](install/omp.md) — OMP (oh-my-pi) native packages, `install.sh install --target omp`, and platform limits.
+- [`install/antigravity.md`](install/antigravity.md) — Google Antigravity install via `install.sh install --target antigravity`.
+- [`install/muse.md`](install/muse.md) — Muse Code install via `install.sh install --target muse`.
 - [`install/v6/README.md`](install/v6/README.md) — native package reference: package IDs, catalog shape, tested versions, evidence.
 
 ## Plans
@@ -57,6 +59,10 @@ template in
 
 Latest entries:
 
+- [`releases/6.5.0.md`](releases/6.5.0.md) computes the required semver bump from complete feature sets and hardens the generated lint-autofix workflow.
+- [`releases/6.4.0.md`](releases/6.4.0.md) adds the `mcp-parity` skill and maps the Haiku tier to `@task` for OMP.
+- [`releases/6.3.1.md`](releases/6.3.1.md) fixes duplicate ycc skills, agents, commands and MCP servers in opencode.
+- [`releases/6.2.1.md`](releases/6.2.1.md) removes the `linear-personal` MCP server; `linear` is the only Linear server.
 - [`releases/6.1.1.md`](releases/6.1.1.md) pins Node.js 22.23.4 and 24.22.1 and markdown-it 14.3.3. Plugin behavior is unchanged.
 - [`releases/6.1.0.md`](releases/6.1.0.md) adds OMP packages (`omp >= 18.12.2`), `install.sh` item selection, and opencode restricted-agent permission fixes.
 - [`releases/6.0.0.md`](releases/6.0.0.md) covers native packages in the Claude, Codex, and Cursor marketplaces, and the installer's migration onto them (automatic since v6.3.0).
@@ -107,6 +113,6 @@ a Linear issue reference. Local mode makes no Linear calls. The contract is
 - Everything else in this directory is hand-edited.
 
 See [`../CONTRIBUTING.md`](../CONTRIBUTING.md) for the scope policy and
-[`../CLAUDE.md`](../CLAUDE.md) for conventional commit rules — notably the
+[`../AGENTS.md`](../AGENTS.md) for conventional commit rules — notably the
 `docs(internal): …` prefix for anything under `docs/plans/`,
 `docs/research/`, or `docs/internal/`.
