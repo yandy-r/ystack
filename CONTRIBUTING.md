@@ -33,18 +33,6 @@ does not run markdownlint.
 Bypass a single operation with `git commit --no-verify` or `git push --no-verify`.
 CI is exempt automatically (`CI=true`).
 
-### Migrating from the old `pre-commit` framework
-
-Earlier versions of this repo used the Python `pre-commit` framework via
-`.pre-commit-config.yaml`. If your local clone still has it wired, clean up before
-running `install-lefthook.sh`:
-
-```bash
-pre-commit uninstall
-# then:
-./scripts/install-lefthook.sh
-```
-
 ### Claude WorktreeCreate hook
 
 The `WorktreeCreate` hook (`ycc/settings/hooks/worktree-create.sh`) ships in the
@@ -245,12 +233,12 @@ These values are sample placeholders (`placeholder: true` in `models.json`); use
 | **General Development**           | `openai/gpt-5.6-sol`   | All other implementation, review, and specialty agents (`implementor`, `code-reviewer`, `typescript-developer`, `python-developer`, built-ins `general`/`explore`, etc.)                                                                                         |
 
 ```bash
-./scripts/sync.sh         # regenerate every Cursor / Codex / opencode / OMP bundle
+./scripts/sync.sh         # regenerate every derived bundle
 ./scripts/validate.sh     # run every validator (this is what CI runs)
 ```
 
-Both accept `--only <targets>` with comma-separated values (`inventory, cursor, codex,
-opencode, omp, json`). The individual generator/validator scripts are still available if you
+Both accept `--only <targets>` with comma-separated values (`./scripts/sync.sh --help`
+and `./scripts/validate.sh --help` list them). The individual generator/validator scripts are still available if you
 need to target a single surface:
 
 ```bash

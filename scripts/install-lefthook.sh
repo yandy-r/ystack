@@ -31,10 +31,6 @@ fi
 # -----------------------------------------------------------------------------
 # Pre-flight: warn on foreign hook manager
 # -----------------------------------------------------------------------------
-if [[ -f "$REPO_ROOT/.pre-commit-config.yaml" ]]; then
-    warn ".pre-commit-config.yaml detected — this repo may still be wired to the pre-commit framework."
-    warn "Run 'pre-commit uninstall' (and optionally delete .pre-commit-config.yaml) before continuing."
-fi
 if [[ -d "$REPO_ROOT/.husky" ]]; then
     warn ".husky/ directory detected — husky may still be wired. Remove it if you're migrating to lefthook."
 fi

@@ -1,7 +1,7 @@
 # lefthook.yml — git hook manager for ystack
 #
 # Install with ./scripts/install-lefthook.sh or `npm install` (the `prepare`
-# script triggers `lefthook install`). See docs/lefthook-usage.md for details.
+# script triggers `lefthook install`).
 #
 # Bypass a hook once:   git commit --no-verify / git push --no-verify
 # Skip in CI:           lefthook checks CI=true automatically; no config needed.

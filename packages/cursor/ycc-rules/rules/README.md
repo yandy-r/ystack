@@ -1,6 +1,6 @@
 # Cursor and OMP rule sources
 
-This tree supplies Cursor rule content, generated as `.cursor-plugin/rules/**/*.mdc`,
+This tree supplies Cursor rule content, generated as `packages/cursor/ycc-rules/rules/**/*.mdc`,
 and OMP rule content, generated as flat `packages/omp/ycc-rules/rules/ycc-*.md`.
 No Claude, Codex or opencode rules generator/installer loads this tree as rules.
 Exception: the `hooks-workflow` skill reads `common/hooks.md` and language `hooks.md`
@@ -53,8 +53,8 @@ folders to the project's `.cursor/rules/`:
 
 ```bash
 mkdir -p .cursor/rules
-cp -r /path/to/ystack/.cursor-plugin/rules/common .cursor/rules/
-cp -r /path/to/ystack/.cursor-plugin/rules/python .cursor/rules/
+cp -r /path/to/ystack/packages/cursor/ycc-rules/rules/common .cursor/rules/
+cp -r /path/to/ystack/packages/cursor/ycc-rules/rules/python .cursor/rules/
 ```
 
 Keep directories intact to avoid colliding filenames. Choose only the stacks you
