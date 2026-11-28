@@ -238,7 +238,7 @@ These values are sample placeholders (`placeholder: true` in `models.json`); use
 ```
 
 Both accept `--only <targets>` with comma-separated values (`./scripts/sync.sh --help`
-lists them). The individual generator/validator scripts are still available if you
+and `./scripts/validate.sh --help` list them). The individual generator/validator scripts are still available if you
 need to target a single surface:
 
 ```bash
