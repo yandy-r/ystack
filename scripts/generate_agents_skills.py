@@ -31,6 +31,8 @@ from generate_agents_common import (
     SRC_SKILLS_DIR,
     VERBATIM_SKILL_FILES,
     WORKTREE_DEFAULT_AGENTS_LINE,
+    Payload,
+    Tree,
     apply_agents_text_transforms,
     load_agent_aliases,
     rewrite_agents_plugin_paths,
@@ -142,6 +144,17 @@ BUNDLE_RELEASE_RESTORE = (
     (".agents-plugin/marketplace.json", ".claude-plugin/marketplace.json"),
     (".agents-plugin/skills/bundle-release", "ycc/skills/bundle-release"),
 )
+
+
+def skill_tree(layout: SkillLayout) -> Tree:
+    """Render skills through the flat-skills writer into a temp dir and return them as a tree."""
+    tree: Tree = {}
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        for rel in sorted(write_tree(root, dry_run=False, layout=layout)):
+            path = root / rel
+            tree[rel] = Payload(path.read_bytes(), bool(path.stat().st_mode & stat.S_IXUSR))
+    return tree
 
 
 def write_tree(dest_root: Path, dry_run: bool, layout: SkillLayout = AGENTS_LAYOUT) -> set[Path]:

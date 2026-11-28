@@ -38,7 +38,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from owned_tree import place_copy, relocate_tree, remove_tree, tree_digest
+from owned_tree import load_state, place_copy, relocate_tree, remove_tree, save_state, tree_digest
+from owned_tree import parse_packages as parse_owned_packages
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_SOURCE = REPO_ROOT / "packages/muse"
@@ -66,31 +67,6 @@ def relocated() -> bool:
 
 def state_path() -> Path:
     return Path.home() / ".config/ycc/muse-install.json"
-
-
-def load_state() -> dict[str, Any]:
-    path = state_path()
-    if not path.is_file():
-        return {"version": STATE_VERSION, "packages": {}}
-    try:
-        state = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError) as exc:
-        raise SystemExit(f"muse: unreadable ownership state {path}: {exc}") from None
-    if (
-        not isinstance(state, dict)
-        or state.get("version") != STATE_VERSION
-        or not isinstance(state.get("packages"), dict)
-    ):
-        raise SystemExit(f"muse: unsupported ownership state in {path}")
-    return state
-
-
-def save_state(state: dict[str, Any]) -> None:
-    path = state_path()
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_suffix(".tmp")
-    tmp.write_text(json.dumps(state, indent=2, sort_keys=True) + "\n", encoding="utf-8")
-    tmp.replace(path)
 
 
 def resolve_muse() -> str | None:
@@ -257,17 +233,11 @@ def remove_one(ctx: Context, state: dict[str, Any], name: str, installed: set[st
 
 
 def parse_packages(value: str | None) -> tuple[str, ...]:
-    if not value:
-        return PACKAGES
-    names = tuple(dict.fromkeys(part.strip() for part in value.split(",") if part.strip()))
-    unknown = [name for name in names if name not in PACKAGES]
-    if unknown:
-        raise SystemExit(f"muse: unknown package(s) {', '.join(unknown)} (known: {', '.join(PACKAGES)})")
-    return names
+    return parse_owned_packages(value, PACKAGES, "muse")
 
 
 def run(action: str, ctx: Context, names: Sequence[str]) -> int:
-    state = load_state()
+    state = load_state(state_path(), STATE_VERSION, "muse")
     print(f"muse: {action} via {ctx.muse} (owned copies in {package_dir()})")
     try:
         installed = ctx.installed()
@@ -282,12 +252,12 @@ def run(action: str, ctx: Context, names: Sequence[str]) -> int:
             print(f"[err] muse: {exc}", file=sys.stderr)
             failed += 1
     if not ctx.dry_run and (state["packages"] or state_path().exists()):
-        save_state(state)
+        save_state(state_path(), state)
     return 1 if failed else 0
 
 
 def status() -> int:
-    state = load_state()
+    state = load_state(state_path(), STATE_VERSION, "muse")
     rows = {}
     for name in PACKAGES:
         dest = package_dir() / name

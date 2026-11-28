@@ -23,8 +23,13 @@ Key porting facts (vs Claude Code):
 
 from __future__ import annotations
 
+import json
 import re
-from collections.abc import Callable
+import stat
+from collections.abc import Callable, Iterable, Mapping
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
 
 from generate_codex_common import (
     expand_quoted_home,
@@ -59,6 +64,16 @@ __all__ = [
     "parse_frontmatter",
     "rewrite_agents_plugin_paths",
     "AGENTS_VERBATIM_EXCLUDE",
+    "Payload",
+    "Tree",
+    "agent_files",
+    "check_package_tree",
+    "json_payload",
+    "map_tools",
+    "read_json",
+    "read_lockstep_version",
+    "source_tools",
+    "write_package_tree",
     "AGENTS_SKILL_KEYS",
     "WORKTREE_DEFAULT_AGENTS_LINE",
     "quoted_home_root",
@@ -97,7 +112,7 @@ def rewrite_agents_plugin_paths(text: str, install_root: str = HOME_INSTALL_AGEN
     def replace(match: re.Match[str]) -> str:
         path_text = match.group(1)
         if path_text.startswith("_shared/"):
-            return f"{install_root}/ycc-shared/{path_text[len('_shared/'):]}"
+            return f"{install_root}/ycc-shared/{path_text[len('_shared/') :]}"
         return f"{install_root}/skills/{path_text}"
 
     return re.sub(pattern, replace, text)
@@ -236,3 +251,109 @@ def transform_skill_markdown(
         ]
 
     return dump_frontmatter(payload) + transformed_body
+
+
+# ---------------------------------------------------------------------------
+# Generated-package tree helpers shared by the Antigravity and Muse generators.
+# ---------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class Payload:
+    content: bytes
+    executable: bool = False
+
+
+Tree = dict[Path, Payload]
+
+
+def read_json(path: Path) -> Any:
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def json_payload(value: Any) -> Payload:
+    return Payload((json.dumps(value, indent=2, ensure_ascii=False) + "\n").encode("utf-8"))
+
+
+def read_lockstep_version(plugin_path: Path) -> str:
+    version = read_json(plugin_path).get("version")
+    if not isinstance(version, str) or not version.strip():
+        raise ValueError(f"{plugin_path}: missing nonempty version")
+    return version
+
+
+def source_tools(value: object, agent: str) -> list[str]:
+    if value is None:
+        return []
+    items = [part.strip() for part in value.split(",")] if isinstance(value, str) else value
+    if not isinstance(items, list) or not all(isinstance(item, str) for item in items):
+        raise ValueError(f"agent {agent}: tools must be a string or list of strings")
+    return [item for item in items if item]
+
+
+def map_tools(tools: list[str], agent: str, tool_map: Mapping[str, tuple[str, ...]], label: str) -> list[str]:
+    """Map Claude tool names through the closed ``tool_map``; an unknown tool fails the run."""
+    mapped: list[str] = []
+    for tool in tools:
+        base = tool.split("(", 1)[0].strip()
+        if base.startswith("mcp__"):
+            continue  # MCP tools arrive through the ycc-mcp plugin, not the tools list.
+        if base not in tool_map:
+            raise ValueError(f"agent {agent}: no {label} mapping for tool {tool!r}")
+        for name in tool_map[base]:
+            if name not in mapped:
+                mapped.append(name)
+    return mapped
+
+
+def agent_files(source_dir: Path, render: Callable[[str], str]) -> Tree:
+    """Render every ``source_dir/*.md`` agent through ``render`` into ``agents/<name>.md``."""
+    tree: Tree = {}
+    for path in sorted(source_dir.glob("*.md")):
+        tree[Path("agents") / path.name] = Payload(render(path.read_text(encoding="utf-8")).encode("utf-8"))
+    if not tree:
+        raise ValueError(f"{source_dir}: no agents found")
+    return tree
+
+
+def write_package_tree(tree: Tree, root: Path, packages: Iterable[str]) -> None:
+    for rel, payload in tree.items():
+        out = root / rel
+        out.parent.mkdir(parents=True, exist_ok=True)
+        if not out.exists() or out.read_bytes() != payload.content:
+            out.write_bytes(payload.content)
+        mode = 0o755 if payload.executable else 0o644
+        if stat.S_IMODE(out.stat().st_mode) != mode:
+            out.chmod(mode)
+    # Prune files the generator no longer emits, then empty directories.
+    for key in packages:
+        package_dir = root / key
+        if not package_dir.is_dir():
+            continue
+        for path in sorted(package_dir.rglob("*"), key=lambda p: len(p.parts), reverse=True):
+            rel = path.relative_to(root)
+            if path.is_file() and rel not in tree:
+                path.unlink()
+            elif path.is_dir() and not any(path.iterdir()):
+                path.rmdir()
+
+
+def check_package_tree(tree: Tree, root: Path, packages: Iterable[str]) -> list[str]:
+    diffs: list[str] = []
+    for rel, payload in sorted(tree.items()):
+        path = root / rel
+        if not path.is_file():
+            diffs.append(f"missing: {rel}")
+        elif path.read_bytes() != payload.content:
+            diffs.append(f"drift: {rel}")
+        elif bool(path.stat().st_mode & stat.S_IXUSR) != payload.executable:
+            diffs.append(f"mode: {rel}")
+    for key in packages:
+        package_dir = root / key
+        if package_dir.is_dir():
+            diffs += [
+                f"extra: {path.relative_to(root)}"
+                for path in sorted(package_dir.rglob("*"))
+                if path.is_file() and path.relative_to(root) not in tree
+            ]
+    return diffs

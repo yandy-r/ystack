@@ -33,9 +33,10 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from owned_tree import load_state, remove_tree, save_state, tree_digest
+from owned_tree import parse_packages as parse_owned_packages
 from owned_tree import place_copy as place_owned_copy
 from owned_tree import relocate_tree as relocate_text
-from owned_tree import remove_tree, tree_digest
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_SOURCE = REPO_ROOT / "packages/antigravity"
@@ -70,31 +71,6 @@ def relocate_tree(root: Path, plugins: Path) -> None:
 
 def state_path() -> Path:
     return Path.home() / ".config/ycc/antigravity-install.json"
-
-
-def load_state() -> dict[str, Any]:
-    path = state_path()
-    if not path.is_file():
-        return {"version": STATE_VERSION, "packages": {}}
-    try:
-        state = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError) as exc:
-        raise SystemExit(f"antigravity: unreadable ownership state {path}: {exc}") from None
-    if (
-        not isinstance(state, dict)
-        or state.get("version") != STATE_VERSION
-        or not isinstance(state.get("packages"), dict)
-    ):
-        raise SystemExit(f"antigravity: unsupported ownership state in {path}")
-    return state
-
-
-def save_state(state: dict[str, Any]) -> None:
-    path = state_path()
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_suffix(".tmp")
-    tmp.write_text(json.dumps(state, indent=2, sort_keys=True) + "\n", encoding="utf-8")
-    tmp.replace(path)
 
 
 def place_copy(src: Path, dest: Path) -> None:
@@ -224,13 +200,7 @@ def remove_one(ctx: Context, state: dict[str, Any], name: str) -> None:
 
 
 def parse_packages(value: str | None) -> tuple[str, ...]:
-    if not value:
-        return PACKAGES
-    names = tuple(dict.fromkeys(part.strip() for part in value.split(",") if part.strip()))
-    unknown = [name for name in names if name not in PACKAGES]
-    if unknown:
-        raise SystemExit(f"antigravity: unknown package(s) {', '.join(unknown)} (known: {', '.join(PACKAGES)})")
-    return names
+    return parse_owned_packages(value, PACKAGES, "antigravity")
 
 
 def run(action: str, ctx: Context, names: Sequence[str]) -> int:
@@ -242,7 +212,7 @@ def run(action: str, ctx: Context, names: Sequence[str]) -> int:
             file=sys.stderr,
         )
         return 1
-    state = load_state()
+    state = load_state(state_path(), STATE_VERSION, "antigravity")
     route = f"agy plugin ({ctx.agy})" if ctx.agy else f"owned copy in {plugins_dir()}"
     print(f"antigravity: {action} via {route}")
     failed = 0
@@ -253,12 +223,12 @@ def run(action: str, ctx: Context, names: Sequence[str]) -> int:
             print(f"[err] antigravity: {exc}", file=sys.stderr)
             failed += 1
     if not ctx.dry_run and (state["packages"] or state_path().exists()):
-        save_state(state)
+        save_state(state_path(), state)
     return 1 if failed else 0
 
 
 def status() -> int:
-    state = load_state()
+    state = load_state(state_path(), STATE_VERSION, "antigravity")
     rows = {}
     for name in PACKAGES:
         dest = plugins_dir() / name
