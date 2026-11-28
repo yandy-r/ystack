@@ -239,7 +239,6 @@ In your emitted plan:
 
    Substitute the concrete `<repo>` and `<feature>` values; keep `<repo-root>/.opencode/worktrees/`
    as this runtime's worktree root. All tasks - parallel and sequential - share this one path.
-   Do NOT add a `**Children**:` list and do NOT add per-task `**Worktree**:` annotations.
 ```
 
 ## 9. Dependency Resolution and Batching

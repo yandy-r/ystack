@@ -175,7 +175,7 @@ Dispatch a single `prp-researcher` agent via the `Agent` tool, in codebase mode,
 
 By default (`WORKTREE_MODE=true`), append the following directive to the researcher prompt. Omit when `--no-worktree` was passed (`WORKTREE_MODE=false`):
 
-> **WORKTREE MODE:** The plan you are helping to build will include worktree annotations. In the emitted plan, include a `## Worktree Setup` section with a single `**Parent**:` line naming the feature worktree; no `**Children**:` list; no per-task `**Worktree**:` annotations. All tasks (parallel and sequential) share this one feature worktree path. Follow `${CURSOR_PLUGIN_ROOT}/skills/_shared/references/worktree-strategy.md` for the naming scheme and annotation format.
+> **WORKTREE MODE:** The plan you are helping to build will include worktree annotations. In the emitted plan, include a `## Worktree Setup` section with a single `**Parent**:` line naming the feature worktree. All tasks (parallel and sequential) share this one feature worktree path. Follow `${CURSOR_PLUGIN_ROOT}/skills/_shared/references/worktree-strategy.md` for the naming scheme and annotation format.
 
 ### Path B — Parallel sub-agents (`PARALLEL_MODE=true`)
 
@@ -194,7 +194,7 @@ Before dispatch, ensure the `prp-research` directory after the Linear gate when 
 
 By default (`WORKTREE_MODE=true`), append the following directive to each researcher prompt. Omit when `--no-worktree` was passed (`WORKTREE_MODE=false`):
 
-> **WORKTREE MODE:** The plan you are helping to build will include worktree annotations. In the emitted plan, include a `## Worktree Setup` section with a single `**Parent**:` line naming the feature worktree; no `**Children**:` list; no per-task `**Worktree**:` annotations. All tasks (parallel and sequential) share this one feature worktree path. Follow `${CURSOR_PLUGIN_ROOT}/skills/_shared/references/worktree-strategy.md` for the naming scheme and annotation format.
+> **WORKTREE MODE:** The plan you are helping to build will include worktree annotations. In the emitted plan, include a `## Worktree Setup` section with a single `**Parent**:` line naming the feature worktree. All tasks (parallel and sequential) share this one feature worktree path. Follow `${CURSOR_PLUGIN_ROOT}/skills/_shared/references/worktree-strategy.md` for the naming scheme and annotation format.
 
 After all 3 return: merge tables, de-duplicate, verify all 8 categories covered.
 
@@ -353,7 +353,7 @@ Use the feature slug resolved in Phase 1 for `<feature-slug>` (never derive it f
 - **Parent**: <repo-root>/.cursor/worktrees/<repo>-<feature-slug>/ (branch: feat/<feature-slug>)
 ```
 
-All tasks — parallel and sequential — share this one feature worktree path. No `**Children**:` list and no per-task `**Worktree**:` annotation lines are emitted.
+All tasks — parallel and sequential — share this one feature worktree path.
 
 > **Plan-file handoff**: in local mode, leave `$OUT` in the current checkout; the implementor (`prp-implement`) will **move** it into the feature worktree once created — do not pre-write or copy it there (see `worktree-strategy.md` §7). In linear mode, never move the cache; the implementor loads the plan from it via `/prp-implement --store=linear {resolved cached plan path or Linear Document URL}`.
 

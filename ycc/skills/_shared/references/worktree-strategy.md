@@ -205,8 +205,7 @@ When `--base-ref` is supplied:
 ## 2. Plan annotation format
 
 Planners that support worktree output emit a top-level `## Worktree Setup`
-section. Implementors use it to resolve the single path and feature slug. No
-per-task or per-parallel child paths are **required** by the new contract.
+section. Implementors use it to resolve the single path and feature slug.
 
 ### Top-level `## Worktree Setup` section
 
@@ -221,27 +220,15 @@ Placed at the top of the plan, after frontmatter and before the first batch or s
 ```
 
 `<worktree-root>` is the creating runtime's root from the per-runtime table
-above. The `**Parent**:` line names the one feature worktree path. Do **not**
-add a `**Children**:` list in new plans; parallel work happens **inside** this
-path.
-
-### Legacy fields (back-compat, not part of the new contract)
-
-Older plans may still include:
-
-- A `**Children**:` bullet list (per parallel task)
-- A per-task line: `- **Worktree**: <path> ...` inside a task block
-
-Parsers that support legacy plans may read these for migration or display, but
-the shared **default** is: **one** worktree, no fan-in merge.
+above. The `**Parent**:` line is the only annotation: it names the one feature
+worktree path, and parallel work happens **inside** this path.
 
 ### Review / PR review artifacts
 
 For `code-review` + `review-fix`, the `## Worktree Setup` block should list
 only the feature worktree (same `**Parent**:` form). The PR head branch is
 expressed via `--base-ref` when creating that worktree — not by spawning extra
-per-severity worktrees. Legacy artifacts that listed severity-keyed “children”
-are deprecated; prefer a single `**Parent**:` only.
+per-severity worktrees.
 
 ### Sequential vs parallel tasks
 
