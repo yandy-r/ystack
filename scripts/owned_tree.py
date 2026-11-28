@@ -4,12 +4,14 @@
 ``antigravity_install.py`` and ``muse_install.py`` both place a ycc-owned copy
 of a generated package on disk, fingerprint it so edits are detected, and point
 its default home-folder references at a relocated folder when an override is
-set. These helpers hold that logic once.
+set. These helpers hold that logic once, along with the ownership-state file and
+package-list parsing the two installers share.
 """
 
 from __future__ import annotations
 
 import hashlib
+import json
 import os
 import shutil
 import stat
@@ -84,3 +86,34 @@ def place_copy(src: Path, dest: Path, rewrite: Callable[[Path], None] | None = N
     finally:
         if staging.exists():
             remove_tree(staging)
+
+
+def load_state(path: Path, version: int, label: str) -> dict[str, Any]:
+    """Read the ownership state at ``path``; an absent file is an empty state."""
+    if not path.is_file():
+        return {"version": version, "packages": {}}
+    try:
+        state = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise SystemExit(f"{label}: unreadable ownership state {path}: {exc}") from None
+    if not isinstance(state, dict) or state.get("version") != version or not isinstance(state.get("packages"), dict):
+        raise SystemExit(f"{label}: unsupported ownership state in {path}")
+    return state
+
+
+def save_state(path: Path, state: dict[str, Any]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(".tmp")
+    tmp.write_text(json.dumps(state, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    tmp.replace(path)
+
+
+def parse_packages(value: str | None, known: Sequence[str], label: str) -> tuple[str, ...]:
+    """Split a comma-separated package list (all of ``known`` when empty); reject unknown names."""
+    if not value:
+        return tuple(known)
+    names = tuple(dict.fromkeys(part.strip() for part in value.split(",") if part.strip()))
+    unknown = [name for name in names if name not in known]
+    if unknown:
+        raise SystemExit(f"{label}: unknown package(s) {', '.join(unknown)} (known: {', '.join(known)})")
+    return names

@@ -23,6 +23,7 @@ import yaml
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import generate_muse_packages as gen  # noqa: E402
+from generate_agents_common import Tree  # noqa: E402
 
 FRONTMATTER = re.compile(r"^---\n(.*?)\n---\n", re.DOTALL)
 
@@ -36,7 +37,7 @@ def frontmatter(text: str) -> dict[str, object]:
 
 
 class GeneratorTests(unittest.TestCase):
-    tree: gen.Tree
+    tree: Tree
 
     @classmethod
     def setUpClass(cls) -> None:

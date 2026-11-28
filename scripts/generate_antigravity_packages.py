@@ -32,26 +32,31 @@ Source of truth: ycc/. Output is deterministic; ``--check`` fails on drift.
 from __future__ import annotations
 
 import argparse
-import json
 import posixpath
 import re
-import stat
 import sys
-import tempfile
 from collections.abc import Mapping
-from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
 import yaml
 from generate_agents_common import (
+    Payload,
+    Tree,
+    agent_files,
     apply_agents_text_transforms,
+    check_package_tree,
     dump_frontmatter,
+    json_payload,
     load_agent_aliases,
     parse_frontmatter,
+    read_json,
+    read_lockstep_version,
+    source_tools,
+    write_package_tree,
 )
-from generate_agents_skills import SkillLayout
-from generate_agents_skills import write_tree as write_skill_tree
+from generate_agents_common import map_tools as shared_map_tools
+from generate_agents_skills import SkillLayout, skill_tree
 from generate_omp_rules import build_rules as build_omp_rules
 from mcp_secret_audit import PLACEHOLDER, audit_no_secret_literals, load_mcp_config
 
@@ -109,28 +114,8 @@ RULE_MAX_BYTES = 24_000
 _RULE_LINK_RE = re.compile(r"\]\(rule://(ycc-[a-z0-9-]+)\)")
 
 
-@dataclass(frozen=True)
-class Payload:
-    content: bytes
-    executable: bool = False
-
-
-Tree = dict[Path, Payload]
-
-
-def read_json(path: Path) -> Any:
-    return json.loads(path.read_text(encoding="utf-8"))
-
-
-def json_payload(value: Any) -> Payload:
-    return Payload((json.dumps(value, indent=2, ensure_ascii=False) + "\n").encode("utf-8"))
-
-
 def lockstep_version() -> str:
-    version = read_json(SOURCE_PLUGIN_PATH).get("version")
-    if not isinstance(version, str) or not version.strip():
-        raise ValueError(f"{SOURCE_PLUGIN_PATH}: missing nonempty version")
-    return version
+    return read_lockstep_version(SOURCE_PLUGIN_PATH)
 
 
 def plugin_manifest(key: str, version: str) -> dict[str, Any]:
@@ -152,17 +137,6 @@ def plugin_manifest(key: str, version: str) -> dict[str, Any]:
 # ---------------------------------------------------------------------------
 
 
-def skill_tree() -> Tree:
-    """Render skills through the shared flat-skills writer into a temp dir."""
-    tree: Tree = {}
-    with tempfile.TemporaryDirectory() as tmp:
-        root = Path(tmp)
-        for rel in sorted(write_skill_tree(root, dry_run=False, layout=SKILL_LAYOUT)):
-            path = root / rel
-            tree[rel] = Payload(path.read_bytes(), bool(path.stat().st_mode & stat.S_IXUSR))
-    return tree
-
-
 def agent_model_map() -> dict[str, str]:
     target = read_json(MODELS_PATH).get("targets", {}).get("antigravity")
     models = target.get("agentModels") if isinstance(target, dict) else None
@@ -176,27 +150,8 @@ def agent_model_map() -> dict[str, str]:
     return {str(k): str(v) for k, v in models.items()}
 
 
-def source_tools(value: object, agent: str) -> list[str]:
-    if value is None:
-        return []
-    items = [part.strip() for part in value.split(",")] if isinstance(value, str) else value
-    if not isinstance(items, list) or not all(isinstance(item, str) for item in items):
-        raise ValueError(f"agent {agent}: tools must be a string or list of strings")
-    return [item for item in items if item]
-
-
 def map_tools(tools: list[str], agent: str) -> list[str]:
-    mapped: list[str] = []
-    for tool in tools:
-        base = tool.split("(", 1)[0].strip()
-        if base.startswith("mcp__"):
-            continue  # MCP tools arrive through the ycc-mcp plugin, not the tools list.
-        if base not in TOOL_MAP:
-            raise ValueError(f"agent {agent}: no Antigravity mapping for tool {tool!r}")
-        for name in TOOL_MAP[base]:
-            if name not in mapped:
-                mapped.append(name)
-    return mapped
+    return shared_map_tools(tools, agent, TOOL_MAP, "Antigravity")
 
 
 def antigravity_text(text: str, aliases: dict[str, str]) -> str:
@@ -227,13 +182,7 @@ def transform_agent(raw: str, aliases: dict[str, str], models: Mapping[str, str]
 def agent_tree() -> Tree:
     aliases = load_agent_aliases()
     models = agent_model_map()
-    tree: Tree = {}
-    for path in sorted(SOURCE_AGENTS_DIR.glob("*.md")):
-        text = transform_agent(path.read_text(encoding="utf-8"), aliases, models)
-        tree[Path("agents") / path.name] = Payload(text.encode("utf-8"))
-    if not tree:
-        raise ValueError(f"{SOURCE_AGENTS_DIR}: no agents found")
-    return tree
+    return agent_files(SOURCE_AGENTS_DIR, lambda raw: transform_agent(raw, aliases, models))
 
 
 # ---------------------------------------------------------------------------
@@ -327,7 +276,7 @@ def build() -> Tree:
     """Return every generated file, keyed by path relative to OUTPUT_ROOT."""
     version = lockstep_version()
     components: dict[str, Tree] = {
-        "ycc": {**skill_tree(), **agent_tree()},
+        "ycc": {**skill_tree(SKILL_LAYOUT), **agent_tree()},
         "ycc-mcp": mcp_tree(),
         "ycc-rules": rules_tree(),
     }
@@ -340,46 +289,11 @@ def build() -> Tree:
 
 
 def write(tree: Tree, root: Path = OUTPUT_ROOT) -> None:
-    for rel, payload in tree.items():
-        out = root / rel
-        out.parent.mkdir(parents=True, exist_ok=True)
-        if not out.exists() or out.read_bytes() != payload.content:
-            out.write_bytes(payload.content)
-        mode = 0o755 if payload.executable else 0o644
-        if stat.S_IMODE(out.stat().st_mode) != mode:
-            out.chmod(mode)
-    # Prune files this generator no longer emits, then empty directories.
-    for key in PACKAGES:
-        package_dir = root / key
-        if not package_dir.is_dir():
-            continue
-        for path in sorted(package_dir.rglob("*"), key=lambda p: len(p.parts), reverse=True):
-            rel = path.relative_to(root)
-            if path.is_file() and rel not in tree:
-                path.unlink()
-            elif path.is_dir() and not any(path.iterdir()):
-                path.rmdir()
+    write_package_tree(tree, root, PACKAGES)
 
 
 def check(tree: Tree, root: Path = OUTPUT_ROOT) -> list[str]:
-    diffs: list[str] = []
-    for rel, payload in sorted(tree.items()):
-        path = root / rel
-        if not path.is_file():
-            diffs.append(f"missing: {rel}")
-        elif path.read_bytes() != payload.content:
-            diffs.append(f"drift: {rel}")
-        elif bool(path.stat().st_mode & stat.S_IXUSR) != payload.executable:
-            diffs.append(f"mode: {rel}")
-    for key in PACKAGES:
-        package_dir = root / key
-        if package_dir.is_dir():
-            diffs += [
-                f"extra: {path.relative_to(root)}"
-                for path in sorted(package_dir.rglob("*"))
-                if path.is_file() and path.relative_to(root) not in tree
-            ]
-    return diffs
+    return check_package_tree(tree, root, PACKAGES)
 
 
 def main(argv: list[str] | None = None) -> int:
