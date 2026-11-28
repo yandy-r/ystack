@@ -7,7 +7,6 @@
 #
 # Every test runs in throwaway git repos under a temp dir with an isolated git
 # config, so the caller's repositories and global git settings are never used.
-# The harness below is copied from scripts/test-release-model.sh.
 set -uo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -17,12 +16,8 @@ PREP="${SHARED}/prepare-feature-branch.sh"
 GUARD="${SHARED}/pr-guard.sh"
 CREATE_PR="${REPO_ROOT}/ycc/skills/git-workflow/scripts/create-pr.sh"
 
-PASS=0
-FAIL=0
-
-RED=$'\033[0;31m'
-GREEN=$'\033[0;32m'
-NC=$'\033[0m'
+# shellcheck source=scripts/lib/test-assert.sh
+source "${SCRIPT_DIR}/lib/test-assert.sh"
 
 # Git hooks (pre-push runs validate.sh) export GIT_DIR, GIT_WORK_TREE,
 # GIT_INDEX_FILE and friends. Left set, they would point every sandbox git
@@ -50,40 +45,6 @@ cat >"${GIT_CONFIG_GLOBAL}" <<'EOF'
 [tag]
 	gpgsign = false
 EOF
-
-ok() {
-  PASS=$((PASS + 1))
-  printf '%s[pass]%s %s\n' "${GREEN}" "${NC}" "$1"
-}
-
-ko() {
-  FAIL=$((FAIL + 1))
-  printf '%s[FAIL]%s %s\n' "${RED}" "${NC}" "$1"
-  [[ -n "${2:-}" ]] && printf '       %s\n' "$2"
-}
-
-assert_eq() {
-  local actual="$1" expected="$2" name="$3"
-  if [[ "$actual" == "$expected" ]]; then
-    ok "$name"
-  else
-    ko "$name" "expected: $(printf '%q' "$expected") got: $(printf '%q' "$actual")"
-  fi
-}
-
-assert_contains() {
-  local haystack="$1" needle="$2" name="$3"
-  if [[ "$haystack" == *"$needle"* ]]; then
-    ok "$name"
-  else
-    ko "$name" "missing: $needle"
-  fi
-}
-
-assert_exit() {
-  local actual="$1" expected="$2" name="$3"
-  assert_eq "$actual" "$expected" "$name (exit $expected)"
-}
 
 # mkrepo — create a repo with one commit on main and a bare origin; echo path.
 mkrepo() {
