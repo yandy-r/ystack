@@ -23,12 +23,8 @@ GIT_CLEANUP_SKILL="${REPO_ROOT}/ycc/skills/git-cleanup/SKILL.md"
 GIT_CLEANUP_RULES="${REPO_ROOT}/ycc/skills/git-cleanup/references/active-code-rules.md"
 GIT_CLEANUP_AGENT="${REPO_ROOT}/ycc/agents/git-cleanup.md"
 POINTER_TARGETS="${REPO_ROOT}/ycc/skills/release-model/scripts/pointer-targets.sh"
-PASS=0
-FAIL=0
-
-RED=$'\033[0;31m'
-GREEN=$'\033[0;32m'
-NC=$'\033[0m'
+# shellcheck source=scripts/lib/test-assert.sh
+source "${SCRIPT_DIR}/lib/test-assert.sh"
 
 # Git hooks (pre-push runs validate.sh) export GIT_DIR, GIT_WORK_TREE,
 # GIT_INDEX_FILE and friends. Left set, they would point every sandbox git
@@ -56,26 +52,6 @@ cat >"${GIT_CONFIG_GLOBAL}" <<'EOF'
 	gpgsign = false
 EOF
 
-ok() {
-  PASS=$((PASS + 1))
-  printf '%s[pass]%s %s\n' "${GREEN}" "${NC}" "$1"
-}
-
-ko() {
-  FAIL=$((FAIL + 1))
-  printf '%s[FAIL]%s %s\n' "${RED}" "${NC}" "$1"
-  [[ -n "${2:-}" ]] && printf '       %s\n' "$2"
-}
-
-assert_eq() {
-  local actual="$1" expected="$2" name="$3"
-  if [[ "$actual" == "$expected" ]]; then
-    ok "$name"
-  else
-    ko "$name" "expected: $(printf '%q' "$expected") got: $(printf '%q' "$actual")"
-  fi
-}
-
 assert_le() {
   local actual="$1" limit="$2" name="$3"
   if [[ "$actual" -le "$limit" ]]; then
@@ -83,20 +59,6 @@ assert_le() {
   else
     ko "$name" "expected <= ${limit}, got ${actual}"
   fi
-}
-
-assert_contains() {
-  local haystack="$1" needle="$2" name="$3"
-  if [[ "$haystack" == *"$needle"* ]]; then
-    ok "$name"
-  else
-    ko "$name" "missing: $needle"
-  fi
-}
-
-assert_exit() {
-  local actual="$1" expected="$2" name="$3"
-  assert_eq "$actual" "$expected" "$name (exit $expected)"
 }
 
 # mkrepo — create a repo with one commit on main and a bare origin; echo path.

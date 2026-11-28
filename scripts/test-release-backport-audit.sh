@@ -11,12 +11,8 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 AUDIT="${REPO_ROOT}/ycc/skills/_shared/scripts/backport-audit.sh"
 
-PASS=0
-FAIL=0
-
-RED=$'\033[0;31m'
-GREEN=$'\033[0;32m'
-NC=$'\033[0m'
+# shellcheck source=scripts/lib/test-assert.sh
+source "${SCRIPT_DIR}/lib/test-assert.sh"
 
 # Git hooks export GIT_DIR and friends; left set, they would point sandbox git
 # calls at the caller's repository.
@@ -41,39 +37,6 @@ cat >"${GIT_CONFIG_GLOBAL}" <<'EOF'
 [tag]
 	gpgsign = false
 EOF
-
-ok() {
-  PASS=$((PASS + 1))
-  printf '%s[pass]%s %s\n' "${GREEN}" "${NC}" "$1"
-}
-
-ko() {
-  FAIL=$((FAIL + 1))
-  printf '%s[FAIL]%s %s\n' "${RED}" "${NC}" "$1"
-  [[ -n "${2:-}" ]] && printf '       %s\n' "$2"
-}
-
-assert_eq() {
-  local actual="$1" expected="$2" name="$3"
-  if [[ "$actual" == "$expected" ]]; then
-    ok "$name"
-  else
-    ko "$name" "expected: $(printf '%q' "$expected") got: $(printf '%q' "$actual")"
-  fi
-}
-
-assert_contains() {
-  local haystack="$1" needle="$2" name="$3"
-  if [[ "$haystack" == *"$needle"* ]]; then
-    ok "$name"
-  else
-    ko "$name" "missing: $needle"
-  fi
-}
-
-assert_exit() {
-  assert_eq "$1" "$2" "$3 (exit $2)"
-}
 
 # write_releasing <dir> <block-body> — write a RELEASING.md with a state block.
 write_releasing() {
