@@ -5,18 +5,12 @@
 # Output format (one task per line):
 #   TASK_ID|TASK_TITLE|DEPENDENCIES
 #
-# Under the single-worktree contract (GitHub #79 Phase 2), per-task
-# **Worktree**: annotations are no longer emitted by planners. The fourth
-# pipe field (WORKTREE_PATH) has been removed.
-#
-# Additionally, two header lines are emitted BEFORE the task rows when a
-# "## Worktree Setup" section is detected in the plan (only **Parent** is required
-# for the single-worktree contract; a **Children** list is not required):
+# Two header lines are emitted BEFORE the task rows when the plan has a
+# "## Worktree Setup" section (its **Parent** line supplies the path):
 #   WT_PARENT_PATH=<path>
 #   WT_FEATURE_SLUG=<slug>
 #
-# When no "## Worktree Setup" section is present, neither header line is emitted
-# (back-compat: the output is identical to the pre-worktree format).
+# Without a "## Worktree Setup" section, neither header line is emitted.
 #
 # Supports two task ID formats:
 #   Format A (decimal):  #### Task 1.1: Title Depends on [none]

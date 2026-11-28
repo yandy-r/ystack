@@ -87,8 +87,7 @@ elements in your plan:
 1. A top-level `## Worktree Setup` block after the summary and before the first batch
    or phase. Use the parent path supplied by the dispatching prompt.
    Emit only the single `**Parent**:` line — all tasks (parallel and sequential) share
-   this one feature worktree path. Do **not** add a `**Children**:` list and do **not**
-   add per-task `**Worktree**:` annotations.
+   this one feature worktree path.
 
    ```markdown
    ## Worktree Setup

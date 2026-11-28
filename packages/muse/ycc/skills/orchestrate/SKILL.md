@@ -143,7 +143,7 @@ With `--team`, do not call `TaskCreate`, `Agent`, or `SendMessage` in dry-run mo
 
 - Write the plan to `docs/orchestration/[sanitized-task-name].md`, save the complete orchestration plan for later execution, display its location and a summary.
 - Team creation is skipped entirely; no team cleanup needed.
-- With `WORKTREE_MODE=true`, read dispatch-playbook.md section 3 now and include a `## Worktree Setup` section immediately after frontmatter and before Batch 1, listing only the parent path. No child paths, no `**Children**:` list.
+- With `WORKTREE_MODE=true`, read dispatch-playbook.md section 3 now and include a `## Worktree Setup` section immediately after frontmatter and before Batch 1, listing only the parent path.
 - **Stop here.** Do not deploy agents.
 
 ## Linear Mode

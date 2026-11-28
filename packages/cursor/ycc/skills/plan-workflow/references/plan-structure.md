@@ -220,8 +220,7 @@ Format exactly as defined in
 - **Parent**: <repo-root>/.cursor/worktrees/<repo>-<feature-slug>/ (branch: feat/<feature-slug>)
 ```
 
-All tasks — parallel and sequential — share this single feature worktree. Do **not**
-add a `**Children**:` list. Do **not** add per-task `**Worktree**:` lines.
+All tasks — parallel and sequential — share this single feature worktree.
 
 > **Plan-file handoff**: in local mode, leave `parallel-plan.md` and `shared.md` at their resolved paths in the current checkout (default `docs/plans/<feature-slug>/`). The implementor (`implement-plan` / `prp-implement`) will **move** them into the feature worktree once created — never copied or synced. In linear mode (the default), never move the cache; print `/implement-plan --store=linear <feature-slug>` as the next step (the implementor loads the plan from the cache). See `worktree-strategy.md` §7 and artifact-store.md "Worktrees".
 
@@ -232,7 +231,6 @@ add a `**Children**:` list. Do **not** add per-task `**Worktree**:` lines.
 > before the first batch, following
 > `${CURSOR_PLUGIN_ROOT}/skills/_shared/references/worktree-strategy.md` §2.
 > All tasks — parallel and sequential — share this one feature worktree path.
-> Do NOT add a `**Children**:` list. Do NOT add per-task `**Worktree**:` lines.
 
 In the `--team` Path B additionally cross-reference
 `${CURSOR_PLUGIN_ROOT}/skills/_shared/references/agent-team-dispatch.md` §7 for

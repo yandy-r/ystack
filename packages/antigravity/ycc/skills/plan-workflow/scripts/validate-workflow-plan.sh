@@ -8,11 +8,8 @@
 # - Dependencies are properly formatted
 # - Phase organization is present
 #
-# Optional sections (back-compat + forward-compat, never flagged as errors):
+# Optional section (never flagged as errors):
 # - ## Worktree Setup  — emitted by default in plan-workflow / parallel-plan (opt out: --no-worktree)
-#
-# Optional per-task fields (never flagged as errors):
-# - **Worktree**: ...  — legacy field; new plans use a single **Parent** worktree only
 #
 # Supports monorepo configurations via .plans-config file.
 # See resolve-plans-dir.sh for configuration options.
@@ -175,14 +172,11 @@ else
   warning "Missing 'Advice' section"
 fi
 
-# Optional. Single-worktree contract: ## Worktree Setup contains only **Parent**;
-# per-task **Worktree** lines are legacy and not required in new plans.
+# Optional. Single feature worktree: ## Worktree Setup contains only **Parent**.
 echo ""
 echo "Checking optional worktree annotations..."
 if grep -q "^## Worktree Setup" <<<"$CONTENT"; then
   success "Worktree Setup section present (single feature worktree — see worktree-strategy.md)"
-  WORKTREE_TASK_FIELDS=$(echo "$CONTENT" | grep -c '\*\*Worktree\*\*:' || true)
-  success "  $WORKTREE_TASK_FIELDS legacy per-task **Worktree** field(s) (expected 0 in new plans)"
 else
   echo "       (no ## Worktree Setup — plan was generated with --no-worktree)"
 fi
