@@ -43,14 +43,11 @@ from install_slices import (
 from install_slices import (
     state_path as slice_state_path,
 )
-from merge_managed_config import (
-    ADDED_ITEMS_KEY,
-    PROFILES,
-    load_json_config,
-    load_state,
-    remove_hook_commands,
-    value_hash,
-)
+from managed_config_core import ADDED_ITEMS_KEY, value_hash
+from managed_config_formats import load_json_config
+from managed_config_profiles import PROFILES
+from managed_config_remove import remove_hook_commands
+from merge_managed_config import load_state
 from package_model import load_package_model
 from validate_codex_native import check_catalog, check_package
 

@@ -21,14 +21,13 @@ from typing import Any
 from unittest.mock import patch
 
 import yaml
-from merge_managed_config import (
-    ADDED_ITEMS_KEY,
+from managed_config_core import ADDED_ITEMS_KEY, value_hash
+from managed_config_profiles import (
     PROFILES,
     PROJECT_GROUP,
     PROJECT_IGNORED_KEYS,
     check_project_ignored_keys,
     project_subset,
-    value_hash,
 )
 
 REPO_ROOT = Path(__file__).resolve().parent.parent

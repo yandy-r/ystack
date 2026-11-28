@@ -258,7 +258,7 @@ import json
 import sys
 
 sys.path.insert(0, sys.argv[3])
-from merge_managed_config import strip_jsonc  # noqa: E402
+from managed_config_formats import strip_jsonc  # noqa: E402
 
 try:
     with open(sys.argv[1], encoding="utf-8") as handle:

@@ -450,16 +450,12 @@ def run_notes(catalog: Catalog, args: argparse.Namespace) -> int:
 
 def run_loads_after_remove(args: argparse.Namespace) -> int:
     """Whether a name remains after the same removal the merge helper would apply."""
+    from managed_config_core import MergeError, parse_pointer
     from managed_config_entries import expand_leaf_rules
-    from merge_managed_config import (
-        PROFILES,
-        MergeError,
-        load_source,
-        load_state,
-        parse_pointer,
-        remove_json,
-        strip_jsonc,
-    )
+    from managed_config_formats import load_source, strip_jsonc
+    from managed_config_profiles import PROFILES
+    from managed_config_remove import remove_json
+    from merge_managed_config import load_state
 
     destination = args.destination.expanduser()
     profile = PROFILES[args.profile]
