@@ -67,10 +67,6 @@ log_success() {
     echo -e "${GREEN}OK:${NC} $1"
 }
 
-log_info() {
-    echo -e "INFO: $1"
-}
-
 # Check if file exists
 SPEC_FILE=""
 store_flag=""

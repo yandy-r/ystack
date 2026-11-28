@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Check that every command hook the native ycc-hooks Claude package registers
 # (packages/claude/ycc-hooks/hooks/hooks.json) resolves to a script shipped in
-# that package. The installer no longer links ~/.claude/hooks; Claude Code runs
-# these through ${CLAUDE_PLUGIN_ROOT} once ycc-hooks@ycc is installed.
+# that package. Claude Code runs these through ${CLAUDE_PLUGIN_ROOT} once
+# ycc-hooks@ycc is installed.
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

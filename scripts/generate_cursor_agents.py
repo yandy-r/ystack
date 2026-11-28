@@ -22,7 +22,6 @@ MODEL_SETTINGS_PATH = REPO_ROOT / "ycc" / "settings" / "models.json"
 
 # Frontmatter `name:` must match filename stem for Cursor discovery where we fix drift.
 NAME_OVERRIDES: dict[str, str] = {
-    "feature-researcher": "feature-researcher",
     "turso-database-architect": "turso-database-architect",
     "code-researcher": "code-researcher",
 }

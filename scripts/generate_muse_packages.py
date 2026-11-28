@@ -102,9 +102,6 @@ PACKAGES: dict[str, tuple[str, str]] = {
     "ycc-mcp": ("ycc MCP", "MCP server connections for the ycc skills and agents."),
     "ycc-rules": ("ycc rules", "Language and common coding rules for the ycc workflow."),
 }
-# Which manifest family each package uses (see the module docstring).
-CLAUDE_FAMILY = frozenset({"ycc"})
-
 MUSE_SKILL_KEYS = ("argument-hint",)
 _AGENT_REFERENCE = re.compile(r"(?<![/\w])ycc:([a-z0-9-]+)\b")
 
