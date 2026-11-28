@@ -46,15 +46,10 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import unquote, urlparse
 
-from merge_managed_config import (
-    MergeError,
-    atomic_write,
-    load_json_config,
-    load_state,
-    save_state,
-    value_hash,
-    ycc_backups,
-)
+from managed_config_core import MergeError, value_hash
+from managed_config_formats import load_json_config
+from managed_config_io import atomic_write, ycc_backups
+from merge_managed_config import load_state, save_state
 
 ROOT = Path(__file__).resolve().parent.parent
 PACKAGE_NAME = "@yandy-r/ycc-opencode"

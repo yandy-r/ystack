@@ -25,7 +25,8 @@ from pathlib import Path
 from typing import Any
 
 from generate_codex_plugin import MIGRATION_PACKAGES, repository_native_enabled
-from merge_managed_config import atomic_write, delete_toml_entries
+from managed_config_io import atomic_write
+from managed_config_toml import delete_toml_entries
 from package_model import load_package_model
 from validate_codex_native import validate
 

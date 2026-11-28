@@ -38,7 +38,7 @@ from typing import Any
 import install_slices
 from codex_install import guarded, inventory
 from generate_omp_packages import MIN_OMP_VERSION
-from merge_managed_config import atomic_write
+from managed_config_io import atomic_write
 from package_install_plan import parse_packages, plan_install
 from package_model import load_package_model
 

@@ -69,7 +69,7 @@ from managed_config_entries import (
     select_source_entries,
     selected_state,
 )
-from managed_config_formats import load_json_config, load_source, strip_jsonc, validate_cursor_hooks_source
+from managed_config_formats import load_source, validate_cursor_hooks_source
 from managed_config_io import (
     atomic_write,
     backup_before_rewrite,
@@ -77,43 +77,10 @@ from managed_config_io import (
     read_state,
     remove_owns_nothing,
     write_state,
-    ycc_backups,
 )
 from managed_config_merge import adopt_matching_values, merge_json, merge_toml, merge_yaml
-from managed_config_profiles import (
-    PROFILES,
-    PROJECT_GROUP,
-    PROJECT_IGNORED_KEYS,
-    check_project_ignored_keys,
-    project_subset,
-)
-from managed_config_remove import remove_hook_commands, remove_json, run_remove
-from managed_config_toml import delete_toml_entries
-
-# Re-exported for importers (install_migrate.py, codex_install.py, opencode_package.py, ...).
-__all__ = [
-    "ADDED_ITEMS_KEY",
-    "PROFILES",
-    "PROJECT_GROUP",
-    "PROJECT_IGNORED_KEYS",
-    "STATE_PATH",
-    "atomic_write",
-    "check_project_ignored_keys",
-    "delete_toml_entries",
-    "load_json_config",
-    "load_source",
-    "load_state",
-    "main",
-    "MergeError",
-    "parse_pointer",
-    "project_subset",
-    "remove_hook_commands",
-    "remove_json",
-    "save_state",
-    "strip_jsonc",
-    "value_hash",
-    "ycc_backups",
-]
+from managed_config_profiles import PROFILES
+from managed_config_remove import run_remove
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
