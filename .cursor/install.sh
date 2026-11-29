@@ -4,7 +4,7 @@
 #
 # Mirrors the verification loop documented in CLAUDE.md / AGENTS.md:
 #   - npm dev deps + git hooks (commitlint, lefthook)  -> `prepare`
-#   - Python deps for generators/validators + linters  -> pyyaml, ruff, black, mypy
+#   - Python deps for generators/validators + linters  -> same pins as CI (validate.yml)
 #   - pinned shellcheck (0.10.0) into repo-local tools/ -> shell linting
 set -euo pipefail
 
@@ -15,13 +15,14 @@ cd "${REPO_ROOT}"
 echo "== install: node dev dependencies + git hooks =="
 npm ci
 
-echo "== install: Python tooling (pyyaml, ruff, black, mypy) =="
-# pyyaml is imported by scripts/generate_*.py and the validators; ruff/black/mypy
-# back `npm run lint` and the repo's Python style rules. Install for the user so
-# the packages are importable by the same python3 the scripts invoke.
-if ! python3 -m pip install --user --upgrade pyyaml ruff black mypy 2>/dev/null; then
+echo "== install: Python tooling (CI pins: pyyaml, black, ruff, jsonschema, mypy) =="
+# Same pinned set as .github/workflows/validate.yml: generators and validators import
+# pyyaml and jsonschema; ruff/black/mypy back `npm run lint` and the type checks.
+# Install for the user so the packages are importable by the same python3 the scripts invoke.
+PY_PINS=(pyyaml==6.0.3 black==26.3.1 ruff==0.16.8 jsonschema==4.19.2)
+if ! python3 -m pip install --user "${PY_PINS[@]}" -r "${REPO_ROOT}/scripts/requirements-mypy.txt" 2>/dev/null; then
   # Newer Debian/Ubuntu images mark the system interpreter externally managed.
-  python3 -m pip install --user --upgrade --break-system-packages pyyaml ruff black mypy
+  python3 -m pip install --user --break-system-packages "${PY_PINS[@]}" -r "${REPO_ROOT}/scripts/requirements-mypy.txt"
 fi
 
 # Ensure user-installed console scripts (ruff, black, mypy) are on PATH for
