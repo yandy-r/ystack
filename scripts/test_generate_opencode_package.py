@@ -508,7 +508,15 @@ class OpencodeNpmPackageTests(unittest.TestCase):
         source_agents = {p.stem for p in (REPO_ROOT / "ycc/agents").glob("*.md")}
         self.assertEqual({s["id"] for s in self.registration["skills"]}, source_skills)
         self.assertEqual({a["id"] for a in self.registration["agents"]}, source_agents)
-        self.assertEqual({c["name"] for c in self.registration["commands"]}, {f"ycc:{name}" for name in source_skills})
+        # Passive skills (`user-invocable: false`) get no slash command.
+        passive = {
+            p.parent.name
+            for p in (REPO_ROOT / "ycc/skills").glob("*/SKILL.md")
+            if re.search(r"^user-invocable:\s*false\s*$", p.read_text(encoding="utf-8").split("\n---", 1)[0], re.M)
+        }
+        self.assertEqual(
+            {c["name"] for c in self.registration["commands"]}, {f"ycc:{name}" for name in source_skills - passive}
+        )
         self.assertEqual(self.registration["context"], "AGENTS.md")
         mcp_source = json.loads((REPO_ROOT / "mcp-configs/mcp.json").read_text(encoding="utf-8"))["mcpServers"]
         self.assertEqual(set(self.registration["mcp"]), set(mcp_source))

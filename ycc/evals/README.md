@@ -5,7 +5,7 @@ Trigger and behavior evals for the `ycc` plugin (`claude plugin eval`, Claude Co
 CI. Run them locally:
 
 ```bash
-./scripts/eval.sh                                  # default run (39 cases), $8 ceiling
+./scripts/eval.sh                                  # default run (42 cases), $8 ceiling
 ./scripts/eval.sh --suite trigger                  # trigger family only (policy, behavior also valid)
 ./scripts/eval.sh --case 'plan-near-miss-*'        # one family
 ./scripts/eval.sh --quarantine                     # quarantined cases (currently none)
@@ -18,18 +18,18 @@ Results land in `ycc/evals/results/` (gitignored). To reset,
 
 | Case family            | Count | Directory               | What it proves                                                                            |
 | ---------------------- | ----- | ----------------------- | ----------------------------------------------------------------------------------------- |
-| Should-trigger prompts | 20    | `trigger/`              | natural language loads the expected skill (`tool_used: Skill`, min 1)                     |
-| Near-miss prompts      | 12    | `trigger/`              | a sibling prompt does not load the target skill (min 0, max 0)                            |
+| Should-trigger prompts | 22    | `trigger/`              | natural language loads the expected skill (`tool_used: Skill`, min 1)                     |
+| Near-miss prompts      | 13    | `trigger/`              | a sibling prompt does not load the target skill (min 0, max 0)                            |
 | Policy no-autoinvoke   | 4     | `policy/`               | `clean` and `git-cleanup` never auto-load on natural language (manual-only safety policy) |
 | Behavior gates         | 3     | `behavior/`             | hard gates hold inside a scratch repo                                                     |
-| **Default run**        | 39    |                         | `./scripts/eval.sh` discovers only `ycc/evals/`                                           |
+| **Default run**        | 42    |                         | `./scripts/eval.sh` discovers only `ycc/evals/`                                           |
 | Quarantined            | 0     | `ycc/evals-quarantine/` | empty; the 3 YAN-1114 cases were promoted to `trigger/` (YAN-1146)                        |
 
-Authored total: 39 cases (20 should-trigger + 12 near-miss + 4 policy + 3 behavior),
+Authored total: 42 cases (22 should-trigger + 13 near-miss + 4 policy + 3 behavior),
 all in the default run.
 Baseline (Claude Code 2.1.299, `--runs 1`): 32/39 before the restructure; the 4
 policy cases and the 3 since-promoted YAN-1114 cases were the 7 failures. The full
-39-case default run has not been re-measured with a paid run since then.
+42-case default run has not been re-measured with a paid run since then.
 
 Tag filters: `trigger`, `policy`, `behavior`.
 
@@ -83,7 +83,7 @@ skill metadata; two consecutive failures belong in the quarantine with a trackin
 
 ## Cost
 
-The earlier 39-case baseline (`--runs 1`, one arm) cost $4.59; the current 39-case
+The earlier 39-case baseline (`--runs 1`, one arm) cost $4.59; the current 42-case
 default run has not been re-measured. The script's ceiling defaults to $8 to leave
 headroom. One in-flight run can still overrun the ceiling; see
 `claude plugin eval --help`.

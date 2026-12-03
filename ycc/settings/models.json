@@ -72,6 +72,7 @@
         "ansible-automation-expert": "openai/gpt-5.6-sol",
         "rust-reviewer": "openai/gpt-5.6-sol",
         "rust-build-resolver": "openai/gpt-5.6-sol",
+        "pr-evidence-collector": "openai/gpt-5.6-sol",
         "review-fixer": "openai/gpt-5.6-sol",
         "pr-comment-fixer": "openai/gpt-5.6-sol",
         "release-fix-applier": "openai/gpt-5.6-sol",

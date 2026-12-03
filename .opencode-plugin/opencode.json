@@ -107,6 +107,9 @@
     "rust-build-resolver": {
       "model": "openai/gpt-5.6-sol"
     },
+    "pr-evidence-collector": {
+      "model": "openai/gpt-5.6-sol"
+    },
     "review-fixer": {
       "model": "openai/gpt-5.6-sol"
     },

@@ -198,6 +198,10 @@ Use this default format:
 
 Before creating the PR, run `pr-guard.sh backport-label --base <base> --title "<PR title>"` (add `--labels` when labels are known). On `backport=1`, ask `Backport to <branch>? (yes/no)`; on yes, add the printed label to the new PR and tell the user to run `/backport <PR#>` after it merges. Details: `~/.agents/ycc-shared/references/pr-base-and-backport.md#backport-prompt`.
 
+### Review evidence
+
+Before creating the PR, apply `~/.agents/skills/pr-evidence/SKILL.md`: it adds before/after UI screenshots or base-vs-branch benchmark graphs to the body (or a one-line skip reason) and the `--attach` flags for the create call below.
+
 ### Create the PR
 
 PR creation is provider-aware. Detect the forge provider on `origin` first
