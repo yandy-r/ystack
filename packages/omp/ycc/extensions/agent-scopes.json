@@ -215,6 +215,10 @@
       ],
       "mcp": []
     },
+    "pr-evidence-collector": {
+      "bash": null,
+      "mcp": []
+    },
     "practices-researcher": {
       "bash": [],
       "mcp": []

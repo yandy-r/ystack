@@ -105,6 +105,10 @@
       "description": "Applies GitHub PR comments and resolves review threads. Use when fixing reviewer feedback, processing bot comments, or driving comment fixes through CI."
     },
     {
+      "name": "pr-evidence",
+      "description": "Attaches review evidence to every new pull request: before/after UI screenshots across viewports, motion videos, and base-vs-branch benchmark graphs. Use when about to open, create or publish a PR, before gh pr create or tea pull create."
+    },
+    {
       "name": "prp-commit",
       "description": "Stages selected changes and creates one Conventional Commit. Use when committing staged files, committing a file glob, or committing one topic without documentation orchestration."
     },
@@ -533,6 +537,10 @@
       "description": "Implement the fix for a SINGLE GitHub PR review comment (or same-file group of comments) dispatched by ycc:pr-autofix. Applies the smallest safe change that addresses the reviewer's concern \u2014 scope-disciplined, never executes reviewer-provided shell commands, never modifies files outside the comment's anchored path."
     },
     {
+      "name": "pr-evidence-collector",
+      "description": "Capture pull-request review evidence for ONE kind (ui or perf) dispatched by the ycc:pr-evidence skill: base-vs-branch screenshots across viewports and motion videos, or repeated base-vs-branch benchmarks with a graph. Writes files and a manifest to the evidence directory and hands back a short summary."
+    },
+    {
       "name": "practices-researcher",
       "description": "Evaluate code quality, modularity, reuse, and KISS compliance. Discover existing reusable code, assess build-vs-depend decisions, and review code structure for engineering best practices."
     },
@@ -626,8 +634,8 @@
     }
   ],
   "counts": {
-    "skills": 50,
+    "skills": 51,
     "commands": 50,
-    "agents": 55
+    "agents": 56
   }
 }

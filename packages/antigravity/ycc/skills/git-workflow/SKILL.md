@@ -106,6 +106,7 @@ Only when `pr ∈ actions`. Read `references/pr-creation.md` before Step 22. Dec
 - Step 23: read `templates/pr-template.md`.
 - Step 25: PR title must be Conventional Commit format and pass `validate-commit.sh`.
 - Step 26a: link Linear and GitHub issues in `## Related Issues` per `references/pr-creation.md` (contract: artifact-store.md PR linking).
+- Step 27b: before creating the PR, apply `~/.gemini/config/plugins/ycc/skills/pr-evidence/SKILL.md` for UI screenshots or benchmark graphs (or a one-line skip reason); when the PR is created through MCP, attach the files with `gh pr edit <n> --attach` right after.
 - Step 28: MCP `mcp__github__create_pull_request` first, `gh pr create` fallback; forge routing via `~/.gemini/config/plugins/ycc/ycc-shared/references/forge-detection.md` (`tea` for forgejo/gitea).
 - Step 27: draft when work is incomplete or feedback is wanted; honor `--draft`.
 

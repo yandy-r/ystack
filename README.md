@@ -9,7 +9,7 @@ A single Claude Code plugin (`ycc`) bundling workflow orchestration, parallel pl
 
 <!-- BEGIN:GENERATED-COUNTS -->
 
-The source plugin ships **50 skills**, **50 slash-invocable skills**, and **55 agents**.
+The source plugin ships **51 skills**, **50 slash-invocable skills**, and **56 agents**.
 
 <!-- END:GENERATED-COUNTS -->
 
@@ -83,10 +83,10 @@ single-plugin parity rather than because scripts import them.
 
 <!-- BEGIN:GENERATED-AGENTS -->
 
-The plugin bundles **55** specialized agents covering codebase analysis, language experts (Go, Rust, Python, TypeScript), reviewers, planners, documenters, and infrastructure architects.
+The plugin bundles **56** specialized agents covering codebase analysis, language experts (Go, Rust, Python, TypeScript), reviewers, planners, documenters, and infrastructure architects.
 
 <details>
-<summary>Full agent list (55 agents, grouped by role)</summary>
+<summary>Full agent list (56 agents, grouped by role)</summary>
 
 - **Language experts & implementors** (12): `frontend-ui-developer`, `go-api-architect`, `go-expert-architect`, `nextjs-ux-ui-expert`, `nodejs-backend-architect`, `nodejs-backend-developer`, `python-developer`, `python-expert-architect`, `rust-build-resolver`, `rust-expert-architect`, `typescript-developer`, `typescript-expert-architect`
 - **Code review & quality** (7): `backport-conflict-resolver`, `code-reviewer`, `code-simplifier`, `pr-comment-fixer`, `release-fix-applier`, `review-fixer`, `rust-reviewer`
@@ -96,6 +96,7 @@ The plugin bundles **55** specialized agents covering codebase analysis, languag
 - **Infrastructure & DevOps** (7): `ansible-automation-expert`, `cloudflare-architect`, `cloudflare-developer`, `reverse-proxy-architect`, `systems-engineering-expert`, `terraform-architect`, `terraform-developer`
 - **Databases** (3): `db-modifier`, `sql-database-developer`, `turso-database-architect`
 - **Workflow utilities** (4): `git-cleanup`, `implementor`, `project-file-cleaner`, `releaser`
+- **Other** (1): `pr-evidence-collector`
 
 </details>
 
