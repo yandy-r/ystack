@@ -216,7 +216,7 @@ class SharedReferenceRelocationTestCase(unittest.TestCase):
         references = {
             "skills/prp-pr/SKILL.md": {"pr-base-and-backport.md": 2, "forge-detection.md": 2},
             "skills/research-to-issues/SKILL.md": {"forge-detection.md": 1},
-            "skills/prp-plan/SKILL.md": {"worktree-strategy.md": 3},
+            "skills/prp-plan/SKILL.md": {"worktree-strategy.md": 2},
             "skills/orchestrate/references/dispatch-playbook.md": {"worktree-strategy.md": 1},
         }
         for native in (False, True):
