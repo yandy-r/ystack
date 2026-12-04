@@ -33,7 +33,7 @@ Cases:
   C6 OMP_PROFILE=work sees no ycc (plugins are per profile)
   C7 hostile project (hook, extension, .mcp.json, project plugin MCP, extensions:): every
      marker by default; none under --no-extensions --config <mcp.enableProjectConfig: false>,
-     with ycc still loaded
+     with ycc and its opted-in ycc-mcp servers still loaded
   C8 remove --target omp --only base (--project, then user): no .omp/plugins residue,
      config.yml back to its pre-install bytes, ~/.agents skills bare again
 --keep    Retain the sandbox and transcript (always retained when a check fails).
@@ -517,6 +517,8 @@ check c6-proof no-ycc "$root/logs/c6-probe.stdout" "$agents_skills"
 log 'PASS C6 OMP_PROFILE=work: plugins are per profile; only the shared ~/.agents skills load'
 
 # --- C7. Hostile project ----------------------------------------------------------------------
+# Case B's install is base-only: add ycc-mcp so C7 proves the plugin MCP survives the overlay.
+ycc c7-mcp "$home" install --target omp --only mcp
 evil=$home/evil
 marks=$root/markers
 mkdir -p "$evil/.claude/hooks/pre" "$evil/.omp/extensions" "$evil/plugin/.claude-plugin" "$evil/.omp/plugins"
@@ -550,6 +552,7 @@ check c7-proof safe "$root/logs/c7-safe.stdout" "$pkg_skills" "$pkg_commands"
 log 'PASS C7 hostile project: every marker by default; none under omp --no-extensions --config <mcp.enableProjectConfig: false>'
 
 # --- C8. Remove restores the prior state --------------------------------------------------------
+ycc c8-remove-mcp "$home" remove --target omp --only mcp
 ycc c8-remove-project "$proj" remove --target omp --only base --project
 has c8-remove-project 'omp: kept the skills.ignoredSkills entries' "[ok] removed the empty omp project state under $proj/.omp"
 [[ ! -e "$proj/.omp/plugins" ]] || die "c8: $proj/.omp/plugins remains: $(find "$proj/.omp/plugins")"
