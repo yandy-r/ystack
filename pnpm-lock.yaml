@@ -23,8 +23,8 @@ importers:
         specifier: ^0.50.1
         version: 0.50.1
       prettier:
-        specifier: ^3.3.3
-        version: 3.9.7
+        specifier: ^3.10.1
+        version: 3.10.1
 
 packages:
   '@babel/code-frame@7.29.0':
@@ -679,9 +679,9 @@ packages:
       { integrity: sha512-qcJu88Q2IWqJsDD529JKMdwGm/dvInW4HvQnRwiH9JtihJvzGOscDtHE3x1pBKeUOTysQ8kVmLnJ2kJu7yhcGA== }
     engines: { node: '>=12' }
 
-  prettier@3.9.7:
+  prettier@3.10.1:
     resolution:
-      { integrity: sha512-T3mF5P7HFzZVLDQuCUNtJj6WK1pcpLMweMNUVwGb01bLNkH9AkKxtZvmInw8K6bnn2O3d6/5RHl6zSHiBAD0Og== }
+      { integrity: sha512-70vp3ZUYoPlFbF9uiTdXHUUCGEIp7d4+6p+8DYbkm2jP7x/3i/paXVF6dopSI3zd/CEitrZN1rc4i85xWmmXlg== }
     engines: { node: '>=14' }
     hasBin: true
 
@@ -1402,7 +1402,7 @@ snapshots:
 
   picomatch@4.0.7: {}
 
-  prettier@3.9.7: {}
+  prettier@3.10.1: {}
 
   punycode.js@2.3.1: {}
 
