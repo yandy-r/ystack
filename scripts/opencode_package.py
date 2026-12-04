@@ -374,7 +374,10 @@ def mcp_off(path: Path, force: bool, dry_run: bool) -> int:
     config["plugins"] = merged
     entry = state.get(state_key(path))
     notice = isinstance(entry, dict) and entry.get(NOTICE_KEY)
-    hashes = list(dict.fromkeys(value_hash(merged[index]) for index in taken))
+    # Own every rewritten item, and keep the records of owned items left as they were.
+    present = {value_hash(item) for item in merged}
+    kept = [digest for digest in owned_hashes(state, path) if digest in present]
+    hashes = list(dict.fromkeys([*kept, *(value_hash(merged[index]) for index in taken)]))
     state[state_key(path)] = {OWNED_KEY: hashes, **({NOTICE_KEY: True} if notice else {})}
     write(path, config, state)
     if result:
