@@ -51,7 +51,7 @@ Extract flags from `$ARGUMENTS`:
 | `--parallel`            | Fan out research into 3 **standalone sub-agent** researchers; emit tasks with batch/dependency annotations. Works in Claude Code, Cursor, and Codex.                                                                                                                                                                         |
 | `--team`                | (Claude Code only) Fan out the same 3 researchers as **teammates** as teammates under the implicit session team with `TaskList` and coordinated shutdown via `SendMessage`. Same plan output as `--parallel`, but with shared task-graph observability. Heavier dispatch.                                                    |
 | `--worktree`            | (legacy — now default; safe to omit) Worktree annotations are emitted by default. Accepted as a silent no-op so existing pipelines continue to work.                                                                                                                                                                         |
-| `--no-worktree`         | Opt out of worktree annotations. The plan will not contain a `## Worktree Setup` section or per-task `**Worktree**:` annotations.                                                                                                                                                                                            |
+| `--no-worktree`         | Opt out of worktree annotations. The plan will not contain a `## Worktree Setup` section.                                                                                                                                                                                                                                    |
 | `--dry-run`             | Only valid with `--team`. Prints the team name and teammate roster, then exits without spawning any teammates.                                                                                                                                                                                                               |
 | `--enhanced`            | Enhanced research mode: grow the research fan-out from 3 to 7 specialized researchers (api/business/tech/ux/security/practices/recommendations — same coverage as feature-research). Output is still a single PRP-compliant plan file. Composes with --parallel (default), --team (Claude Code only), and --no-worktree. |
 | `--visual`              | Render the finished plan as an Agent-Native visual artifact (MDX) via `visual-plan`; local-files by default, hosted shareable link requires `--share`.                                                                                                                                                                   |
@@ -192,9 +192,7 @@ Before dispatch, ensure the `prp-research` directory after the Linear gate when 
 
 **IMPORTANT — Researcher prompt constraints**: Tell each researcher to keep code snippets to **5 lines max** per finding and limit the total response to the discovery table format only — no prose summaries.
 
-By default (`WORKTREE_MODE=true`), append the following directive to each researcher prompt. Omit when `--no-worktree` was passed (`WORKTREE_MODE=false`):
-
-> **WORKTREE MODE:** The plan you are helping to build will include worktree annotations. In the emitted plan, include a `## Worktree Setup` section with a single `**Parent**:` line naming the feature worktree. All tasks (parallel and sequential) share this one feature worktree path. Follow `~/.agents/ycc-shared/references/worktree-strategy.md` for the naming scheme and annotation format.
+By default (`WORKTREE_MODE=true`), append the Path A **WORKTREE MODE** directive to each researcher prompt. Omit it for `--no-worktree`.
 
 After all 3 return: merge tables, de-duplicate, verify all 8 categories covered.
 
@@ -336,7 +334,6 @@ If `ENHANCED_MODE=true`, also read `~/.agents/skills/prp-plan/references/synthes
 2. **Edit/append** the Patterns to Mirror section (populated from researcher discovery tables)
 3. **Edit/append** the Files to Change + NOT Building sections
 4. **Edit/append** the Step-by-Step Tasks section (this is usually the largest — keep each task description concise)
-   - All tasks (parallel and sequential) share the single feature worktree. Do NOT add per-task `- **Worktree**: ...` annotation lines.
 5. **Edit/append** the Testing Strategy, Validation Commands, Acceptance Criteria, Completion Checklist, Risks, and Notes sections
 
 Each chunk should be a separate Write or Edit call. This prevents any single generation from being too large.

@@ -156,8 +156,7 @@ RECOMMENDED_SECTIONS=(
 
 # Optional sections: present → pass, absent → pass (no error, no warning).
 # Add new optional sections here as the plan format evolves.
-# Optional: --no-worktree plans omit this annotation. Worktree mode is now
-# default-on, but plans generated with --no-worktree skip the annotation.
+# Worktree Setup: emitted by default, omitted by --no-worktree plans.
 OPTIONAL_SECTIONS=(
   "Worktree Setup"
 )
@@ -223,12 +222,6 @@ if [[ $TASK_COUNT -gt 0 ]]; then
     warning "Only $MIRROR_COUNT of $TASK_COUNT tasks have MIRROR fields"
   else
     warning "No tasks have MIRROR fields"
-  fi
-
-  # Optional. Single worktree: per-task **Worktree** is not required; count is informational.
-  WORKTREE_FIELD_COUNT=$(grep -c '\*\*Worktree\*\*:' <<< "$CONTENT" || true)
-  if [[ $WORKTREE_FIELD_COUNT -gt 0 ]]; then
-    success "Per-task **Worktree** field(s) present: $WORKTREE_FIELD_COUNT (deprecated — not required)"
   fi
 
   # Self-containment heuristic: tasks with all 4 core fields
@@ -371,9 +364,6 @@ if [[ $TASK_COUNT -gt 0 ]]; then
   if grep -q "^## Batches" <<< "$CONTENT"; then
     echo "  Batch fields: $BATCH_FIELD_COUNT"
     echo "  Batch table rows: $BATCH_TABLE_ROWS"
-  fi
-  if [[ ${WORKTREE_FIELD_COUNT:-0} -gt 0 ]]; then
-    echo "  Worktree annotations: $WORKTREE_FIELD_COUNT"
   fi
   echo ""
 fi

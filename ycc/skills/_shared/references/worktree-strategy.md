@@ -24,8 +24,6 @@ plan annotation format, per-target dispatch matrix, and cleanup. There is
 per parallel task, and not per-severity fan-out. Individual skills own flag
 plumbing and per-phase behavior; the shared **invariant** lives here.
 
-**Migration note (GitHub #79 / #80):** the parent/child worktree model and its fan-in merge were removed; follow only the single-worktree contract below.
-
 See `agent-team-dispatch.md` in this directory for the team lifecycle
 and how a single worktree pairs with parallel teammate dispatch.
 
@@ -232,8 +230,7 @@ per-severity worktrees.
 
 ### Sequential vs parallel tasks
 
-With the single worktree model, all tasks run against the same path. Planners
-need not emit per-task `**Worktree**:` lines for new work.
+With the single worktree model, all tasks run against the same path.
 
 ---
 
