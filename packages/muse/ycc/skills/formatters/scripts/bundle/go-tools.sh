@@ -78,33 +78,34 @@ linters:
       - path: _test\.go
         linters:
           - errcheck
-    # Canonical well-known paths — keep aligned with
-    # scripts/bundle/lib/excludes.sh (STYLE_EXCLUDES).
+    # Canonical well-known directories — keep aligned with
+    # scripts/bundle/lib/excludes.sh (STYLE_EXCLUDES). Paths are regexes on
+    # file paths, so anchor each name to whole path components.
     paths:
-      - node_modules
-      - target
-      - build
-      - dist
-      - out
-      - coverage
-      - vendor
-      - .venv
-      - venv
-      - env
-      - __pycache__
-      - .mypy_cache
-      - .pytest_cache
-      - .ruff_cache
-      - .next
-      - .nuxt
-      - .cache
-      - .terraform
-      - .cursor-plugin
-      - .codex-plugin
-      - .opencode-plugin
-      - third_party$
-      - builtin$
-      - examples$
+      - '(^|/)node_modules(/|$)'
+      - '(^|/)target(/|$)'
+      - '(^|/)build(/|$)'
+      - '(^|/)dist(/|$)'
+      - '(^|/)out(/|$)'
+      - '(^|/)coverage(/|$)'
+      - '(^|/)vendor(/|$)'
+      - '(^|/)\.venv(/|$)'
+      - '(^|/)venv(/|$)'
+      - '(^|/)env(/|$)'
+      - '(^|/)__pycache__(/|$)'
+      - '(^|/)\.mypy_cache(/|$)'
+      - '(^|/)\.pytest_cache(/|$)'
+      - '(^|/)\.ruff_cache(/|$)'
+      - '(^|/)\.next(/|$)'
+      - '(^|/)\.nuxt(/|$)'
+      - '(^|/)\.cache(/|$)'
+      - '(^|/)\.terraform(/|$)'
+      - '(^|/)\.cursor-plugin(/|$)'
+      - '(^|/)\.codex-plugin(/|$)'
+      - '(^|/)\.opencode-plugin(/|$)'
+      - '(^|/)third_party(/|$)'
+      - '(^|/)builtin(/|$)'
+      - '(^|/)examples(/|$)'
 
 formatters:
   enable:
@@ -116,30 +117,30 @@ formatters:
   exclusions:
     generated: lax
     paths:
-      - node_modules
-      - target
-      - build
-      - dist
-      - out
-      - coverage
-      - vendor
-      - .venv
-      - venv
-      - env
-      - __pycache__
-      - .mypy_cache
-      - .pytest_cache
-      - .ruff_cache
-      - .next
-      - .nuxt
-      - .cache
-      - .terraform
-      - .cursor-plugin
-      - .codex-plugin
-      - .opencode-plugin
-      - third_party$
-      - builtin$
-      - examples$
+      - '(^|/)node_modules(/|$)'
+      - '(^|/)target(/|$)'
+      - '(^|/)build(/|$)'
+      - '(^|/)dist(/|$)'
+      - '(^|/)out(/|$)'
+      - '(^|/)coverage(/|$)'
+      - '(^|/)vendor(/|$)'
+      - '(^|/)\.venv(/|$)'
+      - '(^|/)venv(/|$)'
+      - '(^|/)env(/|$)'
+      - '(^|/)__pycache__(/|$)'
+      - '(^|/)\.mypy_cache(/|$)'
+      - '(^|/)\.pytest_cache(/|$)'
+      - '(^|/)\.ruff_cache(/|$)'
+      - '(^|/)\.next(/|$)'
+      - '(^|/)\.nuxt(/|$)'
+      - '(^|/)\.cache(/|$)'
+      - '(^|/)\.terraform(/|$)'
+      - '(^|/)\.cursor-plugin(/|$)'
+      - '(^|/)\.codex-plugin(/|$)'
+      - '(^|/)\.opencode-plugin(/|$)'
+      - '(^|/)third_party(/|$)'
+      - '(^|/)builtin(/|$)'
+      - '(^|/)examples(/|$)'
 
 issues:
   max-issues-per-linter: 0
