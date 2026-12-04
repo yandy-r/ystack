@@ -100,6 +100,12 @@ if [[ -d "${copies}/ycc-mcp" ]]; then ok "muse base-only keeps an opted-in ycc-m
 install_must_succeed "${home}" install --target muse --project
 assert_not_contains "${INSTALL_OUT}" "DEPRECATED" "muse --project base-only leaves the user ycc-mcp alone"
 if [[ -d "${copies}/ycc-mcp" ]]; then ok "muse --project base-only keeps the user's opted-in ycc-mcp"; else ko "muse --project base-only keeps the user's opted-in ycc-mcp" "${INSTALL_OUT}"; fi
+# Even when a --project --mcp run could not record its own opt-in, the user one protects the shared copy.
+install_must_succeed "${home}" install --target muse --project --mcp
+HOME="${home}" python3 "${REPO_ROOT}/scripts/install_optins.py" drop muse@project mcp
+install_must_succeed "${home}" install --target muse --project
+assert_not_contains "${INSTALL_OUT}" "DEPRECATED" "muse --project base-only honours the user opt-in when the project one is missing"
+if [[ -d "${copies}/ycc-mcp" ]]; then ok "muse keeps the shared ycc-mcp under a user opt-in"; else ko "muse keeps the shared ycc-mcp under a user opt-in" "${INSTALL_OUT}"; fi
 unset YCC_MUSE_BIN
 
 echo "== install.sh: muse --package and a missing CLI =="

@@ -56,6 +56,12 @@ retire_default_mcp() {
     [[ "${COMMAND:-}" != "remove" && -z "${PACKAGE:-}" ]] || return 0
     step_enabled mcp && return 0
     optin_ledger has "${target}" mcp || rc=$?
+    # A "<target>@project" key shares one owned copy with the user scope (muse):
+    # a user-scope opt-in protects it too, even if a project opt-in went unrecorded.
+    if [[ "${rc}" == 1 && "$(optin_key "${target}")" == "${target}@project" ]]; then
+        rc=0
+        python3 "${SCRIPT_DIR}/scripts/install_optins.py" has "${target}" mcp || rc=$?
+    fi
     case "${rc}" in
         0) return 0 ;;
         1) ;;
