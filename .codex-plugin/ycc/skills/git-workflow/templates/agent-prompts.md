@@ -45,7 +45,7 @@ Use the built-in structure for each doc type from the docs-git-committer agent (
 
 ## Standard: Important Constraints
 
-- **ALWAYS use conventional commit format** — this is mandatory, not optional
+- Use Conventional Commit format for every commit so the message passes commit validation.
 - Read the reference BEFORE writing your commit message: <installed ycc plugin root>/skills/git-workflow/templates/commit-types.md
 - Validate your commit message BEFORE committing:
   ```bash
@@ -258,7 +258,7 @@ You are handling the git commit and documentation for: [SECURITY FEATURE]
 
 This introduces [security measure] to [protect against what].
 
-This is a CRITICAL security pattern that must be followed consistently.
+Apply this pattern consistently wherever the same protection is needed.
 
 ## Security Pattern: Documentation Templates
 
@@ -431,7 +431,7 @@ Use when:
 - Multiple distinct features
 - Independent scopes
 
-**CRITICAL**: Deploy ALL agents in SINGLE message with MULTIPLE parallel agent runs
+Deploy all agents in one message with one agent run per agent so they run in parallel.
 
 **Example**:
 

@@ -16,7 +16,8 @@ Test Types (ALL required):
 
 ## Test-Driven Development
 
-MANDATORY workflow:
+Use this test-first workflow when adding behavior or fixing a reproducible bug.
+The first failure confirms that the test captures the missing or broken behavior.
 
 1. Write test first (RED)
 2. Run test - it should FAIL

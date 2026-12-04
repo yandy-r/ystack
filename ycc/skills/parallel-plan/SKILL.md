@@ -21,9 +21,9 @@ allowed-tools:
   - 'Bash(${CLAUDE_PLUGIN_ROOT}/skills/**/*.sh:*)'
 ---
 
-## MANDATORY FORCED MODE - READ FIRST
+## Plan-only mode
 
-This skill is a thin alias. It ALWAYS runs canonical `plan-workflow` with
+This skill always runs canonical `plan-workflow` with
 `--plan-only --no-checkpoint` (use existing `shared.md`, no interactive
 checkpoint), regardless of `$ARGUMENTS`.
 
@@ -34,14 +34,10 @@ checkpoint), regardless of `$ARGUMENTS`.
 - Redundant — silently ignored because already forced: `--plan-only`, `--no-checkpoint`.
 - Every other flag (including `--research-only`, `--optimized`, and any unknown `-`/`--` token) → abort with the usage error below. Do not read the canonical skill or write anything.
 
-## SCOPE LIMITATION - READ FIRST
+## Scope
 
-**THIS SKILL ONLY CREATES PLANNING ARTIFACTS. IT NEVER IMPLEMENTS.**
-
-- DO NOT execute any implementation tasks
-- DO NOT modify application code
-- DO NOT run the implement-plan skill
-- DO NOT proceed beyond creating planning artifacts
+Create planning artifacts only. Leave implementation tasks, application code,
+and the `implement-plan` skill for the user's separate implementation step.
 
 **Outputs**:
 
@@ -52,7 +48,7 @@ checkpoint), regardless of `$ARGUMENTS`.
 
 Canonical `plan-workflow` resolves these paths with the artifact-store `analysis-<name>` and `parallel-plan` kinds. Local mode keeps today's `docs/plans/<feature>/` paths; linear mode resolves under `.ycc/artifacts/<feature>/` and saves only the plan to Linear. Analysis remains local-only.
 
-After creating planning artifacts and displaying the summary, **STOP COMPLETELY**.
+Stop after creating the planning artifacts and displaying the summary.
 
 ---
 

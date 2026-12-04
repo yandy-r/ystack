@@ -244,8 +244,6 @@ Include:
 - Migration steps if needed
 - Performance considerations
 
-Be thorough but concise. Only include information that's important for someone maintaining this code.
-
 #### E2E Tests Section
 
 Provide specific testing guidance:

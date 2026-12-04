@@ -167,7 +167,7 @@ Substitute `{{FEATURE_NAME}}` (feature directory name), `{{FEATURE_DIR}}` (`${fe
 
 ### Step 10: Spawn Research Agents (standard mode)
 
-Read `references/research-agents.md`. **CRITICAL**: Deploy all 4 research agents in a **SINGLE message** with **MULTIPLE native `subagent` calls**. Every call sets `background=false`, uses the configured agent model, and follows the shared result policy below.
+Read `references/research-agents.md`. Deploy all 4 research agents in one message with 4 native `subagent` calls so they run in parallel. Every call sets `background=false`, uses the configured agent model, and follows the shared result policy below.
 
 | Name                      | Subagent Type               | Output File                | Model  | Focus                                    |
 | ------------------------- | --------------------------- | -------------------------- | ------ | ---------------------------------------- |
@@ -255,7 +255,7 @@ Read `~/.config/opencode/skills/plan-workflow/references/planning-agents.md` â€”
 
 ### Step 20: Spawn Analysis Agents
 
-**CRITICAL**: Deploy all 3 analysis agents in a **SINGLE message** with **MULTIPLE native `subagent` calls**. Every call sets `background=false`, uses the configured agent model, and follows the shared result policy below.
+Deploy all 3 analysis agents in one message with 3 native `subagent` calls so they run in parallel. Every call sets `background=false`, uses the configured agent model, and follows the shared result policy below.
 
 
 | Name                  | Subagent Type               | Output File           | Model  | Focus                  |
@@ -345,7 +345,7 @@ Read `~/.config/opencode/skills/plan-workflow/references/validation-agents.md` â
 | `path-dep-validator`     | `explore`                   | configured | Verify paths + dependency graph |
 | `completeness-validator` | `codebase-research-analyst` | configured | Task quality + completeness     |
 
-**CRITICAL**: Deploy all validation agents (3 in standard, 2 in optimized) in a **SINGLE message** with **MULTIPLE native `subagent` calls**. Every call sets `background=false`, uses the configured agent model, and follows the shared result policy below.
+Deploy all validation agents (3 in standard, 2 in optimized) in one message with one native `subagent` call per validator so they run in parallel. Every call sets `background=false`, uses the configured agent model, and follows the shared result policy below.
 
 
 ### Step 31: Review and Fix Issues

@@ -176,12 +176,11 @@ A strong recap follows one skeleton, top to bottom:
 Keep the body lean: no boilerplate intro/disclaimer/provenance prose. Add prose only
 when it tells the reviewer something the structured blocks do not.
 
-## UI impact requires wireframes (MANDATORY)
+## Wireframes for UI changes
 
 When the diff changes rendered UI, layout, density, visual state, interaction
-affordances, navigation, controls, menus, dialogs, or design tokens, the recap **MUST**
-include one or more `wireframe` blocks. Prose and file diffs are not a substitute for
-showing what changed visually.
+affordances, navigation, controls, menus, dialogs, or design tokens, include one or
+more `wireframe` blocks so reviewers can see what changed.
 
 Before authoring ANY wireframe, **read
 `${CURSOR_PLUGIN_ROOT}/skills/visual-recap/references/wireframe.md` in full** — it is the
