@@ -32,23 +32,29 @@ other runtime bundles are generated from it. Keep the plugin name `ycc` stable.
 - Shell helpers use `kebab-case.sh`, Bash with strict error handling and input guards;
   Python public APIs need type hints. Detailed script guidance is in `.claude/rules/scripts.md`.
 
-The capability contract is `ycc/skills/_shared/references/target-capability-matrix.md`;
-this table records install ownership, not a claim of runtime feature parity:
+See [Install Guides](docs/install/README.md) for install options and the
+[capability matrix](ycc/skills/_shared/references/target-capability-matrix.md) for runtime support.
 
-| Target                     | Generated / managed surface                                                            | User install destination                                                                                   |
-| -------------------------- | -------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| Cursor settings            | `packages/cursor/installer-fallback/config/cli-config.json`                            | `~/.cursor/cli-config.json` via `install.sh` (`--global`)                                                  |
-| Codex                      | `.codex-plugin/ycc/`, `ycc-mcp/`; listed in root `.agents/plugins/marketplace.json`    | `codex plugin add ycc@ycc ycc-mcp@ycc` (via `install.sh`); custom agents in `~/.codex/agents/`             |
-| opencode npm plugin        | `packages/opencode/ycc-opencode/` (`@yandy-r/ycc-opencode`, from `.opencode-plugin/`)  | `plugins` entry in `~/.config/opencode/opencode.json` via `install.sh install --target opencode`           |
-| opencode settings          | `.opencode-plugin/opencode.json`, `AGENTS.md`                                          | `opencode.json` and `~/.config/opencode/AGENTS.md` via `install.sh` (`--settings`, `--rules`)              |
-| Cross-tool `agents`        | `.agents-plugin/skills/`, `ycc-shared/`                                                | `~/.agents/skills/`, `~/.agents/ycc-shared/`                                                               |
-| Claude native add-ons      | `packages/claude/` MCP, hooks, dependency bundle                                       | Listed in root `.claude-plugin/marketplace.json`; `install.sh` installs them via `claude plugin`           |
-| Cursor native packages     | `packages/cursor/{ycc,ycc-rules,ycc-mcp,ycc-hooks}/`                                   | Listed in root `.cursor-plugin/marketplace.json`; installed in Cursor's `/plugins`                         |
-| OMP native packages        | `packages/omp/{ycc,ycc-mcp,ycc-rules}/`; listed in root `.omp-plugin/marketplace.json` | `omp plugin install <pkg>@ycc`, or `install.sh install --target omp` (user or `--project` scope)           |
-| Antigravity (experimental) | `packages/antigravity/{ycc,ycc-mcp,ycc-rules}/`                                        | `~/.gemini/config/plugins/` via `install.sh install --target antigravity` (`agy plugin install` or copy)   |
-| Muse Code                  | `packages/muse/{ycc,ycc-mcp,ycc-rules}/`                                               | Owned copies in `~/.local/share/ycc/muse/` via `install.sh install --target muse` (`muse plugins install`) |
+| Target                      | Generated / managed surface                                                            | User install destination                                                                                   |
+| --------------------------- | -------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| Cursor settings             | `packages/cursor/installer-fallback/config/cli-config.json`                            | `~/.cursor/cli-config.json` via `install.sh` (`--global`)                                                  |
+| Codex                       | `.codex-plugin/`; plugins listed in `.agents/plugins/marketplace.json`                 | `codex plugin add ycc@ycc` (via `install.sh`)                                                              |
+| opencode npm plugin         | `packages/opencode/ycc-opencode/` (`@yandy-r/ycc-opencode`, from `.opencode-plugin/`)  | `plugins` entry in `~/.config/opencode/opencode.json` via `install.sh install --target opencode`           |
+| opencode settings and rules | `.opencode-plugin/{opencode.json,AGENTS.md}`                                           | Project `opencode.json` (`--settings`), user `~/.config/opencode/AGENTS.md` (`--rules`)                    |
+| Cross-tool `agents`         | `.agents-plugin/{skills,ycc-shared}/`                                                  | `~/.agents/skills/`, `~/.agents/ycc-shared/`                                                               |
+| Claude                      | Source plugin `ycc/`, listed in `.claude-plugin/marketplace.json`                      | `claude plugin install ycc@ycc` (via `install.sh`)                                                         |
+| Claude native add-ons       | `packages/claude/` MCP, hooks, dependency bundle                                       | Listed in root `.claude-plugin/marketplace.json`; `install.sh` installs them via `claude plugin`           |
+| Cursor native packages      | `packages/cursor/{ycc,ycc-rules,ycc-mcp,ycc-hooks}/`                                   | Listed in root `.cursor-plugin/marketplace.json`; installed in Cursor's `/plugins`                         |
+| OMP native packages         | `packages/omp/{ycc,ycc-mcp,ycc-rules}/`; listed in root `.omp-plugin/marketplace.json` | `omp plugin install <pkg>@ycc`, or `install.sh install --target omp` (user or `--project` scope)           |
+| Antigravity (experimental)  | `packages/antigravity/{ycc,ycc-mcp,ycc-rules}/`                                        | `~/.gemini/config/plugins/` via `install.sh install --target antigravity` (`agy plugin install` or copy)   |
+| Muse Code                   | `packages/muse/{ycc,ycc-mcp,ycc-rules}/`                                               | Owned copies in `~/.local/share/ycc/muse/` via `install.sh install --target muse` (`muse plugins install`) |
 
 - The `agents` target is skills-only; never write `~/.agents/plugins/` (owned by Codex).
+- Codex local mode syncs custom agents from `.codex-plugin/agents/` to `~/.codex/agents/`.
+- For opencode, `--settings --global` merges `~/.config/opencode/opencode.json`.
+- Pi currently generates skills under `packages/pi/ycc/skills/`.
+  `./scripts/sync.sh --only pi` generates them, and `./scripts/validate.sh --only packages`
+  checks their drift. `install.sh` has no `pi` target.
 - Project rules here are not user-global plugin rules. opencode's generated `AGENTS.md`
   comes from `ycc/settings/rules/CLAUDE.md`, never this repository's root rules.
 
@@ -57,7 +63,8 @@ this table records install ownership, not a claim of runtime feature parity:
 - After changing `ycc/skills/` or `ycc/agents/`, run both before declaring done:
   `./scripts/sync.sh` (regenerate all bundles) and `./scripts/validate.sh` (CI validators).
 - For other generated sources/generators, regenerate their affected targets and validate
-  them; scoped runs are for iteration, not a substitute for required final checks.
+  them. Use `./scripts/sync.sh --help` and `./scripts/validate.sh --help` to list scoped targets.
+  Run the full checks above after changing skills or agents.
 - For `ycc/` changes, validate `.claude-plugin/marketplace.json` and
   `ycc/.claude-plugin/plugin.json` with `python3 -m json.tool`, check plugin-root references
   resolve, and ensure shell helpers remain executable. Test changed skills/agents live in
@@ -105,8 +112,8 @@ this table records install ownership, not a claim of runtime feature parity:
 ## Worktrees
 
 - Default to a git worktree for non-trivial work.
-- Every runtime creates worktrees inside the repository, under its own root
-  (details in `ycc/skills/_shared/references/worktree-strategy.md`):
+- ycc skill-managed worktrees default to the roots below. See the
+  [worktree strategy](ycc/skills/_shared/references/worktree-strategy.md) for native harness placement.
 
   | Agent       | Worktree root                         |
   | ----------- | ------------------------------------- |
@@ -118,6 +125,8 @@ this table records install ownership, not a claim of runtime feature parity:
   | Antigravity | `<repo-root>/.antigravity/worktrees/` |
   | Muse        | `<repo-root>/.muse/worktrees/`        |
 
+- The portable `agents` bundle selects its worktree root by runtime and falls back to
+  `<repo-root>/.agents/worktrees/`.
 - Each worktree is named `<repo>-<branch-or-feature>/`; the out-of-repo
   `~/.claude-worktrees/` rule is retired (legacy worktrees are left in place).
 - `YCC_WORKTREE_ROOT` overrides the root; keep the active root gitignored.
