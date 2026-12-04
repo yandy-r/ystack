@@ -447,7 +447,7 @@ def settings(
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=("enabled", "install", "remove", "settings"))
+    parser.add_argument("command", choices=("enabled", "install", "owned", "remove", "settings"))
     parser.add_argument("--mode", choices=("local", "repo"), default="local")
     parser.add_argument("--packages", help="Comma-separated native packages to install/remove (default: ycc,ycc-mcp)")
     parser.add_argument("--groups", default="settings,plugins")
@@ -461,6 +461,10 @@ def main() -> int:
     try:
         if args.command == "enabled":
             return 0 if repository_native_enabled(load_package_model().packages) else 1
+        if args.command == "owned":
+            # Exit 0 when ycc's ownership record lists every one of --packages.
+            owned = load_state()["packages"] if state_path().exists() else []
+            return 0 if all(package in owned for package in selected_packages(args.packages)) else 1
         if args.command == "install":
             if args.dry_run:
                 raise ValueError("native Codex installation does not support --dry-run")

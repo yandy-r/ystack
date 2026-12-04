@@ -64,7 +64,7 @@ cp "${cfg}" "${home}/first.json"
 install_must_succeed "${home}" install --target opencode
 if cmp -s "${home}/first.json" "${cfg}"; then ok "a rerun is byte-identical"; else ko "a rerun is byte-identical" "$(diff "${home}/first.json" "${cfg}")"; fi
 
-for intent in skills agents commands mcp; do
+for intent in skills agents commands; do
     home="$(new_home)"
     install_must_succeed "${home}" sync --target opencode --intent "${intent}"
     assert_contains "$(cat "${home}/.config/opencode/opencode.json" 2>/dev/null)" "${OC_LOCAL}" "sync --intent ${intent} runs the base step"
@@ -76,9 +76,47 @@ for flag in --mcps --agents --commands --skills-home; do
     out="$(run_install "${home}" install --target opencode "${flag}" x)"
     assert_contains "${out}" "Unknown option: ${flag}" "opencode: ${flag} is gone"
 done
+echo "== install.sh opencode mcp: the package's MCP servers are opt-in =="
+
 home="$(new_home)"
-out="$(run_install "${home}" install --target opencode --only mcp)"
-assert_contains "${out}" "--only step 'mcp' is not valid for target 'opencode'" "opencode has no mcp step"
+cfg="${home}/.config/opencode/opencode.json"
+install_must_succeed "${home}" sync --target opencode --intent mcp
+expected="$(printf '{"options": {"mcp": true}, "package": "%s"}' "${OC_LOCAL}")"
+if [[ "$(oc_plugins "${cfg}")" == "${expected}" ]]; then ok "sync --intent mcp writes options.mcp"; else ko "sync --intent mcp writes options.mcp" "$(cat "${cfg}")"; fi
+assert_contains "$(cat "${home}/.config/ycc/install-optins.json")" '"opencode"' "opencode mcp records the opt-in"
+install_must_succeed "${home}" install --target opencode
+if [[ "$(oc_plugins "${cfg}")" == "${expected}" ]]; then ok "a base-only rerun keeps options.mcp"; else ko "a base-only rerun keeps options.mcp" "$(cat "${cfg}")"; fi
+assert_not_contains "${INSTALL_OUT}" "DEPRECATED" "an opted-in entry gets no MCP notice"
+install_must_succeed "${home}" remove --target opencode --intent mcp
+if [[ "$(oc_plugins "${cfg}")" == "\"${OC_LOCAL}\"" ]]; then ok "remove --intent mcp collapses the entry to its string form"; else ko "remove --intent mcp collapses the entry to its string form" "$(cat "${cfg}")"; fi
+if [[ ! -e "${home}/.config/ycc/install-optins.json" ]]; then ok "opencode remove --intent mcp drops the opt-in"; else ko "opencode remove --intent mcp drops the opt-in"; fi
+
+# --package installs the whole package, MCP servers included.
+home="$(new_home)"
+cfg="${home}/.config/opencode/opencode.json"
+install_must_succeed "${home}" install --target opencode --package @yandy-r/ycc-opencode
+expected="$(printf '{"options": {"mcp": true}, "package": "%s"}' "${OC_LOCAL}")"
+if [[ "$(oc_plugins "${cfg}")" == "${expected}" ]]; then ok "--package @yandy-r/ycc-opencode turns its MCP servers on"; else ko "--package @yandy-r/ycc-opencode turns its MCP servers on" "$(cat "${cfg}")"; fi
+
+# An object entry keeps the user's own options when MCP goes on and off.
+home="$(new_home)"
+cfg="${home}/.config/opencode/opencode.json"
+printf '{"plugins": [{"package": "%s", "options": {"mine": true}}]}\n' "${OC_LOCAL}" > "${cfg}"
+install_must_succeed "${home}" install --target opencode --mcp
+expected="$(printf '{"options": {"mcp": true, "mine": true}, "package": "%s"}' "${OC_LOCAL}")"
+if [[ "$(oc_plugins "${cfg}")" == "${expected}" ]]; then ok "--mcp merges into the user's options"; else ko "--mcp merges into the user's options" "$(cat "${cfg}")"; fi
+install_must_succeed "${home}" remove --target opencode --intent mcp
+expected="$(printf '{"options": {"mine": true}, "package": "%s"}' "${OC_LOCAL}")"
+if [[ "$(oc_plugins "${cfg}")" == "${expected}" ]]; then ok "remove --intent mcp keeps the user's options"; else ko "remove --intent mcp keeps the user's options" "$(cat "${cfg}")"; fi
+
+# An entry an older installer wrote has no options.mcp: say once that MCP is now opt-in.
+home="$(new_home)"
+cfg="${home}/.config/opencode/opencode.json"
+printf '{"plugins": ["%s"]}\n' "${OC_LOCAL}" > "${cfg}"
+install_must_succeed "${home}" install --target opencode
+assert_contains "${INSTALL_OUT}" "DEPRECATED: @yandy-r/ycc-opencode no longer registers its MCP servers by default" "an old entry gets the MCP deprecation notice"
+install_must_succeed "${home}" install --target opencode
+assert_not_contains "${INSTALL_OUT}" "DEPRECATED" "the MCP deprecation notice prints once"
 
 echo "== install.sh opencode base: repo entry and stale entries =="
 

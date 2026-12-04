@@ -21,7 +21,7 @@ omp_mutations() {
 echo "== install.sh install: omp user scope =="
 
 home="$(new_home)"
-install_must_succeed "${home}" install --target omp
+install_must_succeed "${home}" install --target omp --mcp
 out="${INSTALL_OUT}"
 log="$(omp_log "${home}")"
 assert_contains "${log}" "omp plugin install --scope user ycc@ycc" "omp install installs ycc@ycc at user scope"
@@ -54,7 +54,7 @@ else
 fi
 
 before="$(omp_log "${home}")"
-install_must_succeed "${home}" install --target omp
+install_must_succeed "${home}" install --target omp --mcp
 after="$(omp_log "${home}")"
 rerun_log="${after#"${before}"}"
 assert_contains "${INSTALL_OUT}" " up to date (user)" "omp re-run reports up to date"
@@ -76,11 +76,73 @@ if [[ ! -e "$(omp_export "${home}")" ]]; then ok "omp remove deletes the export"
 if [[ ! -e "$(omp_state "${home}")" ]]; then ok "omp remove deletes the state file"; else ko "omp remove deletes the state file"; fi
 
 echo
+echo "== install.sh install: omp base is ycc + ycc-rules; ycc-mcp is opt-in =="
+
+home="$(new_home)"
+install_must_succeed "${home}" install --target omp
+log="$(omp_log "${home}")"
+assert_contains "${log}" "omp plugin install --scope user ycc@ycc" "omp base-only installs ycc@ycc"
+assert_contains "${log}" "omp plugin install --scope user ycc-rules@ycc" "omp base-only installs ycc-rules@ycc"
+assert_not_contains "${log}" "ycc-mcp@ycc" "omp base-only leaves out ycc-mcp@ycc"
+# An older default base step installed ycc-mcp@ycc with no opt-in record.
+install_must_succeed "${home}" install --target omp --all
+rm -f "${home}/.config/ycc/install-optins.json"
+install_must_succeed "${home}" install --target omp
+assert_contains "${INSTALL_OUT}" "DEPRECATED: the omp base install no longer includes ycc-mcp" "omp base-only warns about the old default ycc-mcp"
+log="$(omp_log "${home}")"
+assert_contains "${log}" "omp plugin uninstall --scope user ycc-mcp@ycc" "omp base-only retires the old default ycc-mcp@ycc"
+assert_not_contains "${log}" "omp plugin uninstall --scope user ycc@ycc" "omp base-only keeps ycc@ycc"
+assert_not_contains "${log}" "omp plugin marketplace remove" "omp base-only keeps the ycc marketplace"
+installed="$(cat "${home}/.fake-omp/plugins/installed_plugins.json" 2>/dev/null)"
+assert_not_contains "${installed}" "ycc-mcp@ycc" "omp base-only empties ycc-mcp from the registry"
+assert_contains "${installed}" "ycc-rules@ycc" "omp base-only keeps ycc-rules in the registry"
+install_must_succeed "${home}" install --target omp --mcp
+install_must_succeed "${home}" install --target omp
+assert_contains "$(cat "${home}/.fake-omp/plugins/installed_plugins.json" 2>/dev/null)" "ycc-mcp@ycc" "omp base-only keeps an opted-in ycc-mcp@ycc"
+install_must_succeed "${home}" remove --target omp --intent mcp
+installed="$(cat "${home}/.fake-omp/plugins/installed_plugins.json" 2>/dev/null)"
+assert_not_contains "${installed}" "ycc-mcp@ycc" "omp remove --intent mcp uninstalls ycc-mcp@ycc"
+assert_contains "${installed}" "ycc@ycc" "omp remove --intent mcp keeps ycc@ycc"
+# A --package ycc-mcp install is an opt-in too: a later base-only run keeps it.
+install_must_succeed "${home}" install --target omp --package ycc-mcp
+assert_contains "$(cat "${home}/.config/ycc/install-optins.json" 2>/dev/null)" '"omp"' "omp --package ycc-mcp records the opt-in"
+install_must_succeed "${home}" install --target omp
+assert_contains "$(cat "${home}/.fake-omp/plugins/installed_plugins.json" 2>/dev/null)" "ycc-mcp@ycc" "omp base-only keeps a --package ycc-mcp install"
+
+echo
+echo "== install.sh: omp opt-ins are per scope =="
+
+home="$(new_home)"
+git -C "${home}/project" init -q
+install_must_succeed "${home}" install --target omp --mcp
+install_must_succeed "${home}" install --target omp --project --mcp
+install_must_succeed "${home}" remove --target omp --project --intent mcp
+optins="$(cat "${home}/.config/ycc/install-optins.json" 2>/dev/null)"
+assert_contains "${optins}" '"omp"' "omp project remove --intent mcp keeps the user-scope opt-in"
+assert_not_contains "${optins}" '"omp@' "omp project remove --intent mcp drops the project opt-in"
+install_must_succeed "${home}" install --target omp
+assert_not_contains "${INSTALL_OUT}" "DEPRECATED" "omp user base-only keeps the opted-in user ycc-mcp quietly"
+assert_contains "$(cat "${home}/.fake-omp/plugins/installed_plugins.json" 2>/dev/null)" "ycc-mcp@ycc" "omp user base-only keeps the user ycc-mcp after a project removal"
+
+echo
+echo "== install.sh: omp opt-ins are per profile =="
+
+home="$(new_home)"
+TEST_OMP_PROFILE=alpha install_must_succeed "${home}" install --target omp --mcp
+TEST_OMP_PROFILE=beta install_must_succeed "${home}" install --target omp --mcp
+TEST_OMP_PROFILE=beta install_must_succeed "${home}" remove --target omp --intent mcp
+optins="$(cat "${home}/.config/ycc/install-optins.json" 2>/dev/null)"
+assert_contains "${optins}" '"omp:alpha"' "omp profile beta's MCP removal keeps profile alpha's opt-in"
+assert_not_contains "${optins}" '"omp:beta"' "omp profile beta's MCP removal drops its own opt-in"
+TEST_OMP_PROFILE=alpha install_must_succeed "${home}" install --target omp
+assert_not_contains "${INSTALL_OUT}" "DEPRECATED" "omp profile alpha base-only keeps its opted-in ycc-mcp"
+
+echo
 echo "== install.sh install: omp project scope =="
 
 home="$(new_home)"
 git -C "${home}/project" init -q
-install_must_succeed "${home}" install --target omp --project
+install_must_succeed "${home}" install --target omp --project --mcp
 log="$(omp_log "${home}")"
 assert_contains "${log}" "omp plugin install --scope project ycc@ycc" "omp --project installs at project scope"
 assert_not_contains "${log}" "omp plugin install --scope user" "omp --project leaves user scope alone"
@@ -168,7 +230,7 @@ repo_catalog="${home}/repo-catalog"
 mkdir -p "${repo_catalog}/packages"
 cp -R "${REPO_ROOT}/.omp-plugin" "${repo_catalog}/"
 cp -R "${REPO_ROOT}/packages/omp" "${repo_catalog}/packages/"
-FAKE_OMP_REPO_CATALOG="${repo_catalog}" install_must_succeed "${home}" install --target omp --mode repo
+FAKE_OMP_REPO_CATALOG="${repo_catalog}" install_must_succeed "${home}" install --target omp --mode repo --all
 log="$(omp_log "${home}")"
 assert_contains "${log}" "omp plugin marketplace add https://github.com/yandy-r/ystack.git" "--mode repo registers the repository catalog"
 for package in ycc ycc-mcp ycc-rules; do
@@ -555,7 +617,7 @@ install_must_succeed "${home}" install --target omp
 log="$(omp_log "${home}")"
 assert_contains "${log}" "omp plugin uninstall ycc" "omp install retires the legacy link"
 assert_not_contains "${INSTALL_OUT}" "install.sh migrate" "omp install never points at a migrate command"
-assert_contains "$(omp_installed "${home}")" "npm=[] marketplace=[ycc@ycc ycc-mcp@ycc ycc-rules@ycc]" "omp install replaces the link with the native packages"
+assert_contains "$(omp_installed "${home}")" "npm=[] marketplace=[ycc@ycc ycc-rules@ycc]" "omp install replaces the link with the native base packages"
 
 before="$(omp_log "${home}")"
 install_must_succeed "${home}" install --target omp

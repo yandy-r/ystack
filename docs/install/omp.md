@@ -96,7 +96,13 @@ The `base` step generates and validates the OMP packages, then:
 2. registers that export as the OMP marketplace `ycc`
    (`omp plugin marketplace add`);
 3. installs each package with `omp plugin install --scope user <package>@ycc`
-   (`ycc@ycc`, `ycc-mcp@ycc` and `ycc-rules@ycc`).
+   (`ycc@ycc` and `ycc-rules@ycc`; the opt-in `mcp` step, `--mcp` or `--all`,
+   adds `ycc-mcp@ycc`).
+
+An older installer also installed `ycc-mcp@ycc` in `base`. A base-only run now
+prints a `DEPRECATED` warning and uninstalls that ycc-owned `ycc-mcp@ycc` at
+the run's scope unless you opted in with `--mcp` (see
+[Base Install](README.md#base-install---all-and-per-target-mcp)).
 
 What ycc installed is recorded in `~/.config/ycc/omp-native-install.json`.
 `update`, `remove` and the legacy cleanup act only on what that file records;
@@ -105,14 +111,16 @@ an install or marketplace you created yourself is reported and left untouched.
 After `base`, the default-on `dedupe` step hides the ycc skills OMP would
 otherwise load a second time from `~/.agents/skills` (see
 [Coexistence With Other Runtimes](#coexistence-with-other-runtimes)). The omp
-steps are `base`, `dedupe`, `settings` and `rules`; `--only base` skips
-`dedupe` (`--package ycc` runs both; `--package ycc-mcp` or `ycc-rules`
-alone ships no skills and runs only `base`).
+steps are `base`, `dedupe`, `mcp`, `settings` and `rules`; `--only base` skips
+`dedupe` (`--package ycc` runs both; `--package ycc-rules` alone ships no
+skills and runs only `base`; `--package ycc-mcp` runs only the `mcp` step and
+records the MCP opt-in).
 
 `ycc@ycc` carries the skills, agents and commands (`/ycc:<skill>`) plus the
 shared helpers. `ycc-mcp@ycc` carries the MCP servers (see
 [MCP Servers](#mcp-servers)). `ycc-rules@ycc` carries the rules (see
-[Rules](#rules)). Without `--package` all three are installed;
+[Rules](#rules)). Without `--package`, `base` installs `ycc` and `ycc-rules`
+and `mcp` installs `ycc-mcp`;
 `--package ycc`, `--package ycc-mcp` or `--package ycc-rules` selects a
 subset. `ycc-hooks` and `ycc-all` are excluded. ycc ships no OMP hooks
 (herdr reporting comes from herdr itself, see [herdr](#herdr)), and OMP does
@@ -235,7 +243,8 @@ the package's `.mcp.json`. omp loads them at session start and names each one
   `browser.enabled: false` to keep the server.
 - **Removal.** `./install.sh remove --target omp --only base` uninstalls the
   recorded installs, including `ycc-mcp@ycc`. To drop only the servers, run
-  `omp plugin uninstall --scope <scope> ycc-mcp@ycc`.
+  `./install.sh remove --target omp --intent mcp` (add `--project` for a
+  project install).
 
 omp has no `omp mcp` command; use `/mcp list` in a session to see what
 loaded.

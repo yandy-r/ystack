@@ -10,8 +10,9 @@
 # shared helpers from core.sh / steps.sh / bundle.sh.
 #
 # ycc ships to Codex only as native packages: 'base' registers marketplace ycc
-# and runs 'codex plugin add ycc@ycc' + 'ycc-mcp@ycc'; 'mcp' adds ycc-mcp@ycc
-# alone. scripts/codex_install.py owns every codex plugin call and the
+# and runs 'codex plugin add ycc@ycc'; 'mcp' (opt-in) adds ycc-mcp@ycc. A
+# base-only run retires the ycc-mcp@ycc an older default base step bundled
+# (retire_default_mcp, optins.sh). scripts/codex_install.py owns every codex plugin call and the
 # ownership record. Custom agents (~/.codex/agents), config.toml settings and
 # the rules links have no native carrier and stay installer-managed.
 
@@ -110,6 +111,14 @@ codex_native_packages() {
     "${command[@]}"
 }
 
+# codex_owns_mcp_package — true when ycc's ownership record lists ycc-mcp@ycc.
+codex_owns_mcp_package() {
+    python3 "${SCRIPT_DIR}/scripts/codex_install.py" owned --packages ycc-mcp >/dev/null 2>&1
+}
+
+# codex_remove_mcp_package — take back only ycc-mcp@ycc (retire_default_mcp).
+codex_remove_mcp_package() { codex_native_packages remove ycc-mcp; }
+
 # ---------------------------------------------------------------------------
 # Codex sync
 # ---------------------------------------------------------------------------
@@ -126,8 +135,8 @@ sync_codex_target() {
     fi
     step_enabled settings && do_settings=1
     step_enabled rules && do_rules=1
-    # base already installs ycc-mcp@ycc alongside ycc@ycc.
-    step_enabled mcp && [[ $do_base -eq 0 ]] && do_mcp=1
+    # ycc-mcp@ycc is opt-in: base installs ycc@ycc only.
+    step_enabled mcp && do_mcp=1
 
     if [[ $do_base -eq 0 && $do_agents -eq 0 && $do_settings -eq 0 && $do_rules -eq 0 && $do_mcp -eq 0 ]]; then
         warn "Codex target ran no steps"
@@ -199,16 +208,18 @@ sync_codex_target() {
 
     if [[ $do_base -eq 1 ]]; then
         step=$((step + 1))
-        printf '\n%s[%d/%d] Install native Codex packages (ycc + ycc-mcp)%s\n' "${BOLD}" "$step" "$total" "${NC}"
-        codex_native_packages install ycc,ycc-mcp
+        printf '\n%s[%d/%d] Install native Codex package (ycc)%s\n' "${BOLD}" "$step" "$total" "${NC}"
+        codex_native_packages install ycc
         # The packages are installed: a refused cleanup leaves only legacy leftovers behind.
         run_legacy_cleanup codex || warn "legacy cleanup skipped: legacy ycc@local-ycc-plugins files were retained (see the message above); rerun this base step to retry"
+        retire_default_mcp codex
     fi
 
     if [[ $do_mcp -eq 1 ]]; then
         step=$((step + 1))
         printf '\n%s[%d/%d] Install native Codex MCP package (ycc-mcp)%s\n' "${BOLD}" "$step" "$total" "${NC}"
         codex_native_packages install ycc-mcp
+        optin_record_step codex mcp
         run_legacy_cleanup codex || warn "legacy cleanup skipped: the legacy Codex [mcp_servers] tables were retained (see the message above); rerun this step to retry"
     fi
 
@@ -248,8 +259,10 @@ sync_codex_target() {
     fi
 
     printf '\n%sCodex %s complete.%s\n' "${BOLD}" "${COMMAND}" "${NC}"
-    if [[ $do_base -eq 1 ]]; then
-        warn "Restart Codex; ycc@ycc and ycc-mcp@ycc are installed. Rerun this base step to refresh their snapshots."
+    if [[ $do_base -eq 1 && $do_mcp -eq 1 ]]; then
+        warn "Restart Codex; ycc@ycc and ycc-mcp@ycc are installed. Rerun these steps to refresh their snapshots."
+    elif [[ $do_base -eq 1 ]]; then
+        warn "Restart Codex; ycc@ycc is installed (MCP servers are opt-in: add --mcp). Rerun this base step to refresh its snapshot."
     elif [[ $do_mcp -eq 1 ]]; then
         warn "Restart Codex; ycc-mcp@ycc is installed."
     fi
@@ -266,9 +279,11 @@ remove_codex_target() {
     if step_enabled base; then
         printf '\n%sCodex: remove owned native packages (ycc + ycc-mcp) + marketplace%s\n' "${BOLD}" "${NC}"
         codex_native_packages remove ycc,ycc-mcp
+        [[ "${DRY_RUN:-0}" == "1" ]] || optin_drop_step codex mcp
     elif step_enabled mcp; then
         printf '\n%sCodex: remove owned native MCP package (ycc-mcp)%s\n' "${BOLD}" "${NC}"
         codex_native_packages remove ycc-mcp
+        [[ "${DRY_RUN:-0}" == "1" ]] || optin_drop_step codex mcp
     fi
     if step_enabled base || step_enabled agents; then
         printf '\n%sCodex: remove custom agents%s\n' "${BOLD}" "${NC}"

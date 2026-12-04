@@ -206,6 +206,7 @@ run_config_part() {
             python3 "${REPO_ROOT}/scripts/test_managed_config_entries.py" || fail "test_managed_config_entries.py"
             python3 "${REPO_ROOT}/scripts/test_opencode_plugin_catalog.py" || fail "test_opencode_plugin_catalog.py"
             python3 "${REPO_ROOT}/scripts/test_opencode_package.py" || fail "test_opencode_package.py"
+            python3 "${REPO_ROOT}/scripts/test_install_optins.py" || fail "test_install_optins.py"
             python3 "${REPO_ROOT}/scripts/test_generate_codex_mcp.py" || fail "test_generate_codex_mcp.py"
             echo "== validate: codex install helper =="
             python3 "${REPO_ROOT}/scripts/test_codex_install.py" || fail "test_codex_install.py"

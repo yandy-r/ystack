@@ -311,7 +311,16 @@ async function registerCommands(ctx) {
   });
 }
 
+// MCP servers are opt-in: they register only when the plugins entry sets
+// `"options": { "mcp": true }` (install.sh install --target opencode --mcp).
+// An entry without it, such as one an older installer wrote, loads without
+// them, so the next OpenCode start drops the servers it used to register.
+function mcpEnabled(ctx) {
+  return ctx.options?.mcp === true;
+}
+
 async function registerMcp(ctx) {
+  if (!mcpEnabled(ctx)) return;
   const servers = REGISTRATION.mcp ?? {};
   const names = Object.keys(servers);
   if (names.length === 0) return;

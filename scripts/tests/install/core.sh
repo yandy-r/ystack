@@ -197,8 +197,8 @@ out="$(run_install "${home}" remove --target claude --only rules --project)"
 assert_contains "${out}" "--project is not supported by step 'rules'" "remove keeps the --project guard"
 
 home="$(new_home)"
-out="$(run_install "${home}" remove --target opencode --only mcp)"
-assert_contains "${out}" "--only step 'mcp' is not valid for target 'opencode'" "opencode has no mcp step"
+out="$(run_install "${home}" remove --target agents --only mcp)"
+assert_contains "${out}" "--only step 'mcp' is not valid for target 'agents'" "agents has no mcp step"
 
 echo
 echo "== install.sh: project settings scope and HOME guard =="
@@ -281,7 +281,8 @@ assert_contains "${INSTALL_OUT}" "still holds ycc-managed keys from earlier sync
 home="$(new_home)"
 install_must_succeed "${home}" sync --target all --intent mcp --global
 install_must_succeed "${home}" remove --target all --intent mcp --global
-assert_contains "${INSTALL_OUT}" "ship inside @yandy-r/ycc-opencode; removes nothing" "global remove --intent mcp leaves the opencode package entry"
+assert_contains "${INSTALL_OUT}" "@yandy-r/ycc-opencode MCP servers off" "global remove --intent mcp turns the opencode MCP servers off"
+assert_contains "$(cat "${home}/.config/opencode/opencode.json")" "ycc-opencode" "global remove --intent mcp keeps the opencode package entry"
 for f in .claude.json .cursor/mcp.json .codex/config.toml; do
     if [[ ! -e "${home}/${f}" ]]; then ok "no legacy MCP merge at ${f}"; else ko "no legacy MCP merge at ${f}"; fi
 done

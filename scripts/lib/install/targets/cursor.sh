@@ -109,8 +109,8 @@ cursor_hint_packages() {
     else
         wanted+=(ycc)
         [[ "${RULES:-0}" == "1" ]] && wanted+=(ycc-rules)
-        [[ "${MCP:-0}" == "1" ]] && wanted+=(ycc-mcp)
-        [[ "${HOOKS:-0}" == "1" ]] && wanted+=(ycc-hooks)
+        [[ "${MCP:-0}" == "1" ]] && component_targets_allow "${MCP_TARGETS:-}" && wanted+=(ycc-mcp)
+        [[ "${HOOKS:-0}" == "1" ]] && component_targets_allow "${HOOKS_TARGETS:-}" && wanted+=(ycc-hooks)
     fi
     # Stable package order, each once.
     local -a packages=()

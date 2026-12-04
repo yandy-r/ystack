@@ -572,6 +572,12 @@ Requires OpenCode `>={MIN_OPENCODE_VERSION}` (V2 plugin API; V1 hook plugins are
 {{ "plugins": ["{package.key}@{native_version(model)}"] }}
 ```
 
+The MCP servers are opt-in. To register them too, use the object form:
+
+```json
+{{ "plugins": [{{ "package": "{package.key}@{native_version(model)}", "options": {{ "mcp": true }} }}] }}
+```
+
 Pin the version instead of using the bare name. Right after a release, the registry can briefly serve
 stale `latest` metadata, and early placeholder versions of this package (`0.0.0-*`) were never
 loadable plugins. Bump the pin when you upgrade (`install.sh install --target opencode --mode repo` does).
@@ -586,8 +592,9 @@ loadable plugins. Bump the pin when you upgrade (`install.sh install --target op
 - **Agents** (`agents/<id>.md` prompts, permissions, color, model pins from `ycc/settings/models.json`).
 - **Commands**: each public skill becomes `/ycc:<id>`; `$ARGUMENTS` is expanded and the result is forwarded
   as a prompt (a workflow command, not an OS process).
-- **MCP servers**: plain data from `mcp-configs/mcp.json`; `{{env:VAR}}` placeholders resolve from the
-  environment at setup time.
+- **MCP servers** (opt-in): plain data from `mcp-configs/mcp.json`, registered only when the entry sets
+  `"options": {{ "mcp": true }}` (`install.sh install --target opencode --mcp` writes it). `{{env:VAR}}`
+  placeholders resolve from the environment at setup time.
 - **Instructions**: `AGENTS.md` pushed through the session `context` hook.
 - **Sensitive-file guard** (`ycc-sensitive-guard/`): for the
   restricted specialists in its `policy.json` it checks tool calls against the sensitive-file policy,

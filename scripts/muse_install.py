@@ -272,6 +272,13 @@ def status() -> int:
     return 0
 
 
+def owned_at(record: object, scope: str | None) -> bool:
+    """True when ``record`` is a ycc ownership record at ``scope`` (any scope when None)."""
+    if not isinstance(record, dict):
+        return False
+    return scope is None or record.get("scope", "user") == scope
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = parser.add_subparsers(dest="action", required=True)
@@ -286,9 +293,15 @@ def main(argv: Sequence[str] | None = None) -> int:
             cmd.add_argument("--scope", choices=("user", "project"), default="user", help="muse plugins install scope")
     sub.add_parser("status")
     sub.add_parser("available")
+    owned = sub.add_parser("owned", help="exit 0 iff ycc's ownership record lists every --packages plugin")
+    owned.add_argument("--packages", required=True)
+    owned.add_argument("--scope", choices=("user", "project"), help="also require the recorded install scope")
     args = parser.parse_args(argv)
     if args.action == "status":
         return status()
+    if args.action == "owned":
+        recorded = load_state(state_path(), STATE_VERSION, "muse")["packages"]
+        return 0 if all(owned_at(recorded.get(name), args.scope) for name in parse_packages(args.packages)) else 1
     muse = resolve_muse()
     if args.action == "available":
         print(muse or "muse not on PATH")

@@ -424,7 +424,8 @@ has l3-install '[ok] ycc-rules@ycc' 'rules apply to new sessions (/new or restar
 [[ -f "$managed_state" ]] || die "install recorded no managed-config state at $managed_state"
 o l3-list "$home" plugin list --json
 assert_rc 0 'plugin list --json'
-check l3-installed installed "$(state l3-list)" ycc@ycc ycc-mcp@ycc ycc-rules@ycc
+# The base install is ycc + ycc-rules; ycc-mcp is opt-in (--mcp).
+check l3-installed installed "$(state l3-list)" ycc@ycc ycc-rules@ycc
 rpc l3-installed-rules "$home" "${null[@]}"
 check l3-installed-proof rules "$(state l3-installed-rules)" "$rules_pkg/rules"
 log 'PASS L1 (install): ./install.sh install --target omp loads the same rules from the installed ycc-rules@ycc export (no --plugin-dir)'

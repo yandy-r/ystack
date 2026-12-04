@@ -63,7 +63,7 @@ install_must_succeed "${home}" install --target codex --package ycc --mode local
 calls="$(cat "${home}/claude-calls.log" 2>/dev/null)"
 assert_contains "${calls}" "codex plugin marketplace add" "codex ycc registers the native marketplace"
 assert_contains "${calls}" "codex plugin add ycc@ycc" "codex ycc installs ycc@ycc"
-assert_contains "${calls}" "codex plugin add ycc-mcp@ycc" "codex ycc installs its MCP companion"
+assert_not_contains "${calls}" "codex plugin add ycc-mcp@ycc" "codex ycc leaves out the opt-in MCP package"
 assert_not_contains "${calls}" "local-ycc-plugins" "codex ycc never uses the legacy catalog"
 assert_contains "$(cat "${home}/.codex/config.toml" 2>/dev/null)" 'model = "gpt-6-astra"' "codex ycc merges fallback settings"
 assert_not_contains "$(cat "${home}/.codex/config.toml" 2>/dev/null)" "[mcp_servers." "codex ycc merges no MCP servers"

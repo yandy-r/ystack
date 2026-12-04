@@ -143,8 +143,10 @@ run_install() {
     shift
     out="$(
         cd "${home}/project" || exit 1
-        # A caller's omp overrides would escape the stub and the sandbox.
+        # A caller's omp overrides would escape the stub and the sandbox;
+        # TEST_OMP_PROFILE selects a named profile of the fake omp.
         unset OMP_BIN OMP_PROFILE FAKE_OMP_LOG
+        [[ -n "${TEST_OMP_PROFILE:-}" ]] && export OMP_PROFILE="${TEST_OMP_PROFILE}"
         HOME="${home}" \
         PATH="${STUB_BIN}:${PATH}" \
         CLAUDE_STUB_LOG="${home}/claude-calls.log" \

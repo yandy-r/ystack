@@ -25,7 +25,8 @@ def expect_error(packages: tuple[str, ...], target: str, needle: str) -> None:
 
 def test_closures() -> None:
     # Native routes: claude base/mcp/hooks are the ycc, ycc-mcp and ycc-hooks plugin installs;
-    # codex base/mcp are ycc@ycc and ycc-mcp@ycc; cursor's base is the marketplace step; omp base
+    # codex, omp, antigravity and muse base/mcp are ycc and ycc-mcp (the opt-in mcp step);
+    # opencode's package carries its MCP servers, so it runs base + mcp; cursor's base is the marketplace step; omp base
     # installs its native packages. settings/rules (and codex agents) are the installer fallback.
     for package, target, expected in (
         ("ycc", "claude", ("base", "settings", "rules")),
@@ -39,19 +40,21 @@ def test_closures() -> None:
         ("ycc-mcp", "cursor", ("base", "settings")),
         ("ycc-hooks", "cursor", ("base", "settings")),
         ("ycc", "omp", ("base", "dedupe")),
-        ("ycc-mcp", "omp", ("base",)),
+        ("ycc-mcp", "omp", ("mcp",)),
         ("ycc-rules", "omp", ("base",)),
         ("ycc", "muse", ("base",)),
-        ("ycc-mcp", "muse", ("base",)),
+        ("ycc-mcp", "muse", ("mcp",)),
         ("ycc-rules", "muse", ("base",)),
         ("ycc", "antigravity", ("base",)),
+        ("ycc-mcp", "antigravity", ("mcp",)),
+        ("@yandy-r/ycc-opencode", "opencode", ("base", "mcp")),
     ):
         plan = plan_install(MODEL, (package,), (target,)).targets[0]
         assert plan.steps == expected, (package, target, plan.steps)
         assert plan.skipped_components == (), (package, target, plan.skipped_components)
     assert parse_packages("ycc,ycc-mcp,ycc") == ("ycc", "ycc-mcp")
     both = plan_install(MODEL, ("ycc", "ycc-mcp", "ycc-rules"), ("omp",)).targets[0]
-    assert (both.steps, both.skipped_components) == (("base", "dedupe"), ())
+    assert (both.steps, both.skipped_components) == (("base", "dedupe", "mcp"), ())
 
 
 def test_fallback_never_delivers_hooks_or_mcp() -> None:

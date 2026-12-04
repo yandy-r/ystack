@@ -183,7 +183,7 @@ for mode in local repo; do
         assert_contains "${calls}" "codex plugin marketplace add https://github.com/yandy-r/ystack.git --ref main" "codex repo base registers the GitHub marketplace"
     fi
     assert_contains "${calls}" "codex plugin add ycc@ycc --json" "codex ${mode} base adds ycc@ycc"
-    assert_contains "${calls}" "codex plugin add ycc-mcp@ycc --json" "codex ${mode} base adds ycc-mcp@ycc"
+    assert_not_contains "${calls}" "codex plugin add ycc-mcp@ycc" "codex ${mode} base leaves out ycc-mcp@ycc (opt-in)"
     assert_not_contains "${calls}" "local-ycc-plugins" "codex ${mode} base never touches local-ycc-plugins"
     legacy="$(codex_legacy_carriers "${home}")"
     if [[ -z "${legacy}" ]]; then ok "codex ${mode} base writes no legacy carrier"; else ko "codex ${mode} base writes no legacy carrier" "${legacy}"; fi
@@ -192,10 +192,10 @@ import sys, tomllib
 from pathlib import Path
 config = tomllib.loads((Path(sys.argv[1]) / ".codex/config.toml").read_text())
 assert config["plugins"]["ycc@ycc"]["enabled"] is True
-assert config["plugins"]["ycc-mcp@ycc"]["enabled"] is True
+assert "ycc-mcp@ycc" not in config["plugins"]
 assert "ycc" in config["marketplaces"]
 PY
-    then ok "codex ${mode} base enables ycc@ycc + ycc-mcp@ycc"; else ko "codex ${mode} base enables ycc@ycc + ycc-mcp@ycc"; fi
+    then ok "codex ${mode} base enables only ycc@ycc"; else ko "codex ${mode} base enables only ycc@ycc"; fi
     if [[ -f "${home}/.codex/agents/mine.toml" ]]; then ok "codex ${mode} base keeps user agents"; else ko "codex ${mode} base keeps user agents"; fi
     shipped_agents="$(find "${REPO_ROOT}/.codex-plugin/agents" -maxdepth 1 -name '*.toml' | wc -l)"
     installed_agents="$(find "${home}/.codex/agents" -maxdepth 1 -name '*.toml' ! -name mine.toml | wc -l)"
@@ -213,7 +213,6 @@ PY
     install_must_succeed "${home}" remove --target codex --intent base
     calls="$(cat "${home}/claude-calls.log")"
     assert_contains "${calls}" "codex plugin remove ycc@ycc" "codex ${mode} base remove uninstalls ycc@ycc"
-    assert_contains "${calls}" "codex plugin remove ycc-mcp@ycc" "codex ${mode} base remove uninstalls ycc-mcp@ycc"
     assert_contains "${calls}" "codex plugin marketplace remove ycc" "codex ${mode} base remove drops its marketplace"
     if [[ ! -e "${home}/.codex/plugins/cache/ycc" ]]; then ok "codex ${mode} base remove retracts both owned snapshots"; else ko "codex ${mode} base remove retracts both owned snapshots"; fi
     config="$(cat "${home}/.codex/config.toml" 2>/dev/null)"
@@ -257,11 +256,67 @@ assert_contains "${calls}" "codex plugin remove ycc-mcp@ycc" "codex mcp remove u
 assert_not_contains "${calls}" "codex plugin remove ycc@ycc" "codex mcp remove leaves ycc@ycc alone"
 assert_not_contains "$(cat "${home}/.codex/config.toml" 2>/dev/null)" 'ycc-mcp@ycc' "codex mcp remove retracts the enablement"
 
-# The mcp intent beside base is the base install (both packages, once).
+# base + mcp installs both packages, each once.
 home="$(new_home)"
 install_must_succeed "${home}" sync --target codex --intent base,mcp
 count="$(grep -c 'codex plugin add ycc-mcp@ycc' "${home}/claude-calls.log")"
 if [[ "${count}" == "1" ]]; then ok "codex base+mcp adds ycc-mcp@ycc once"; else ko "codex base+mcp adds ycc-mcp@ycc once" "${count}"; fi
+
+echo
+echo "== install.sh: codex base-only retires the old default ycc-mcp@ycc =="
+
+# An older default base step installed ycc-mcp@ycc with no opt-in record.
+home="$(new_home)"
+install_must_succeed "${home}" sync --target codex --intent base,mcp
+rm -f "${home}/.config/ycc/install-optins.json"
+: > "${home}/claude-calls.log"
+install_must_succeed "${home}" install --target codex
+calls="$(cat "${home}/claude-calls.log")"
+assert_contains "${INSTALL_OUT}" "DEPRECATED: the codex base install no longer includes ycc-mcp" "codex base-only warns that bundled MCP is deprecated"
+assert_contains "${calls}" "codex plugin remove ycc-mcp@ycc" "codex base-only retires the unrequested ycc-mcp@ycc"
+assert_not_contains "${calls}" "codex plugin remove ycc@ycc" "codex base-only keeps ycc@ycc"
+assert_not_contains "${calls}" "codex plugin marketplace remove" "codex base-only keeps marketplace ycc"
+: > "${home}/claude-calls.log"
+install_must_succeed "${home}" install --target codex
+assert_not_contains "${INSTALL_OUT}" "DEPRECATED" "codex base-only warns only while an old default ycc-mcp is left"
+
+# An explicit opt-in survives later base-only runs.
+home="$(new_home)"
+install_must_succeed "${home}" install --target codex --mcp
+assert_contains "$(cat "${home}/.config/ycc/install-optins.json")" '"mcp"' "codex --mcp records the opt-in"
+: > "${home}/claude-calls.log"
+install_must_succeed "${home}" install --target codex
+assert_not_contains "$(cat "${home}/claude-calls.log")" "plugin remove" "codex base-only keeps an opted-in ycc-mcp@ycc"
+install_must_succeed "${home}" remove --target codex --intent mcp
+if [[ ! -e "${home}/.config/ycc/install-optins.json" ]]; then ok "codex remove --intent mcp drops the opt-in"; else ko "codex remove --intent mcp drops the opt-in"; fi
+
+# --all is the old full install; --mcp=<targets> narrows the mcp step.
+home="$(new_home)"
+install_must_succeed "${home}" install --target codex --all
+assert_contains "$(cat "${home}/claude-calls.log")" "codex plugin add ycc-mcp@ycc --json" "codex --all adds ycc-mcp@ycc"
+home="$(new_home)"
+install_must_succeed "${home}" install --target codex,agents --mcp=agents
+assert_not_contains "$(cat "${home}/claude-calls.log")" "ycc-mcp" "codex skips --mcp=agents"
+# Per-target flags across targets: Claude keeps its native connectors, Codex gets ycc-mcp.
+home="$(new_home)"
+git -C "${home}/project" init -q 2>/dev/null || true
+install_must_succeed "${home}" install --target claude,codex --mcp=codex --hooks=claude --global
+calls="$(cat "${home}/claude-calls.log")"
+assert_contains "${calls}" "codex plugin add ycc-mcp@ycc --json" "--mcp=codex installs ycc-mcp@ycc on codex"
+assert_not_contains "${calls}" "claude plugin install ycc-mcp@ycc" "--mcp=codex leaves claude without ycc-mcp"
+assert_contains "${calls}" "ycc-hooks@ycc" "--hooks=claude installs ycc-hooks on claude"
+home="$(new_home)"
+install_must_succeed "${home}" install --target claude,codex --all --global
+calls="$(cat "${home}/claude-calls.log")"
+assert_contains "${calls}" "ycc-mcp@ycc --scope user" "--all installs ycc-mcp on claude"
+assert_contains "${calls}" "ycc-hooks@ycc --scope user" "--all installs ycc-hooks on claude"
+out="$(run_install "$(new_home)" install --target codex --all --mcp=codex)" && ko "--all with --mcp=<targets> fails" || ok "--all with --mcp=<targets> fails"
+out="$(run_install "$(new_home)" install --target codex --mcp=opencode)" && ko "--mcp=<target> outside --target fails" || ok "--mcp=<target> outside --target fails"
+assert_contains "${out}" "names 'opencode', which this run does not install" "--mcp=<target> outside --target names the target"
+out="$(run_install "$(new_home)" install --target codex --mcp=nope)" && ko "--mcp=<unknown> fails" || ok "--mcp=<unknown> fails"
+assert_contains "${out}" "unknown target 'nope'" "--mcp=<unknown> names the bad target"
+out="$(run_install "$(new_home)" sync --target codex --intent base --all)" && ko "sync rejects --all" || ok "sync rejects --all"
+assert_contains "${out}" "--all is install's step flag" "sync --all names the install-only flag"
 
 out="$(run_install "$(new_home)" sync --target codex --intent mcp --project)"
 assert_contains "${out}" "--project is not supported by step 'mcp' for target 'codex'" "codex rejects project-scope mcp"

@@ -16,6 +16,8 @@ VALID_INTENTS=(base skills agents commands settings rules mcp hooks plugins mods
 source "${SCRIPT_DIR}/scripts/lib/install/packages.sh"
 # shellcheck source=scripts/lib/install/target-select.sh
 source "${SCRIPT_DIR}/scripts/lib/install/target-select.sh"
+# shellcheck source=scripts/lib/install/optins.sh
+source "${SCRIPT_DIR}/scripts/lib/install/optins.sh"
 
 # ---------------------------------------------------------------------------
 # Step selection
@@ -50,10 +52,54 @@ step_enabled() {
         dedupe)   return 0 ;;
         settings) [[ "${SETTINGS:-0}" == "1" ]] ;;
         rules)    [[ "${RULES:-0}" == "1" ]] ;;
-        mcp)      [[ "${MCP:-0}" == "1" ]] ;;
-        hooks)    [[ "${HOOKS:-0}" == "1" ]] ;;
+        mcp)      [[ "${MCP:-0}" == "1" ]] && component_targets_allow "${MCP_TARGETS:-}" ;;
+        hooks)    [[ "${HOOKS:-0}" == "1" ]] && component_targets_allow "${HOOKS_TARGETS:-}" ;;
         *)        return 1 ;;
     esac
+}
+
+# component_targets_csv <component> <csv> — validate the targets named by
+# --mcp=<targets> / --hooks=<targets> and echo them back, comma-separated.
+component_targets_csv() {
+    local component="$1" csv="$2" name
+    local -a names=()
+    [[ -n "${csv}" ]] || { err "--${component}= needs a comma-separated list of targets (e.g. --${component}=opencode)"; return 1; }
+    IFS=',' read -r -a names <<< "${csv}"
+    for name in "${names[@]}"; do
+        if [[ -z "${name}" ]]; then
+            err "--${component}=${csv} contains an empty value"
+            return 1
+        fi
+        if ! is_known_target "${name}"; then
+            err "--${component}=${csv}: unknown target '${name}' (valid: ${ALL_TARGETS[*]})"
+            return 1
+        fi
+    done
+    printf '%s' "${csv}"
+}
+
+# component_targets_allow <csv> — true when <csv> is empty (every target) or
+# names CURRENT_TARGET, the target being preflighted or run.
+component_targets_allow() {
+    [[ -z "$1" ]] && return 0
+    [[ ",$1," == *",${CURRENT_TARGET:-},"* ]]
+}
+
+# preflight_component_targets — every target --mcp=/--hooks= names must be one
+# this run selected with --target, so a typo never silently installs nothing.
+preflight_component_targets() {
+    local flag csv name
+    for flag in mcp hooks; do
+        if [[ "${flag}" == mcp ]]; then csv="${MCP_TARGETS:-}"; else csv="${HOOKS_TARGETS:-}"; fi
+        [[ -n "${csv}" ]] || continue
+        for name in ${csv//,/ }; do
+            if [[ " ${TARGETS[*]} " != *" ${name} "* ]]; then
+                err "--${flag}=${csv} names '${name}', which this run does not install (--target ${TARGET:-})"
+                err "  add it to --target, or use --target all."
+                exit 1
+            fi
+        done
+    done
 }
 
 # valid_steps_for_target <target>
@@ -202,6 +248,7 @@ config_groups_for_target() {
 run_target() {
     local target="$1"
     local fn="$2"
+    CURRENT_TARGET="${target}"
     if [[ -n "${PACKAGE:-}" ]]; then
         package_configure_steps "$(package_steps_csv "${target}")"
     elif [[ ${#INTENTS[@]} -gt 0 ]]; then
@@ -292,7 +339,9 @@ skip_dry_run_steps() {
 # so a multi-target invocation never stops half-applied.
 preflight_targets() {
     local target
+    preflight_component_targets
     for target in "${TARGETS[@]}"; do
+        CURRENT_TARGET="${target}"
         if [[ "${MODE}" == "repo" ]] && ! supports_repo_mode "${target}"; then
             err "--mode repo is not supported by the ${target} target"
             if declare -F "${target}_repo_mode_hint" >/dev/null; then
@@ -319,6 +368,7 @@ preflight_targets() {
         fi
         preflight_step_support "${target}"
     done
+    CURRENT_TARGET=""
     preflight_selections
 }
 

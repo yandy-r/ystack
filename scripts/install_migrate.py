@@ -955,17 +955,14 @@ class Migration:
 
         After an install, each legacy carrier goes only once its native replacement is
         proven installed and enabled (ycc@ycc: plugin leaf, links, cache, catalog entry,
-        standalone skills; ycc-mcp@ycc: the [mcp_servers] group). ``removing`` (from
-        ``install.sh remove``) drops that proof: the native packages are going too.
+        standalone skills). ``removing`` (from ``install.sh remove``) drops that proof: the
+        native packages are going too. The legacy [mcp_servers] group always goes: MCP is
+        opt-in now, and ycc-mcp@ycc replaces it for users who opt in.
         Ownership proofs (byte-identical, owned link, released tree, exact entry) always apply.
         """
         base = removing or self.codex_native_installed("ycc")
-        mcp = removing or self.codex_native_installed("ycc-mcp")
         config = self.home / ".codex/config.toml"
-        if mcp:
-            self.merge_remove("codex-config", ROOT / ".codex-plugin/config/mcp-servers.json", config, "mcp")
-        else:
-            print("[!!] ycc-mcp@ycc not installed and enabled; legacy Codex [mcp_servers] retained")
+        self.merge_remove("codex-config", ROOT / ".codex-plugin/config/mcp-servers.json", config, "mcp")
         if not base:
             print("[!!] ycc@ycc not installed and enabled; legacy ycc@local-ycc-plugins retained")
             return

@@ -41,23 +41,34 @@ Claude mods, and custom slash commands (skills cover them).
 ## Install
 
 ```bash
-./install.sh install --target antigravity                          # ycc, ycc-mcp, ycc-rules
+./install.sh install --target antigravity                          # ycc, ycc-rules
+./install.sh install --target antigravity --mcp                    # ... + ycc-mcp (opt-in MCP servers)
 ./install.sh install --target antigravity --package ycc            # skills and agents only
 ./install.sh install --target antigravity --dry-run                # preview; no writes
 ./install.sh sync    --target antigravity --intent base,rules      # plugins + AGENTS.md link
 ./install.sh remove  --target antigravity --intent base,rules      # take back what ycc installed
 ```
 
+The base install is `ycc` and `ycc-rules`; the MCP servers in `ycc-mcp` are
+opt-in (`--mcp`, `--all` or `--intent mcp`). An older installer put `ycc-mcp`
+in the base install: a base-only run now prints a `DEPRECATED` warning and
+removes that ycc-owned `ycc-mcp` unless you opted in (see
+[Base Install](README.md#base-install---all-and-per-target-mcp)).
+
 Intent mapping:
 
-| Intent                                                   | Antigravity step |
-| -------------------------------------------------------- | ---------------- |
-| `base`, `skills`, `agents`, `commands`, `mcp`, `plugins` | `base`           |
-| `rules`                                                  | `rules`          |
-| `settings`, `hooks`, `mods`                              | no-op            |
+| Intent                                            | Antigravity step |
+| ------------------------------------------------- | ---------------- |
+| `base`, `skills`, `agents`, `commands`, `plugins` | `base`           |
+| `mcp`                                             | `mcp`            |
+| `rules`                                           | `rules`          |
+| `settings`, `hooks`, `mods`                       | no-op            |
 
-- **`base`** installs the three plugins. Re-running it is idempotent: an
+- **`base`** installs `ycc` and `ycc-rules`. Re-running it is idempotent: an
   unchanged plugin reports `is up to date`.
+- **`mcp`** is opt-in (`--mcp`, `--all` or `--intent mcp`). It installs the
+  `ycc-mcp` plugin and records the opt-in; `remove --intent mcp` removes only
+  `ycc-mcp`.
 - **`rules`** is opt-in. It links `ycc/settings/rules/AGENTS.md` to
   `~/.gemini/config/AGENTS.md`; `remove` unlinks it only when it still points
   at this checkout.

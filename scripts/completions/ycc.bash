@@ -97,7 +97,7 @@ _ycc() {
             cli)        words="--dir --force --help" ;;
             completion) words="--shell --install --force --help" ;;
             list)       words="--target --help"; [[ ${_ycc_cword} -eq 2 ]] && words+=" ${kinds}" ;;
-            install)    words="--target --package --only --mode --settings --rules --mcp --hooks --with-deps --project --global --force --dry-run --help${selectors}" ;;
+            install)    words="--target --package --only --mode --settings --rules --mcp --hooks --all --with-deps --project --global --force --dry-run --help${selectors}" ;;
             sync)       words="--target --intent --mode --with-deps --project --global --force --dry-run --help${selectors}" ;;
             remove)     words="--target --only --intent --project --global --force --purge-cache --dry-run --help${selectors}" ;;
             *)          words="" ;;

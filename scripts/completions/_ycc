@@ -67,7 +67,8 @@ _ycc() {
         install)
             _arguments "${common[@]}" "${mode}" "${package}" "${only}" "${selectors[@]}" \
                 '--settings[also run the settings step]' '--rules[also run the rules step]' \
-                '--mcp[also run the mcp step]' '--hooks[also run the hooks step]' \
+                '--mcp[also run the mcp step (--mcp=<targets> narrows it)]' '--hooks[also run the hooks step (--hooks=<targets> narrows it)]' \
+                '--all[install the full set: base plus the mcp and hooks steps]' \
                 '--with-deps[also select ycc dependencies of --skills]'
             ;;
         sync)

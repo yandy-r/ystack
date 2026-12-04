@@ -349,6 +349,23 @@ def recorded_packages() -> tuple[str, ...]:
     return tuple(dict.fromkeys(str(record["package"]) for record in profile["installs"]))
 
 
+def owned_in_scope(packages: tuple[str, ...], scope: str, project_root: Path) -> bool:
+    """True when ycc's record for the active profile lists every one of ``packages`` at ``scope``."""
+    if not state_path().is_file() or shutil.which(omp_bin()) is None:
+        return False
+    state = load_state()
+    profile = state["profiles"].get(OmpCli().profile_key())
+    if profile is None:
+        return False
+    record_root = str(project_root.resolve()) if scope == "project" else None
+    recorded = {
+        record["package"]
+        for record in profile["installs"]
+        if record["scope"] == scope and record.get("project_root") == record_root
+    }
+    return all(package in recorded for package in packages)
+
+
 def recorded_elsewhere(except_scope: str, project_root: Path) -> list[str]:
     """ycc installs recorded for the active profile, without the one at ``except_scope`` (this run's).
 
@@ -1099,7 +1116,8 @@ def rollback(
 # ---------------------------------------------------------------------------
 
 
-def remove(scope: str, project_root: Path, *, dry_run: bool = False) -> None:
+def remove(scope: str, project_root: Path, *, dry_run: bool = False, packages: tuple[str, ...] = ()) -> None:
+    """Uninstall the ycc-owned installs in one scope; ``packages`` narrows it to those packages."""
     if scope not in SCOPES:
         raise ValueError(f"invalid scope: {scope}")
     guarded(state_path())
@@ -1137,7 +1155,14 @@ def remove(scope: str, project_root: Path, *, dry_run: bool = False) -> None:
             if source
         ]
         foreign = current is not None and not any(same_source(current, source) for source in owned_sources)
-        for record in [r for r in profile["installs"] if r["scope"] == scope and r.get("project_root") == record_root]:
+        selected = [
+            r
+            for r in profile["installs"]
+            if r["scope"] == scope
+            and r.get("project_root") == record_root
+            and (not packages or r["package"] in packages)
+        ]
+        for record in selected:
             acted = True
             name = selector(record["package"])
             if foreign:
@@ -1159,6 +1184,9 @@ def remove(scope: str, project_root: Path, *, dry_run: bool = False) -> None:
             persist()
 
         marketplace = profile["marketplace"]
+        if packages and profile["installs"]:
+            # A narrowed removal keeps the marketplace for the installs left.
+            marketplace = None
         if marketplace is not None:
             if current is None:
                 profile["marketplace"] = None
@@ -1199,12 +1227,12 @@ def remove(scope: str, project_root: Path, *, dry_run: bool = False) -> None:
     if not dry_run:
         owned: frozenset[str] = frozenset()
         if scope == "project" and record_root is not None:
-            owned = frozenset(state["project_residue"].get(record_root, ()))
             if not any(
                 record["scope"] == "project" and record.get("project_root") == record_root
                 for kept in state["profiles"].values()
                 for record in kept["installs"]
             ):
+                owned = frozenset(state["project_residue"].get(record_root, ()))
                 state["project_residue"].pop(record_root, None)
         write_or_delete_state(state)
         if scope == "project" and acted:
@@ -1502,7 +1530,10 @@ def main(argv: list[str] | None = None) -> int:
     install_parser.add_argument("--mode", choices=("local", "repo"), default="local")
     install_parser.add_argument("--force", action="store_true")
     remove_parser = commands.add_parser("remove", help="remove the ycc-owned installs in one scope")
-    for sub in (install_parser, remove_parser):
+    remove_parser.add_argument("--packages", default="", help="only these packages (default: every ycc install)")
+    owned_parser = commands.add_parser("owned", help="exit 0 iff ycc recorded every --packages install in the scope")
+    owned_parser.add_argument("--packages", required=True)
+    for sub in (install_parser, remove_parser, owned_parser):
         sub.add_argument("--scope", choices=SCOPES, default="user")
         sub.add_argument("--project-root", type=Path, default=Path.cwd())
         sub.add_argument("--dry-run", action="store_true")
@@ -1566,8 +1597,11 @@ def main(argv: list[str] | None = None) -> int:
             return 0 if listed() else 1
         if args.command == "install":
             install(args.packages, args.scope, args.project_root, args.mode, dry_run=args.dry_run, force=args.force)
+        elif args.command == "owned":
+            return 0 if owned_in_scope(parse_packages(args.packages), args.scope, args.project_root) else 1
         else:
-            remove(args.scope, args.project_root, dry_run=args.dry_run)
+            narrowed = parse_packages(args.packages) if args.packages else ()
+            remove(args.scope, args.project_root, dry_run=args.dry_run, packages=narrowed)
     except (OSError, ValueError, subprocess.CalledProcessError) as error:
         print(f"[err] native OMP install stopped: {error}", file=sys.stderr)
         return 2

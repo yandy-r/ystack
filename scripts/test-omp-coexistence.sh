@@ -21,7 +21,7 @@ RPC sessions use a null model at 127.0.0.1:9; no prompt is ever sent. A probe ex
 agents, slash commands, and the MCP, context-file, hook and extension winners/_shadowed.
 
 Cases:
-  C1 omp only: 50 skills, 49 ycc: commands, 55 agents, 10 ycc-mcp servers, nothing shadowed
+  C1 omp only (--mcp): 50 skills, 49 ycc: commands, 55 agents, 10 ycc-mcp servers, nothing shadowed
   C2 install --target agents then --target omp: W5, then W1; 50 skills, no agents/<name>
      alias, no collision warning (omp skill list stderr empty)
   C3 a Claude registry ycc@ycc copy (enabledProviders [claude]): no duplicate
@@ -33,7 +33,7 @@ Cases:
   C6 OMP_PROFILE=work sees no ycc (plugins are per profile)
   C7 hostile project (hook, extension, .mcp.json, project plugin MCP, extensions:): every
      marker by default; none under --no-extensions --config <mcp.enableProjectConfig: false>,
-     with ycc still loaded
+     with ycc and its opted-in ycc-mcp servers still loaded
   C8 remove --target omp --only base (--project, then user): no .omp/plugins residue,
      config.yml back to its pre-install bytes, ~/.agents skills bare again
 --keep    Retain the sandbox and transcript (always retained when a check fails).
@@ -400,7 +400,8 @@ log "omp: $version_text; checkout: $repo; sandbox=$sandbox; package: $pkg_skills
 home=$(h)
 mkdir -p "$home"
 null_model "$(agent_dir)"
-ycc c1-install "$home" install --target omp
+# --mcp: C1 counts the ycc-mcp servers too (the base install leaves them out).
+ycc c1-install "$home" install --target omp --mcp
 has c1-install "installed (user)"
 rpc c1-probe "$home"
 check c1-proof counts "$root/logs/c1-probe.stdout" "$pkg_skills" "$pkg_commands" "$pkg_agents" "$pkg_mcp"
@@ -516,6 +517,8 @@ check c6-proof no-ycc "$root/logs/c6-probe.stdout" "$agents_skills"
 log 'PASS C6 OMP_PROFILE=work: plugins are per profile; only the shared ~/.agents skills load'
 
 # --- C7. Hostile project ----------------------------------------------------------------------
+# Case B's install is base-only: add ycc-mcp so C7 proves the plugin MCP survives the overlay.
+ycc c7-mcp "$home" install --target omp --only mcp
 evil=$home/evil
 marks=$root/markers
 mkdir -p "$evil/.claude/hooks/pre" "$evil/.omp/extensions" "$evil/plugin/.claude-plugin" "$evil/.omp/plugins"
@@ -549,6 +552,7 @@ check c7-proof safe "$root/logs/c7-safe.stdout" "$pkg_skills" "$pkg_commands"
 log 'PASS C7 hostile project: every marker by default; none under omp --no-extensions --config <mcp.enableProjectConfig: false>'
 
 # --- C8. Remove restores the prior state --------------------------------------------------------
+ycc c8-remove-mcp "$home" remove --target omp --only mcp
 ycc c8-remove-project "$proj" remove --target omp --only base --project
 has c8-remove-project 'omp: kept the skills.ignoredSkills entries' "[ok] removed the empty omp project state under $proj/.omp"
 [[ ! -e "$proj/.omp/plugins" ]] || die "c8: $proj/.omp/plugins remains: $(find "$proj/.omp/plugins")"

@@ -11,9 +11,9 @@ evidence.
 | Runtime     | Guide                              | Route                                                                                                                  | Package reference                  |
 | ----------- | ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------- | ---------------------------------- |
 | Claude      | [`claude.md`](claude.md)           | Native: `claude plugin install` of `ycc@ycc`, `ycc-mcp@ycc`, `ycc-hooks@ycc` (or `ycc-all@ycc`)                        | [`v6/claude.md`](v6/claude.md)     |
-| Codex       | [`codex.md`](codex.md)             | Native: `codex plugin add` of `ycc@ycc` and `ycc-mcp@ycc`; custom agents, settings and rules from `install.sh`         | [`v6/codex.md`](v6/codex.md)       |
+| Codex       | [`codex.md`](codex.md)             | Native: `codex plugin add` of `ycc@ycc` (`ycc-mcp@ycc` opt-in); custom agents, settings and rules from `install.sh`    | [`v6/codex.md`](v6/codex.md)       |
 | Cursor      | [`cursor.md`](cursor.md)           | Native: `agent plugin marketplace add`, then pick the packages in `/plugins`                                           | [`v6/cursor.md`](v6/cursor.md)     |
-| OMP         | [`omp.md`](omp.md)                 | Native: `omp plugin install` of `ycc@ycc`, `ycc-mcp@ycc`, `ycc-rules@ycc`                                              | [`omp.md`](omp.md)                 |
+| OMP         | [`omp.md`](omp.md)                 | Native: `omp plugin install` of `ycc@ycc`, `ycc-rules@ycc` (`ycc-mcp@ycc` opt-in)                                      | [`omp.md`](omp.md)                 |
 | opencode    | [`opencode.md`](opencode.md)       | npm plugin: `install.sh` writes the `@yandy-r/ycc-opencode` `plugins` entry, plus settings and rules                   | [`v6/opencode.md`](v6/opencode.md) |
 | agents      | [`agents.md`](agents.md)           | File copy of skills into `~/.agents/skills` (Zed and others)                                                           | [`v6/agents.md`](v6/agents.md)     |
 | Antigravity | [`antigravity.md`](antigravity.md) | Native plugins in `~/.gemini/config/plugins`: `agy plugin install` of `ycc`, `ycc-mcp`, `ycc-rules` (or an owned copy) | [`antigravity.md`](antigravity.md) |
@@ -45,15 +45,57 @@ supports and reports anything it cannot do instead of silently substituting.
 ./install.sh remove --target claude --only mcp
 ```
 
+### Base Install, `--all` And Per-Target MCP
+
+`install --target <t>` installs only the base ycc package: skills, agents,
+commands and (where a package carries them) rules. MCP servers and hooks are
+opt-in, so a runtime with its own native connectors (Claude's Linear or Stripe
+connectors, for example) never gets a second copy of those servers:
+
+```bash
+./install.sh install --target all                                  # base only, every target
+./install.sh install --target all --all                            # base + MCP + hooks (the old full install)
+./install.sh install --target claude,opencode --mcp=opencode       # MCP servers on opencode only
+./install.sh install --target claude,codex --mcp=codex --hooks=claude
+```
+
+`--all` runs the `mcp` and `hooks` steps on every selected target; `--settings`
+and `--rules` stay separate flags. `--mcp=<targets>` and `--hooks=<targets>`
+narrow those steps to the named targets, which must also be in `--target`. On
+`sync` and `remove`, name the components with `--intent mcp` / `--intent hooks`
+per target instead.
+
+Each opt-in is recorded in `~/.config/ycc/install-optins.json`, so a later
+base-only `install` or `sync --intent base` keeps it, and `remove --intent mcp`
+drops it. A `--package` install that includes `ycc-mcp` (or the opencode package)
+counts as an opt-in. OMP and Muse `--project` opt-ins are recorded apart from
+the user-scope one, so a project run never retires or drops the user's MCP.
+
+**Migrating an older full install.** Older installers bundled `ycc-mcp` into
+the base step on Codex, OMP, Antigravity and Muse, and the opencode package
+always registered its MCP servers. On the next base-only run:
+
+- Codex, OMP, Antigravity, Muse: when ycc owns an installed `ycc-mcp` and you
+  never opted in, the installer prints a `DEPRECATED` warning and removes that
+  `ycc-mcp` (only the copy ycc installed; edited or foreign copies stay). To
+  keep it, run `install --target <t> --mcp` once.
+- opencode: the package registers its MCP servers only when its `plugins` entry
+  sets `"options": {"mcp": true}`. An entry an older installer wrote has no such
+  option, so the servers go away on the next opencode start (plugin reload);
+  `install` says so once. `install --target opencode --mcp` writes the option.
+- Claude and Cursor never bundled MCP into base, so nothing changes there.
+  Remove an unwanted Claude `ycc-mcp@ycc` with
+  `./install.sh remove --target claude --intent mcp --global`.
+
 Two install routes exist, depending on the target:
 
 - **Native packages: claude, codex, cursor, omp, opencode.** `install` and
   `sync` install ycc only through the runtime's own plugin mechanism. Claude
   gets `ycc@ycc`, `ycc-mcp@ycc` and `ycc-hooks@ycc` from the `ycc` marketplace
-  in this repository. Codex gets `ycc@ycc` and `ycc-mcp@ycc`. Cursor gets the
+  in this repository (`ycc-mcp@ycc` and `ycc-hooks@ycc` opt-in). Codex gets `ycc@ycc`, and `ycc-mcp@ycc` with `--mcp`. Cursor gets the
   marketplace registration plus a `/plugins` hint, because its CLI cannot
-  install plugins non-interactively. OMP gets `ycc@ycc`, `ycc-mcp@ycc` and
-  `ycc-rules@ycc`. opencode gets one `plugins` entry for the npm plugin
+  install plugins non-interactively. OMP gets `ycc@ycc` and `ycc-rules@ycc`,
+  and `ycc-mcp@ycc` with `--mcp`. opencode gets one `plugins` entry for the npm plugin
   `@yandy-r/ycc-opencode`: a `file://` path to this checkout's package in
   `--mode local`, the pinned published release in `--mode repo` (see
   [opencode.md](opencode.md)). The installer still delivers what no plugin can
@@ -146,18 +188,18 @@ or `source <(ycc completion --shell zsh)`.
 
 ### Intents
 
-| Intent     | Meaning                                                                                                                                                                                       |
-| ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `base`     | Install the target's ycc package or bundle. claude/codex: the `ycc` plugin from the `ycc` marketplace. cursor: register the marketplace. omp/opencode: the native packages. agents: the copy. |
-| `skills`   | claude, codex, cursor, opencode: part of the `ycc` package (maps to `base`). agents: the whole `~/.agents/skills` target.                                                                     |
-| `agents`   | claude, cursor, opencode: part of the `ycc` package (maps to `base`). codex: custom agents in `~/.codex/agents` (no native carrier).                                                          |
-| `commands` | claude, cursor, opencode: part of the `ycc` package (maps to `base`; opencode names them `/ycc:<skill>`).                                                                                     |
-| `settings` | Merge repo-managed config keys (models, effort levels, statusline, ...). Project scope by default on Claude, Codex and opencode; `--global` for user config. Cursor and OMP: `--global` only. |
-| `rules`    | Link the global instructions file each runtime reads (Claude `CLAUDE.md`, Codex `default.rules` + `AGENTS.md`, opencode/OMP `AGENTS.md`). Cursor: the `ycc-rules` package (maps to `base`).   |
-| `mcp`      | claude: `claude plugin install ycc-mcp@ycc`. codex: `codex plugin add ycc-mcp@ycc` (user scope). cursor: the `ycc-mcp` package; opencode: `@yandy-r/ycc-opencode` (both map to `base`).       |
-| `hooks`    | claude: `claude plugin install ycc-hooks@ycc` (Claude Code 2.1.300 or later). cursor: the `ycc-hooks` package (maps to `base`). Others: no-op.                                                |
-| `plugins`  | Merge plugin enablement and marketplace entries. Global-only (pass `--global`), except opencode catalog plugins. Add `base` for CLI-side registration too. OMP: maps to `base`.               |
-| `mods`     | Install the Claude Code mods under `ycc/mods` (claude only).                                                                                                                                  |
+| Intent     | Meaning                                                                                                                                                                                                                                             |
+| ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `base`     | Install the target's ycc package or bundle. claude/codex: the `ycc` plugin from the `ycc` marketplace. cursor: register the marketplace. omp/opencode: the native packages. agents: the copy.                                                       |
+| `skills`   | claude, codex, cursor, opencode: part of the `ycc` package (maps to `base`). agents: the whole `~/.agents/skills` target.                                                                                                                           |
+| `agents`   | claude, cursor, opencode: part of the `ycc` package (maps to `base`). codex: custom agents in `~/.codex/agents` (no native carrier).                                                                                                                |
+| `commands` | claude, cursor, opencode: part of the `ycc` package (maps to `base`; opencode names them `/ycc:<skill>`).                                                                                                                                           |
+| `settings` | Merge repo-managed config keys (models, effort levels, statusline, ...). Project scope by default on Claude, Codex and opencode; `--global` for user config. Cursor and OMP: `--global` only.                                                       |
+| `rules`    | Link the global instructions file each runtime reads (Claude `CLAUDE.md`, Codex `default.rules` + `AGENTS.md`, opencode/OMP `AGENTS.md`). Cursor: the `ycc-rules` package (maps to `base`).                                                         |
+| `mcp`      | Opt-in. claude: `claude plugin install ycc-mcp@ycc`. codex: `codex plugin add ycc-mcp@ycc` (user scope). cursor: the `ycc-mcp` package (maps to `base`). opencode: `options.mcp` on the package entry. omp/antigravity/muse: the `ycc-mcp` package. |
+| `hooks`    | claude: `claude plugin install ycc-hooks@ycc` (Claude Code 2.1.300 or later). cursor: the `ycc-hooks` package (maps to `base`). Others: no-op.                                                                                                      |
+| `plugins`  | Merge plugin enablement and marketplace entries. Global-only (pass `--global`), except opencode catalog plugins. Add `base` for CLI-side registration too. OMP: maps to `base`.                                                                     |
+| `mods`     | Install the Claude Code mods under `ycc/mods` (claude only).                                                                                                                                                                                        |
 
 Per-target mapping (intents a target cannot execute are skipped with a notice):
 
@@ -169,17 +211,19 @@ Per-target mapping (intents a target cannot execute are skipped with a notice):
 | `commands` | `base`     | `base`     | no-op      | `base`     | no-op    | no-op         | `base`      | `base`  |
 | `settings` | `settings` | `settings` | `settings` | `settings` | no-op    | `settings`    | no-op       | no-op   |
 | `rules`    | `rules`    | `base`     | `rules`    | `rules`    | no-op    | `rules`       | `rules`     | `rules` |
-| `mcp`      | `mcp`      | `base`     | `mcp`      | `base`     | no-op    | no-op         | `base`      | `base`  |
+| `mcp`      | `mcp`      | `base`     | `mcp`      | `mcp`      | no-op    | `mcp`         | `mcp`       | `mcp`   |
 | `hooks`    | `hooks`    | `base`     | no-op      | no-op      | no-op    | no-op         | no-op       | no-op   |
 | `plugins`  | `settings` | no-op      | `settings` | `settings` | no-op    | `base,dedupe` | `base`      | `base`  |
 | `mods`     | `mods`     | no-op      | no-op      | no-op      | no-op    | no-op         | no-op       | no-op   |
 
 `sync` is exclusive: it never implicitly runs `base`. On Claude, `skills`,
 `agents` and `commands` run `base`, because those components ship only inside
-the `ycc` plugin. opencode maps `skills`, `agents`, `commands` and `mcp` to
-`base` the same way, because they ship only inside `@yandy-r/ycc-opencode`; on
-`remove` those four intents print one notice and remove nothing (`remove
---intent base` takes back the package entry). On Cursor, every package intent
+the `ycc` plugin. opencode maps `skills`, `agents` and `commands` to `base`
+the same way, because they ship only inside `@yandy-r/ycc-opencode`; on
+`remove` those three intents print one notice and remove nothing (`remove
+--intent base` takes back the package entry). opencode's `mcp` sets
+`options.mcp` on that entry, and `remove --intent mcp` drops it. On omp,
+antigravity and muse, `mcp` installs or removes only the `ycc-mcp` package. On Cursor, every package intent
 runs the one marketplace step, and the `/plugins` hint names the packages the
 requested intents need (`ycc`, `ycc-rules`, `ycc-mcp`, `ycc-hooks`).
 
@@ -412,9 +456,11 @@ only). An OMP project install shadows the user install inside that project, and
 ### MCP Servers
 
 `mcp-configs/mcp.json` is the single list of managed servers. The native
-targets ship it in their packages: `ycc-mcp` on Claude, Codex, Cursor and OMP,
-and `@yandy-r/ycc-opencode` on opencode, which registers every server at setup
-(`{env:VAR}` placeholders resolve from the environment). The whole list installs
+targets ship it in their packages: `ycc-mcp` on Claude, Codex, Cursor, OMP,
+Antigravity and Muse, and `@yandy-r/ycc-opencode` on opencode, which registers
+every server at setup when its entry sets `options.mcp` (`{env:VAR}`
+placeholders resolve from the environment). Every route is opt-in (`--mcp`,
+`--all`, `--intent mcp`; see [Base Install](#base-install---all-and-per-target-mcp)). The whole list installs
 at once; there is no per-server selection. Codex's package uses a generated
 translation (`.codex-plugin/config/mcp-servers.json`); a server defined under
 `[mcp_servers.*]` in `.codex-plugin/config/config.toml` replaces its translation
@@ -544,7 +590,7 @@ taken back:
 | Step / intent                  | What `remove` does                                                                                                                                                                                                                                                                                                                                                                                                                |
 | ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `settings`, `plugins`          | Strips repo-managed keys from the structured config (`settings.json`, `cli-config.json`, `config.toml`, `opencode.json`). List entries lose only the items the installer appended. A claude marketplace stays while an enabled plugin still uses it. opencode catalog plugins (the selected ones, else every one ycc installed) also lose their companion files when unchanged; `--purge-cache` also deletes their package cache. |
-| `mcp`                          | claude: `claude plugin uninstall ycc-mcp@ycc` at the step's scope. codex: `codex plugin remove ycc-mcp@ycc`. opencode: nothing; the servers ship in `@yandy-r/ycc-opencode`.                                                                                                                                                                                                                                                      |
+| `mcp`                          | claude: `claude plugin uninstall ycc-mcp@ycc` at the step's scope. codex: `codex plugin remove ycc-mcp@ycc`. opencode: drops `options.mcp` from the package entry. omp/antigravity/muse: only the `ycc-mcp` package.                                                                                                                                                                                                              |
 | `hooks` (claude)               | `claude plugin uninstall ycc-hooks@ycc` at the step's scope. At project scope, a marketplace declaration goes only as described under [Claude Project Plugins](#claude-project-plugins).                                                                                                                                                                                                                                          |
 | `rules`                        | Removes the symlinks, only while they still point at this checkout. A real file you put there is never deleted.                                                                                                                                                                                                                                                                                                                   |
 | claude statusline script       | Removed (with `--global` only) while identical to the repo copy; an edited copy needs `--force`.                                                                                                                                                                                                                                                                                                                                  |
@@ -597,9 +643,10 @@ creates no directories, and Cursor and OMP settings print the
 ```
 
 Without `--only`, the target's `base` step runs, and the additive flags run
-additional steps: `--settings`, `--rules`, `--mcp`, `--hooks`. `--settings`
-follows the same scope rules as the `settings` intent. `--hooks` is a boolean
-on `install` only; `sync` and `remove` use `--intent hooks`.
+additional steps: `--settings`, `--rules`, `--mcp`, `--hooks`, and `--all`
+(`--mcp --hooks`). `--settings` follows the same scope rules as the `settings`
+intent. `--hooks`, `--all` and the `=<targets>` forms are `install` only;
+`sync` and `remove` use `--intent mcp` / `--intent hooks`.
 
 ```bash
 ./install.sh install --target claude --settings --rules --mcp --hooks
@@ -625,7 +672,7 @@ model and cannot be combined with `--intent`, `--only` or the additive flags:
 | Target   | Accepted ids                               | Steps                                                                                                                                    |
 | -------- | ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------- |
 | claude   | `ycc`, `ycc-mcp`, `ycc-hooks`, `ycc-all`   | `ycc` → `base`, `ycc-mcp` → `mcp`, `ycc-hooks` → `hooks`, `ycc-all` → all three, at user scope; plus the `settings` and `rules` fallback |
-| codex    | `ycc`, `ycc-mcp`                           | `ycc` → `base` (`ycc@ycc` + `ycc-mcp@ycc`), `ycc-mcp` → `mcp`; plus the custom agents (local mode), `settings` and `rules`               |
+| codex    | `ycc`, `ycc-mcp`                           | `ycc` → `base` (`ycc@ycc`), `ycc-mcp` → `mcp`; plus the custom agents (local mode), `settings` and `rules`                               |
 | cursor   | `ycc`, `ycc-rules`, `ycc-mcp`, `ycc-hooks` | every package → `base` (the `/plugins` hint names them); plus `settings`                                                                 |
 | omp      | `ycc`, `ycc-mcp`, `ycc-rules`              | each package → one `omp plugin install`; `--settings` and `--rules` stay opt-in                                                          |
 | opencode | `@yandy-r/ycc-opencode`                    | → `base` (the `plugins` entry); `--settings` and `--rules` stay opt-in                                                                   |

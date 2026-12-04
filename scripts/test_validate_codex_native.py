@@ -412,7 +412,9 @@ class CodexListedMigrationTransitionTests(unittest.TestCase):
     def test_install_cleanup_retires_legacy_only_once_its_native_replacement_is_enabled(self) -> None:
         self.install_legacy_plugin()
         self.flip_listing()
-        cases = (((), True, False), (("ycc-mcp",), True, True), (migrate.PACKAGES, False, True))
+        # The legacy [mcp_servers] group retires on every run: MCP is opt-in now,
+        # so a base-only install must not keep the old bundled servers either.
+        cases = (((), True, True), (("ycc-mcp",), True, True), (migrate.PACKAGES, False, True))
         for installed, legacy_kept, mcp_retired in cases:
             with self.subTest(installed=installed):
                 migrate.Migration.merge_remove.reset_mock()  # type: ignore[attr-defined]

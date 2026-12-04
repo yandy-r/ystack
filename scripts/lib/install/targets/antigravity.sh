@@ -25,7 +25,8 @@ ANTIGRAVITY_INSTALL_HELPER="${SCRIPT_DIR}/scripts/antigravity_install.py"
 ANTIGRAVITY_RULES_SRC="${SCRIPT_DIR}/ycc/settings/rules/AGENTS.md"
 
 # antigravity_valid_steps — comma-separated steps antigravity accepts for --only.
-antigravity_valid_steps() { echo "base,rules"; }
+# mcp (opt-in) installs the ycc-mcp plugin; base installs ycc and ycc-rules.
+antigravity_valid_steps() { echo "base,rules,mcp"; }
 
 # antigravity_dry_run_steps — both steps preview themselves under --dry-run.
 antigravity_dry_run_steps() { antigravity_valid_steps; }
@@ -35,8 +36,9 @@ antigravity_intent_steps() {
     case "$1" in
         # The ycc, ycc-mcp and ycc-rules plugins carry skills, agents, MCP
         # servers and language rules; enabling them is the install itself.
-        base|skills|agents|commands|mcp|plugins) echo "base" ;;
-        rules) echo "rules" ;;
+        base|skills|agents|commands|plugins) echo "base" ;;
+        # The ycc-mcp plugin is opt-in (base installs ycc and ycc-rules).
+        rules|mcp) echo "$1" ;;
         *) echo "" ;;
     esac
 }
@@ -62,13 +64,38 @@ antigravity_all_skip_reason() { echo "needs agy on PATH or an existing $(antigra
 
 # run_antigravity_install <install|remove> — dispatch to the helper with the
 # run's package selection and dry-run/force flags.
+# An optional second argument names the packages (default: the --package
+# list, else every plugin).
 run_antigravity_install() {
     local -a command=(python3 "${ANTIGRAVITY_INSTALL_HELPER}" "$1")
-    [[ -n "${PACKAGE:-}" ]] && command+=(--packages "${PACKAGE}")
+    local packages="${2:-${PACKAGE:-}}"
+    [[ -n "${packages}" ]] && command+=(--packages "${packages}")
     [[ "${FORCE:-0}" == "1" ]] && command+=(--force)
     [[ "${DRY_RUN:-0}" == "1" ]] && command+=(--dry-run)
     "${command[@]}"
 }
+
+# antigravity_run_packages — the plugins this run's base/mcp steps install: the
+# --package list as given, else ycc + ycc-rules for base and ycc-mcp for mcp.
+antigravity_run_packages() {
+    if [[ -n "${PACKAGE:-}" ]]; then
+        echo "${PACKAGE}"
+        return 0
+    fi
+    local -a packages=()
+    step_enabled base && packages+=(ycc ycc-rules)
+    step_enabled mcp && packages+=(ycc-mcp)
+    local IFS=','
+    echo "${packages[*]}"
+}
+
+# antigravity_owns_mcp_package — true when ycc's ownership record lists ycc-mcp.
+antigravity_owns_mcp_package() {
+    python3 "${ANTIGRAVITY_INSTALL_HELPER}" owned --packages ycc-mcp >/dev/null 2>&1
+}
+
+# antigravity_remove_mcp_package — remove only the ycc-owned ycc-mcp plugin.
+antigravity_remove_mcp_package() { run_antigravity_install remove ycc-mcp; }
 
 antigravity_rules_dest() { echo "$(antigravity_config_dir)/AGENTS.md"; }
 
@@ -90,13 +117,17 @@ antigravity_rules_step() {
 sync_antigravity_target() {
     validate_only_steps "antigravity"
     local ran=0
-    if step_enabled base; then
+    if step_enabled base || step_enabled mcp; then
         command -v python3 >/dev/null 2>&1 || { err "python3 is required but not found"; exit 1; }
-        printf '\n%sAntigravity: install the ycc plugins%s\n' "${BOLD}" "${NC}"
-        run_antigravity_install install || {
+        local packages
+        packages="$(antigravity_run_packages)"
+        printf '\n%sAntigravity: install the ycc plugins (%s)%s\n' "${BOLD}" "${packages}" "${NC}"
+        run_antigravity_install install "${packages}" || {
             err "Antigravity plugin install failed (see above)"
             exit 1
         }
+        step_enabled mcp && optin_record_step antigravity mcp
+        step_enabled base && retire_default_mcp antigravity
         ran=1
     fi
     if step_enabled rules; then
@@ -113,13 +144,16 @@ sync_antigravity_target() {
 remove_antigravity_target() {
     validate_only_steps "antigravity"
     local ran=0
-    if step_enabled base; then
+    if step_enabled base || step_enabled mcp; then
         command -v python3 >/dev/null 2>&1 || { err "python3 is required but not found"; exit 1; }
-        printf '\n%sAntigravity: remove the ycc plugins%s\n' "${BOLD}" "${NC}"
-        run_antigravity_install remove || {
+        local packages=""
+        step_enabled base || packages="ycc-mcp"
+        printf '\n%sAntigravity: remove the ycc plugins (%s)%s\n' "${BOLD}" "${packages:-all}" "${NC}"
+        run_antigravity_install remove "${packages}" || {
             err "Antigravity plugin removal failed (see above)"
             exit 1
         }
+        [[ "${DRY_RUN:-0}" == "1" ]] || optin_drop_step antigravity mcp
         ran=1
     fi
     if step_enabled rules; then

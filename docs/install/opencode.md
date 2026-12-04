@@ -2,8 +2,9 @@
 
 ycc installs into opencode as the npm plugin `@yandy-r/ycc-opencode`, an
 OpenCode V2 plugin generated under `packages/opencode/ycc-opencode`. Its setup
-hook registers the skills, agents, `/ycc:<skill>` commands, shared helpers, MCP
-servers, the sensitive-file guard and the `AGENTS.md` instructions. `install.sh`
+hook registers the skills, agents, `/ycc:<skill>` commands, shared helpers, the
+MCP servers (opt-in, see [MCP Servers](#mcp-servers)), the sensitive-file guard
+and the `AGENTS.md` instructions. `install.sh`
 writes the one `plugins` entry that loads it, and keeps three things the
 package does not carry: the managed `opencode.json` settings, the global
 `AGENTS.md` link, and the opt-in catalog of third-party plugins.
@@ -88,10 +89,25 @@ opencode has three steps:
 | `settings` | Merges managed keys from `.opencode-plugin/opencode.json` into `<project>/opencode.json` (default) or `~/.config/opencode/opencode.json` (`--global`), plus any [catalog plugins](#third-party-plugins) you select with `--plugins`. |
 | `rules`    | Symlinks `.opencode-plugin/AGENTS.md` into `~/.config/opencode/AGENTS.md`.                                                                                                                                                           |
 
-The `skills`, `agents`, `commands` and `mcp` intents all map to `base` on
-`install` and `sync`, because those components ship only inside the package.
-There is no separate MCP merge: the package registers the servers from
-`mcp-configs/mcp.json` itself. See
+The `skills`, `agents` and `commands` intents map to `base` on `install` and
+`sync`, because those components ship only inside the package.
+
+### MCP Servers
+
+The package registers the servers from `mcp-configs/mcp.json` only when its
+`plugins` entry opts in:
+
+```json
+{ "plugins": [{ "package": "@yandy-r/ycc-opencode@X.Y.Z", "options": { "mcp": true } }] }
+```
+
+`install --target opencode --mcp` (or `--all`, or `sync --intent mcp`) writes
+that object form, merging into any `options` you already set; a later
+base-only run keeps it. `remove --intent mcp` drops the option again and
+collapses a bare object back to the string form. An entry an older installer
+wrote has no `options.mcp`, so the next opencode start (plugin reload) loads the
+package without its MCP servers; the next `install` prints a one-time
+`DEPRECATED` notice that says how to keep them. See
 [Project Vs Global Scope](README.md#project-vs-global-scope) and
 [Removing Installed Config](README.md#removing-installed-config).
 
@@ -137,7 +153,9 @@ See [Automatic Legacy Cleanup](README.md#automatic-legacy-cleanup).
   exact entry this checkout would write. Any other ycc-opencode entry is kept
   with `not written by ycc (re-run with --force to remove it)`; `--force` takes
   it too. A file left empty is deleted.
-- `remove --intent skills`, `agents`, `commands` or `mcp` removes nothing. It
+- `remove --intent mcp` drops `options.mcp` from the entry (the servers go on
+  the next opencode start); the entry itself stays.
+- `remove --intent skills`, `agents` or `commands` removes nothing. It
   prints one notice that those components ship inside `@yandy-r/ycc-opencode`
   and that `remove --intent base` drops the whole package entry.
 
@@ -418,7 +436,7 @@ Use `--only` to run exactly the listed steps:
 ./install.sh remove  --target opencode --only base                        # take the entry back
 ```
 
-`--only` accepts `base`, `settings` and `rules`. `--only skills`, `agents` or
+`--only` accepts `base`, `settings`, `rules` and `mcp`. `--only skills`, `agents` or
 `commands` is skipped with a notice. `--skills` and `--with-deps` narrow only
 the `agents` target; on opencode alone they are an error, and next to `agents`
 opencode skips them with one notice.
