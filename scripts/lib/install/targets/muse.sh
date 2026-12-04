@@ -94,9 +94,12 @@ muse_run_packages() {
     echo "${packages[*]}"
 }
 
-# muse_owns_mcp_package — true when ycc's ownership record lists ycc-mcp.
+# muse_owns_mcp_package — true when ycc's ownership record lists ycc-mcp at
+# this run's scope, so a project run never retires a user-scope copy.
 muse_owns_mcp_package() {
-    python3 "${MUSE_INSTALL_HELPER}" owned --packages ycc-mcp >/dev/null 2>&1
+    local scope=user
+    [[ "${SCOPE:-}" == "project" ]] && scope=project
+    python3 "${MUSE_INSTALL_HELPER}" owned --packages ycc-mcp --scope "${scope}" >/dev/null 2>&1
 }
 
 # muse_remove_mcp_package — remove only the ycc-owned ycc-mcp plugin.

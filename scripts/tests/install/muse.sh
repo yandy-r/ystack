@@ -96,6 +96,10 @@ if [[ ! -e "${copies}/ycc-mcp" && -d "${copies}/ycc" ]]; then ok "muse base-only
 install_must_succeed "${home}" install --target muse --mcp
 install_must_succeed "${home}" install --target muse
 if [[ -d "${copies}/ycc-mcp" ]]; then ok "muse base-only keeps an opted-in ycc-mcp"; else ko "muse base-only keeps an opted-in ycc-mcp" "${INSTALL_OUT}"; fi
+# A project base-only run never retires the user-scope opted-in copy.
+install_must_succeed "${home}" install --target muse --project
+assert_not_contains "${INSTALL_OUT}" "DEPRECATED" "muse --project base-only leaves the user ycc-mcp alone"
+if [[ -d "${copies}/ycc-mcp" ]]; then ok "muse --project base-only keeps the user's opted-in ycc-mcp"; else ko "muse --project base-only keeps the user's opted-in ycc-mcp" "${INSTALL_OUT}"; fi
 unset YCC_MUSE_BIN
 
 echo "== install.sh: muse --package and a missing CLI =="

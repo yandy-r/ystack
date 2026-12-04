@@ -8,14 +8,16 @@
 # file (~/.config/ycc/install-optins.json).
 
 # optin_key <target> — the ledger key for this run's mcp/hooks install: the
-# target, or "<target>@<project root>" when this run installs at project scope
-# (omp and muse --project), so removing one project's opt-in
-# never drops the user-scope one.
+# target at user scope; at project scope "omp@<project root>" (omp keeps one
+# install per project) or "<target>@project" (muse keeps one owned copy and
+# records only its scope). Removing a project opt-in never drops the user one.
 optin_key() {
-    if step_allows_project "$1" mcp && [[ "$(step_scope "$1" mcp)" == "project" ]]; then
+    if ! step_allows_project "$1" mcp || [[ "$(step_scope "$1" mcp)" != "project" ]]; then
+        echo "$1"
+    elif [[ "$1" == omp ]]; then
         echo "$1@$(project_root)"
     else
-        echo "$1"
+        echo "$1@project"
     fi
 }
 

@@ -9,7 +9,7 @@ asked for it. The ledger lives in ``~/.config/ycc/install-optins.json``::
 
     {"version": 1, "targets": {"opencode": ["mcp"], "omp@/path/to/project": ["mcp"]}}
 
-A project-scope install (omp or muse ``--project``) is keyed ``<target>@<project root>``.
+A project-scope install is keyed ``omp@<project root>`` (omp) or ``muse@project`` (muse).
 
 Commands: ``has`` (exit 0 when recorded, 1 when not), ``record`` and ``drop``.
 ``--dry-run`` reports a change without writing. Exit 2 on usage or I/O errors.

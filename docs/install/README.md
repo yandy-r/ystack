@@ -68,8 +68,8 @@ per target instead.
 Each opt-in is recorded in `~/.config/ycc/install-optins.json`, so a later
 base-only `install` or `sync --intent base` keeps it, and `remove --intent mcp`
 drops it. A `--package` install that includes `ycc-mcp` (or the opencode package)
-counts as an opt-in. OMP and Muse `--project` opt-ins are recorded per project,
-so removing one project's MCP leaves the user-scope opt-in in place.
+counts as an opt-in. OMP and Muse `--project` opt-ins are recorded apart from
+the user-scope one, so a project run never retires or drops the user's MCP.
 
 **Migrating an older full install.** Older installers bundled `ycc-mcp` into
 the base step on Codex, OMP, Antigravity and Muse, and the opencode package
