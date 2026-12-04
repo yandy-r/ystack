@@ -61,13 +61,20 @@ Not shipped:
 ## Install
 
 ```bash
-./install.sh install --target muse                           # ycc, ycc-mcp, ycc-rules
+./install.sh install --target muse                           # ycc, ycc-rules
+./install.sh install --target muse --mcp                     # ... + ycc-mcp (opt-in MCP servers)
 ./install.sh install --target muse --package ycc             # skills and agents only
 ./install.sh install --target muse --project                 # Muse project scope
 ./install.sh install --target muse --dry-run                 # preview; no writes
 ./install.sh sync    --target muse --intent base,rules       # plugins + AGENTS.md link
 ./install.sh remove  --target muse --intent base,rules       # take back what ycc installed
 ```
+
+The base install is `ycc` and `ycc-rules`; the MCP servers in `ycc-mcp` are
+opt-in (`--mcp`, `--all` or `--intent mcp`). An older installer put `ycc-mcp`
+in the base install: a base-only run now prints a `DEPRECATED` warning and
+removes that ycc-owned `ycc-mcp` unless you opted in (see
+[Base Install](README.md#base-install---all-and-per-target-mcp)).
 
 Intent mapping:
 

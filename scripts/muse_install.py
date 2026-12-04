@@ -286,9 +286,14 @@ def main(argv: Sequence[str] | None = None) -> int:
             cmd.add_argument("--scope", choices=("user", "project"), default="user", help="muse plugins install scope")
     sub.add_parser("status")
     sub.add_parser("available")
+    owned = sub.add_parser("owned", help="exit 0 iff ycc's ownership record lists every --packages plugin")
+    owned.add_argument("--packages", required=True)
     args = parser.parse_args(argv)
     if args.action == "status":
         return status()
+    if args.action == "owned":
+        recorded = load_state(state_path(), STATE_VERSION, "muse")["packages"]
+        return 0 if all(name in recorded for name in parse_packages(args.packages)) else 1
     muse = resolve_muse()
     if args.action == "available":
         print(muse or "muse not on PATH")

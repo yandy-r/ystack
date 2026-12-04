@@ -256,9 +256,14 @@ def main(argv: Sequence[str] | None = None) -> int:
         cmd.add_argument("--no-agy", action="store_true", help="place owned copies even when agy is on PATH")
     sub.add_parser("status")
     sub.add_parser("available")
+    owned = sub.add_parser("owned", help="exit 0 iff ycc's ownership record lists every --packages plugin")
+    owned.add_argument("--packages", required=True)
     args = parser.parse_args(argv)
     if args.action == "status":
         return status()
+    if args.action == "owned":
+        recorded = load_state(state_path(), STATE_VERSION, "antigravity")["packages"]
+        return 0 if all(name in recorded for name in parse_packages(args.packages)) else 1
     if args.action == "available":
         found = resolve_agy(False)
         print(found or f"agy not on PATH; plugins are placed in {plugins_dir()}")

@@ -1,0 +1,53 @@
+# shellcheck shell=bash
+# optins.sh — opt-in ledger for the optional ycc components (mcp, hooks) and
+# the one-time retirement of the MCP package an older default base step
+# bundled (codex, omp, antigravity and muse used to install ycc-mcp with ycc).
+#
+# Sourced by steps.sh (never run directly); reads COMMAND, PACKAGE, DRY_RUN
+# and step_enabled at call time. scripts/install_optins.py owns the ledger
+# file (~/.config/ycc/install-optins.json).
+
+# optin_ledger <has|record|drop> <target> <component> — run the ledger helper.
+optin_ledger() {
+    local -a command=(python3 "${SCRIPT_DIR}/scripts/install_optins.py" "$@")
+    [[ "$1" != has && "${DRY_RUN:-0}" == "1" ]] && command+=(--dry-run)
+    "${command[@]}"
+}
+
+# optin_record_step <target> <component> — after the component's step ran on
+# install/sync, remember that the user asked for it (a later base-only run then
+# keeps it). Never fatal: the install itself already succeeded.
+optin_record_step() {
+    [[ "${COMMAND:-}" == "remove" ]] && return 0
+    optin_ledger record "$1" "$2" || warn "could not record the $1 $2 opt-in; a later base-only run may retire it"
+}
+
+# optin_drop_step <target> <component> — after remove took the component back.
+optin_drop_step() {
+    optin_ledger drop "$1" "$2" || warn "could not drop the $1 $2 opt-in from the ledger"
+}
+
+# retire_default_mcp <target> — base step epilogue on install/sync. The MCP
+# package is opt-in now; when this run did not ask for it, the user never
+# opted in, and ycc owns an installed MCP package for <target> (placed by an
+# older default base step), warn that the bundling is deprecated and remove
+# it. <target>_owns_mcp_package and <target>_remove_mcp_package implement
+# the target side. --package runs are left alone (the package list is exact).
+retire_default_mcp() {
+    local target="$1" rc=0
+    [[ "${COMMAND:-}" != "remove" && -z "${PACKAGE:-}" ]] || return 0
+    step_enabled mcp && return 0
+    optin_ledger has "${target}" mcp || rc=$?
+    case "${rc}" in
+        0) return 0 ;;
+        1) ;;
+        *)
+            warn "${target}: could not read the opt-in ledger; kept any installed ycc-mcp"
+            return 0
+            ;;
+    esac
+    "${target}_owns_mcp_package" || return 0
+    warn "DEPRECATED: the ${target} base install no longer includes ycc-mcp; MCP servers are opt-in."
+    warn "  Removing the ycc-mcp an earlier default install placed. To keep it, run: ${CLI_NAME:-./install.sh} install --target ${target} --mcp"
+    "${target}_remove_mcp_package" || warn "${target}: could not remove the old default ycc-mcp (see above); remove it with: ${CLI_NAME:-./install.sh} remove --target ${target} --intent mcp"
+}

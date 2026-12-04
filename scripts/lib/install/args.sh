@@ -15,6 +15,11 @@ MCP=0
 SETTINGS=0
 RULES=0
 HOOKS=0
+# --mcp=<targets> / --hooks=<targets>: the step runs only for these targets
+# (empty: every selected target). Read by steps.sh (step_enabled).
+MCP_TARGETS=""
+HOOKS_TARGETS=""
+ALL_COMPONENTS=0
 FORCE=0
 # Read by targets/opencode-catalog.sh (remove only).
 PURGE_CACHE=0
@@ -107,14 +112,33 @@ while [[ $# -gt 0 ]]; do
             shift 2
             ;;
         --mcp)      MCP=1; shift ;;
+        --mcp=*)
+            # install only: the mcp step for just these targets (--mcp=opencode,codex).
+            [[ "${COMMAND}" == "install" ]] || { err "--mcp=<targets> is install's step flag; ${COMMAND} takes --intent mcp"; exit 1; }
+            MCP_TARGETS="$(component_targets_csv mcp "${1#--mcp=}")" || exit 1
+            MCP=1
+            shift
+            ;;
         --settings) SETTINGS=1; shift ;;
         --rules)    RULES=1; shift ;;
-        --hooks)
+        --hooks|--hooks=*)
             # install only: boolean "also run the hooks step" (sync/remove use --intent hooks).
             if [[ "${COMMAND}" != "install" ]]; then
                 err "--hooks is install's step flag; ${COMMAND} takes --intent hooks"
                 exit 1
             fi
+            if [[ "$1" == --hooks=* ]]; then
+                HOOKS_TARGETS="$(component_targets_csv hooks "${1#--hooks=}")" || exit 1
+            fi
+            HOOKS=1
+            shift
+            ;;
+        --all)
+            # install only: the full set — the base package plus its MCP and
+            # hooks packages (what a bare install did before base became the default).
+            [[ "${COMMAND}" == "install" ]] || { err "--all is install's step flag; ${COMMAND} takes --intent base,mcp,hooks"; exit 1; }
+            ALL_COMPONENTS=1
+            MCP=1
             HOOKS=1
             shift
             ;;
@@ -194,7 +218,7 @@ if [[ -n "${PACKAGE}" ]]; then
         exit 1
     fi
     if [[ "${PACKAGE_CONFLICT_FLAG}" == 1 || "${SETTINGS}" == "1" || "${RULES}" == "1" || "${MCP}" == "1" || "${HOOKS}" == "1" ]]; then
-        err "--package cannot be combined with --intent, --only, --settings, --rules, --mcp, or --hooks"
+        err "--package cannot be combined with --intent, --only, --settings, --rules, --mcp, or --hooks (--all counts as --mcp --hooks)"
         exit 1
     fi
 fi
@@ -249,4 +273,11 @@ if [[ ${#ONLY_STEPS[@]} -gt 0 ]]; then
     if [[ "${HOOKS}" == "1" ]]; then
         warn "--hooks is ignored when --only is used"
     fi
+    if [[ "${ALL_COMPONENTS}" == "1" ]]; then
+        warn "--all is ignored when --only is used"
+    fi
+fi
+if [[ "${ALL_COMPONENTS}" == "1" && ( -n "${MCP_TARGETS}" || -n "${HOOKS_TARGETS}" ) ]]; then
+    err "--all already selects mcp and hooks for every target; drop --mcp=<targets>/--hooks=<targets>, or drop --all"
+    exit 1
 fi

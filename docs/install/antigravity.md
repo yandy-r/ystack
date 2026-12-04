@@ -41,12 +41,19 @@ Claude mods, and custom slash commands (skills cover them).
 ## Install
 
 ```bash
-./install.sh install --target antigravity                          # ycc, ycc-mcp, ycc-rules
+./install.sh install --target antigravity                          # ycc, ycc-rules
+./install.sh install --target antigravity --mcp                    # ... + ycc-mcp (opt-in MCP servers)
 ./install.sh install --target antigravity --package ycc            # skills and agents only
 ./install.sh install --target antigravity --dry-run                # preview; no writes
 ./install.sh sync    --target antigravity --intent base,rules      # plugins + AGENTS.md link
 ./install.sh remove  --target antigravity --intent base,rules      # take back what ycc installed
 ```
+
+The base install is `ycc` and `ycc-rules`; the MCP servers in `ycc-mcp` are
+opt-in (`--mcp`, `--all` or `--intent mcp`). An older installer put `ycc-mcp`
+in the base install: a base-only run now prints a `DEPRECATED` warning and
+removes that ycc-owned `ycc-mcp` unless you opted in (see
+[Base Install](README.md#base-install---all-and-per-target-mcp)).
 
 Intent mapping:
 

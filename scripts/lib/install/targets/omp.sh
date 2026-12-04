@@ -22,7 +22,8 @@
 OMP_INSTALL_HELPER="${SCRIPT_DIR}/scripts/omp_install.py"
 
 # omp_valid_steps — comma-separated steps omp accepts for --only.
-omp_valid_steps() { echo "base,dedupe,settings,rules"; }
+# mcp (opt-in) installs the ycc-mcp package; base installs ycc and ycc-rules.
+omp_valid_steps() { echo "base,dedupe,settings,rules,mcp"; }
 
 # omp_dry_run_steps — every omp step previews itself under --dry-run.
 omp_dry_run_steps() { omp_valid_steps; }
@@ -36,6 +37,8 @@ omp_intent_steps() {
         base|plugins) echo "base,dedupe" ;;
         settings) echo "settings" ;;
         rules) echo "rules" ;;
+        # The ycc-mcp package is opt-in (base installs ycc and ycc-rules).
+        mcp) echo "mcp" ;;
         *) echo "" ;;
     esac
 }
@@ -68,7 +71,7 @@ omp_supports_repo_mode() {
 # .omp/rules or .omp/AGENTS.md, so the generic gate rejects them with --project.
 # dedupe always writes the USER config.yml: the ~/.agents duplicate is
 # user-level, and a project install sees it too.
-omp_project_steps() { echo "base,dedupe"; }
+omp_project_steps() { echo "base,dedupe,mcp"; }
 
 # omp_available_reason — empty when omp >= MIN_OMP_VERSION is on PATH, else the
 # helper's reason.
@@ -125,9 +128,15 @@ omp_scope() {
 
 # run_native_omp_install <install|remove> — dispatch to the helper with the
 # run's scope, project root, mode and dry-run/force flags.
+# An optional second argument narrows the packages (install: default the
+# --package list, else every native omp package; remove: every ycc install).
 run_native_omp_install() {
     local -a command=(python3 "${OMP_INSTALL_HELPER}" "$1")
-    [[ "$1" == "install" ]] && command+=(--packages "${PACKAGE:-}")
+    if [[ "$1" == "install" ]]; then
+        command+=(--packages "${2:-${PACKAGE:-}}")
+    elif [[ -n "${2:-}" ]]; then
+        command+=(--packages "$2")
+    fi
     command+=(--scope "$(omp_scope)" --project-root "$(project_root)")
     if [[ "$1" == "install" ]]; then
         command+=(--mode "${MODE:-local}")
@@ -250,11 +259,15 @@ omp_coexistence_warn() {
 sync_omp_target() {
     validate_only_steps "omp"
     local ran=0
-    if step_enabled base || step_enabled dedupe || step_enabled settings || step_enabled rules; then
+    if step_enabled base || step_enabled mcp || step_enabled dedupe || step_enabled settings || step_enabled rules; then
         command -v python3 >/dev/null 2>&1 || { err "python3 is required but not found"; exit 1; }
     fi
-    if step_enabled base; then
-        sync_omp_base
+    if step_enabled base || step_enabled mcp; then
+        sync_omp_base "$(omp_run_packages)"
+        if step_enabled mcp && [[ "${DRY_RUN:-0}" != "1" ]]; then
+            optin_record_step omp mcp
+        fi
+        step_enabled base && retire_default_mcp omp
         ran=1
     fi
     if step_enabled dedupe || step_enabled settings || step_enabled rules; then
@@ -285,7 +298,33 @@ sync_omp_target() {
 # (run_legacy_cleanup omp: an 'omp plugin link' of a ycc package or a ycc
 # marketplace at this checkout root), then install the packages natively. The
 # cleanup runs first because the native install refuses both legacy forms.
+# omp_run_packages — the packages this run's base/mcp steps install: the
+# --package list as given, else ycc + ycc-rules for base and ycc-mcp for mcp.
+omp_run_packages() {
+    if [[ -n "${PACKAGE:-}" ]]; then
+        echo "${PACKAGE}"
+        return 0
+    fi
+    local -a selected=()
+    step_enabled base && selected+=(ycc ycc-rules)
+    step_enabled mcp && selected+=(ycc-mcp)
+    local IFS=','
+    echo "${selected[*]}"
+}
+
+# omp_owns_mcp_package — true when ycc recorded a ycc-mcp install at this
+# run's scope (retire_default_mcp).
+omp_owns_mcp_package() {
+    python3 "${OMP_INSTALL_HELPER}" owned --packages ycc-mcp --scope "$(omp_scope)" \
+        --project-root "$(project_root)" >/dev/null 2>&1
+}
+
+# omp_remove_mcp_package — uninstall only the ycc-owned ycc-mcp at this scope.
+omp_remove_mcp_package() { run_native_omp_install remove ycc-mcp; }
+
+# sync_omp_base <packages csv> — see below.
 sync_omp_base() {
+    local packages="${1:-}"
     # A dry-run never regenerates repo files, and --mode repo installs from the
     # upstream catalog, so neither needs the local package build.
     local do_build=1
@@ -321,8 +360,8 @@ sync_omp_base() {
     run_legacy_cleanup omp || exit 1
 
     step=$((step + 1))
-    printf '\n%s[%d/%d] Install native OMP packages (%s scope)%s\n' "${BOLD}" "$step" "$total" "$(omp_scope)" "${NC}"
-    run_native_omp_install install
+    printf '\n%s[%d/%d] Install native OMP packages (%s, %s scope)%s\n' "${BOLD}" "$step" "$total" "${packages:-default}" "$(omp_scope)" "${NC}"
+    run_native_omp_install install "${packages}"
 }
 
 # omp_dedupe_unneeded — true when, after this run's 'base' removal, ycc has no
@@ -345,7 +384,7 @@ omp_dedupe_unneeded() {
 remove_omp_target() {
     validate_only_steps "omp"
     local ran=0
-    if step_enabled base || step_enabled dedupe || step_enabled settings || step_enabled rules; then
+    if step_enabled base || step_enabled mcp || step_enabled dedupe || step_enabled settings || step_enabled rules; then
         command -v python3 >/dev/null 2>&1 || { err "python3 is required but not found"; exit 1; }
     fi
     # The dedupe entries go with the last ycc install of this profile (so
@@ -372,6 +411,12 @@ remove_omp_target() {
     if step_enabled base; then
         printf '\n%somp: remove native OMP packages (%s scope)%s\n' "${BOLD}" "$(omp_scope)" "${NC}"
         run_native_omp_install remove
+        [[ "${DRY_RUN:-0}" == "1" ]] || optin_drop_step omp mcp
+        ran=1
+    elif step_enabled mcp; then
+        printf '\n%somp: remove the native ycc-mcp package (%s scope)%s\n' "${BOLD}" "$(omp_scope)" "${NC}"
+        run_native_omp_install remove ycc-mcp
+        [[ "${DRY_RUN:-0}" == "1" ]] || optin_drop_step omp mcp
         ran=1
     fi
     if step_enabled settings || step_enabled rules; then

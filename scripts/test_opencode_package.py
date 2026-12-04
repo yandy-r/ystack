@@ -101,7 +101,8 @@ class PackageEntryTest(unittest.TestCase):
         self.assertEqual(rc, 0)
         self.assertIn("up-to-date", out)
         self.assertEqual(self.dest.read_bytes(), before)
-        self.assertEqual(self.read_state(), {})
+        # Only the one-time MCP notice is remembered; the entry is not claimed.
+        self.assertEqual(opencode_package.owned_hashes(self.read_state(), self.dest), [])
 
     def test_symlinked_config_is_refused_with_the_entry_to_add(self) -> None:
         real = self.root / "real.json"
@@ -171,6 +172,53 @@ class PackageEntryTest(unittest.TestCase):
         self.assertTrue(opencode_package.is_ycc_package({"package": opencode_package.local_spec()}))
         for spec in ("@yandy-r/ycc-opencode-extra", "@user/a", "./ycc-sensitive-guard"):
             self.assertFalse(opencode_package.is_ycc_package(spec), spec)
+
+    def test_mcp_on_writes_the_object_form_and_keep_preserves_it(self) -> None:
+        self.assertEqual(self.run_cli("sync", "--mcp", "on")[0], 0)
+        expected = {"package": opencode_package.local_spec(), "options": {"mcp": True}}
+        self.assertEqual(self.plugins(), [expected])
+        rc, out = self.run_cli("sync")
+        self.assertEqual(rc, 0)
+        self.assertNotIn("DEPRECATED", out)
+        self.assertEqual(self.plugins(), [expected])
+
+    def test_mcp_off_keeps_other_options_and_collapses_a_bare_object(self) -> None:
+        spec = opencode_package.local_spec()
+        self.dest.write_text(
+            json.dumps({"plugins": [{"package": spec, "options": {"mcp": True, "x": 1}}]}), encoding="utf-8"
+        )
+        self.assertEqual(self.run_cli("mcp-off")[0], 0)
+        self.assertEqual(self.plugins(), [{"package": spec, "options": {"x": 1}}])
+        self.assertEqual(self.run_cli("sync", "--mcp", "on")[0], 0)
+        self.assertEqual(self.run_cli("sync", "--mcp", "off")[0], 0)
+        self.assertEqual(self.plugins(), [{"package": spec, "options": {"x": 1}}])
+        self.dest.write_text(json.dumps({"plugins": [{"package": spec, "options": {"mcp": True}}]}), encoding="utf-8")
+        self.assertEqual(self.run_cli("mcp-off")[0], 0)
+        self.assertEqual(self.plugins(), [spec])
+
+    def test_mcp_off_never_adds_an_entry(self) -> None:
+        rc, out = self.run_cli("mcp-off")
+        self.assertEqual(rc, 0)
+        self.assertIn("nothing to change", out)
+        self.assertFalse(self.dest.exists())
+
+    def test_old_entry_gets_one_deprecation_notice(self) -> None:
+        self.dest.write_text(json.dumps({"plugins": [opencode_package.local_spec()]}), encoding="utf-8")
+        rc, out = self.run_cli("sync")
+        self.assertEqual(rc, 0)
+        self.assertIn("DEPRECATED", out)
+        self.assertNotIn("DEPRECATED", self.run_cli("sync")[1])
+
+    def test_fresh_entry_never_gets_the_deprecation_notice(self) -> None:
+        self.assertEqual(self.run_cli("sync")[0], 0)
+        rc, out = self.run_cli("sync")
+        self.assertEqual(rc, 0)
+        self.assertNotIn("DEPRECATED", out)
+
+    def test_mcp_enabled_requires_true(self) -> None:
+        self.assertTrue(opencode_package.mcp_enabled({"package": "x", "options": {"mcp": True}}))
+        for item in ("x", {"package": "x"}, {"package": "x", "options": {"mcp": "yes"}}):
+            self.assertFalse(opencode_package.mcp_enabled(item))
 
 
 if __name__ == "__main__":

@@ -17,6 +17,15 @@ an item this helper recorded writing, a bare ``@yandy-r/ycc-opencode`` or
 another checkout's directory) is the user's: it is kept and reported, nothing is
 added beside it, and ``--force`` replaces it. Every other item is untouched.
 
+MCP servers are opt-in: the package registers them only when its item sets
+``options.mcp`` to ``true``. ``sync --mcp on`` writes that option (the object
+form ``{"package": ..., "options": {"mcp": true}}``), ``sync --mcp off`` drops
+it again (collapsing a bare object back to the string form), and a plain
+``sync`` keeps whatever the item says. ``mcp-off`` drops the option from an
+existing ycc item without adding one (``remove --intent mcp``). An item with
+no ``mcp`` option (every entry an older installer wrote) loads without the MCP
+servers on the next OpenCode start; a plain ``sync`` says so once.
+
 Ownership follows merge_managed_config.py: the hash of the item this helper
 wrote is recorded under ``opencode-package:<destination>`` in the managed-config
 state file, so ``remove`` takes back only that item, or a plain string spec this
@@ -57,6 +66,7 @@ PACKAGE_DIR = ROOT / "packages/opencode/ycc-opencode"
 VERSION_SOURCE = ROOT / "ycc/.claude-plugin/plugin.json"
 STATE_PROFILE = "opencode-package"
 OWNED_KEY = "added_item_sha256"
+NOTICE_KEY = "mcp_opt_in_notice"
 JSONC_PROFILE: dict[str, Any] = {"format": "json", "jsonc": True}
 MIN_OPENCODE_VERSION = (2, 0, 30)
 REFUSED, UNCONFIRMED, KEPT = 2, 3, 4
@@ -229,7 +239,56 @@ def write(path: Path, config: dict[str, Any], state: dict[str, Any]) -> None:
         raise
 
 
-def sync(path: Path, mode: str, force: bool, dry_run: bool) -> int:
+def mcp_enabled(item: object) -> bool:
+    """True when a plugins item opts into the package's MCP servers (``options.mcp: true``)."""
+    if not isinstance(item, dict):
+        return False
+    options = item.get("options")
+    return isinstance(options, dict) and options.get("mcp") is True
+
+
+def with_mcp(item: Any, spec: str, enabled: bool | None) -> Any:
+    """``item`` with ``options.mcp`` set (True), dropped (False) or kept (None)."""
+    if enabled is None:
+        return item
+    if enabled:
+        base = dict(item) if isinstance(item, dict) else {"package": spec}
+        options = base.get("options")
+        base["options"] = {**(options if isinstance(options, dict) else {}), "mcp": True}
+        return base
+    if not isinstance(item, dict):
+        return item
+    base = dict(item)
+    options = base.get("options")
+    if isinstance(options, dict) and "mcp" in options:
+        remaining = {key: value for key, value in options.items() if key != "mcp"}
+        if remaining:
+            base["options"] = remaining
+        else:
+            base.pop("options")
+    return base["package"] if set(base) == {"package"} else base
+
+
+def mcp_notice(path: Path, item: object, state: dict[str, Any], dry_run: bool) -> None:
+    """Once per config: say that an item without ``options.mcp`` loads without the MCP servers."""
+    if mcp_enabled(item):
+        return
+    entry = state.get(state_key(path))
+    if isinstance(entry, dict) and entry.get(NOTICE_KEY):
+        return
+    print(
+        f"  [!!] DEPRECATED: {PACKAGE_NAME} no longer registers its MCP servers by default; "
+        f"opencode drops them on its next start. Keep them: install.sh install --target opencode --mcp"
+    )
+    if dry_run:
+        return
+    state.setdefault(state_key(path), {})
+    if isinstance(state[state_key(path)], dict):
+        state[state_key(path)][NOTICE_KEY] = True
+        save_state(state)
+
+
+def sync(path: Path, mode: str, force: bool, dry_run: bool, mcp: bool | None = None) -> int:
     spec = wanted_spec(mode)
     if (why := refusal(path)) is not None:
         print(f'  [!!] refusing to rewrite {path}: {why}; add this item to its "plugins" list by hand:')
@@ -250,11 +309,13 @@ def sync(path: Path, mode: str, force: bool, dry_run: bool) -> int:
         return KEPT
     if ycc:
         first = plugins[ycc[0]]
-        item: Any = {**first, "package": spec} if isinstance(first, dict) else spec
+        item: Any = with_mcp({**first, "package": spec} if isinstance(first, dict) else spec, spec, mcp)
         merged = [plugins[i] if i != ycc[0] else item for i in range(len(plugins)) if i not in ycc[1:]]
     else:
-        item = spec
+        item = with_mcp(spec, spec, mcp)
         merged = [*plugins, item]
+    if mcp is None and ycc:
+        mcp_notice(path, item, state, dry_run)
     if merged == plugins:
         # Already present: record nothing this run did not write; rewrite nothing.
         print(f"  [ok] up-to-date: {path} ({PACKAGE_NAME}: {spec})")
@@ -264,11 +325,54 @@ def sync(path: Path, mode: str, force: bool, dry_run: bool) -> int:
         print(f"  [dry-run] would {verb} the {PACKAGE_NAME} plugins entry in {path}: {spec}")
         return 0
     config["plugins"] = merged
-    state[state_key(path)] = {OWNED_KEY: [value_hash(item)]}
+    previous = state.get(state_key(path))
+    # A new entry, or one whose MCP choice this run made, never needs the notice.
+    notice = (isinstance(previous, dict) and previous.get(NOTICE_KEY)) or not ycc or mcp is not None
+    state[state_key(path)] = {OWNED_KEY: [value_hash(item)], **({NOTICE_KEY: True} if notice else {})}
     path.parent.mkdir(parents=True, exist_ok=True)
     write(path, config, state)
     replaced = f" (replaced {len(ycc)} existing entr{'y' if len(ycc) == 1 else 'ies'})" if ycc else ""
-    print(f"  [ok] {PACKAGE_NAME} plugins entry in {path}: {spec}{replaced}")
+    servers = " (MCP servers on)" if mcp_enabled(item) else ""
+    print(f"  [ok] {PACKAGE_NAME} plugins entry in {path}: {spec}{replaced}{servers}")
+    return 0
+
+
+def mcp_off(path: Path, force: bool, dry_run: bool) -> int:
+    """Drop ``options.mcp`` from the existing ycc item; never adds an item."""
+    if (why := refusal(path)) is not None:
+        print(f"  [!!] refusing to rewrite {path}: {why}; drop options.mcp from the {PACKAGE_NAME} item by hand")
+        return REFUSED
+    if not path.exists():
+        print(f"  [ok] nothing to change: {path} ({PACKAGE_NAME} MCP servers)")
+        return 0
+    config = load_config(path)
+    plugins = plugins_of(config, path)
+    state = load_state()
+    owned = set(owned_hashes(state, path))
+    ycc = [index for index, item in enumerate(plugins) if is_ycc_package(item) and mcp_enabled(item)]
+    if not ycc:
+        print(f"  [ok] nothing to change: {path} ({PACKAGE_NAME} MCP servers are already off)")
+        return 0
+    merged = list(plugins)
+    taken: list[int] = []
+    for index in ycc:
+        if not replaceable(plugins[index], owned) and not force:
+            print(f"  [!!] kept options.mcp on {item_spec(plugins[index])} in {path}: not written by ycc (use --force)")
+            continue
+        spec = item_spec(plugins[index]) or PACKAGE_NAME
+        merged[index] = with_mcp(plugins[index], spec, False)
+        taken.append(index)
+    if not taken:
+        return KEPT
+    if dry_run:
+        print(f"  [dry-run] would turn the {PACKAGE_NAME} MCP servers off in {path}")
+        return 0
+    config["plugins"] = merged
+    entry = state.get(state_key(path))
+    notice = isinstance(entry, dict) and entry.get(NOTICE_KEY)
+    state[state_key(path)] = {OWNED_KEY: [value_hash(merged[taken[0]])], **({NOTICE_KEY: True} if notice else {})}
+    write(path, config, state)
+    print(f"  [ok] {PACKAGE_NAME} MCP servers off in {path} (restart opencode)")
     return 0
 
 
@@ -370,7 +474,10 @@ def check(mode: str) -> int:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("action", choices=("sync", "remove", "spec", "check"))
+    parser.add_argument("action", choices=("sync", "remove", "spec", "check", "mcp-off"))
+    parser.add_argument(
+        "--mcp", choices=("on", "off"), default=None, help="sync: set or drop options.mcp (default: keep)"
+    )
     parser.add_argument("--mode", choices=("local", "repo"), default="local")
     parser.add_argument("--destination", type=Path, default=None)
     parser.add_argument(
@@ -386,7 +493,10 @@ def main(argv: list[str] | None = None) -> int:
         if args.action == "check":
             return check(args.mode)
         if args.action == "sync":
-            return sync(path, args.mode, args.force, args.dry_run)
+            mcp = None if args.mcp is None else args.mcp == "on"
+            return sync(path, args.mode, args.force, args.dry_run, mcp)
+        if args.action == "mcp-off":
+            return mcp_off(path, args.force, args.dry_run)
         return remove(path, args.force, args.dry_run)
     except (OSError, ValueError, MergeError) as error:
         print(f"opencode_package: {error}", file=sys.stderr)

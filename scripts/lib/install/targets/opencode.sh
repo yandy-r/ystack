@@ -13,8 +13,8 @@
 # opencode installs ycc only through its native npm plugin
 # @yandy-r/ycc-opencode (packages/opencode/ycc-opencode): its V2 setup hook
 # registers the skills, agents, ycc:<skill> commands, shared helpers, MCP
-# servers, the sensitive-file guard and the AGENTS.md instructions. The base
-# step writes that one `plugins` entry into ~/.config/opencode/opencode.json
+# servers (opt-in: only when the entry sets options.mcp), the sensitive-file
+# guard and the AGENTS.md instructions. The base step writes that one `plugins` entry into ~/.config/opencode/opencode.json
 # (scripts/opencode_package.py), then retires the installer-owned file-copy
 # leftovers (run_legacy_cleanup opencode). settings, rules and the opt-in
 # catalog stay on the installer.
@@ -28,7 +28,8 @@ OPENCODE_PACKAGE_HELPER="${SCRIPT_DIR}/scripts/opencode_package.py"
 OPENCODE_PACKAGE_NAME="@yandy-r/ycc-opencode"
 
 # opencode_valid_steps — comma-separated steps opencode accepts for --only.
-opencode_valid_steps() { echo "base,settings,rules"; }
+# mcp sets options.mcp on that entry (the package's MCP servers are opt-in).
+opencode_valid_steps() { echo "base,settings,rules,mcp"; }
 
 # Every step previews itself under --dry-run (base skips the local build).
 opencode_dry_run_steps() { opencode_valid_steps; }
@@ -40,15 +41,16 @@ opencode_dry_run_steps() { opencode_valid_steps; }
 opencode_intent_steps() {
     if [[ "${COMMAND:-}" == "remove" ]]; then
         case "$1" in
-            base|settings|rules) echo "$1" ;;
+            base|settings|rules|mcp) echo "$1" ;;
             plugins) echo "settings" ;;
             *) echo "" ;;
         esac
         return 0
     fi
     case "$1" in
-        base|skills|agents|commands|mcp) echo "base" ;;
-        settings|rules) echo "$1" ;;
+        base|skills|agents|commands) echo "base" ;;
+        # The package registers its MCP servers only with options.mcp set.
+        settings|rules|mcp) echo "$1" ;;
         # Plugin enablement (goal plugin, opt-in catalog) lives in opencode.json.
         plugins) echo "settings" ;;
         # Hooks and mods are Claude Code (and Cursor) only.
@@ -63,7 +65,7 @@ opencode_remove_package_notice() {
     local -a named=()
     for intent in "${INTENTS[@]:-}"; do
         case "${intent}" in
-            skills|agents|commands|mcp) named+=("${intent}") ;;
+            skills|agents|commands) named+=("${intent}") ;;
         esac
     done
     [[ ${#named[@]} -gt 0 ]] || return 0
@@ -133,11 +135,14 @@ opencode_base_step() {
     dest="$(opencode_settings_global_dest)"
     printf '\n%sopencode: register %s in %s%s\n' "${BOLD}" "${OPENCODE_PACKAGE_NAME}" "${dest}" "${NC}"
     [[ "${DRY_RUN:-0}" == "1" || -L "$(dirname "${dest}")" ]] || mkdir -p "$(dirname "${dest}")"
-    local -a force=()
+    local -a force=() mcp=()
     [[ "${FORCE:-0}" == "1" ]] && force=(--force)
-    opencode_package sync --mode "${MODE:-local}" --destination "${dest}" "${force[@]}" || rc=$?
+    # --mcp turns the package's MCP servers on; otherwise the entry keeps its
+    # options (an older entry without options.mcp loads without them).
+    step_enabled mcp && mcp=(--mcp on)
+    opencode_package sync --mode "${MODE:-local}" --destination "${dest}" "${force[@]}" "${mcp[@]}" || rc=$?
     case "${rc}" in
-        0) ;;
+        0) step_enabled mcp && optin_record_step opencode mcp ;;
         2|4)
             warn "opencode: ${OPENCODE_PACKAGE_NAME} not registered (see above); file-copy install retained"
             return 0
@@ -208,7 +213,8 @@ sync_opencode_target() {
     validate_only_steps "opencode"
     command -v python3 >/dev/null 2>&1 || { err "python3 is required but not found"; exit 1; }
     local ran=0
-    if step_enabled base; then opencode_base_step; ran=1; fi
+    # mcp alone still needs the entry it sets options.mcp on.
+    if step_enabled base || step_enabled mcp; then opencode_base_step; ran=1; fi
     if step_enabled settings; then opencode_settings_step; ran=1; fi
     if step_enabled rules; then opencode_rules_step; ran=1; fi
     [[ ${ran} -eq 1 ]] || warn "opencode target ran no steps"
@@ -226,6 +232,20 @@ remove_opencode_target() {
     [[ -n "${notice}" ]] && { printf '%s\n' "${notice}"; ran=1; }
     if step_enabled rules; then opencode_rules_step; ran=1; fi
     if step_enabled settings; then opencode_settings_step; ran=1; fi
+    if step_enabled mcp && ! step_enabled base; then
+        local mcp_dest mcp_rc=0
+        mcp_dest="$(opencode_settings_global_dest)"
+        printf '\n%sopencode: turn the %s MCP servers off in %s%s\n' "${BOLD}" "${OPENCODE_PACKAGE_NAME}" "${mcp_dest}" "${NC}"
+        local -a mcp_force=()
+        [[ "${FORCE:-0}" == "1" ]] && mcp_force=(--force)
+        opencode_package mcp-off --destination "${mcp_dest}" "${mcp_force[@]}" || mcp_rc=$?
+        case "${mcp_rc}" in
+            0) [[ "${DRY_RUN:-0}" == "1" ]] || optin_drop_step opencode mcp ;;
+            2|4) warn "opencode: ${mcp_dest} left unchanged (see above)" ;;
+            *) err "could not update the ${OPENCODE_PACKAGE_NAME} plugins entry in ${mcp_dest}"; exit 1 ;;
+        esac
+        ran=1
+    fi
     if step_enabled base; then
         local dest rc=0
         dest="$(opencode_settings_global_dest)"
@@ -239,6 +259,7 @@ remove_opencode_target() {
             err "could not remove the ${OPENCODE_PACKAGE_NAME} plugins entry from ${dest}"
             exit 1
         else
+            [[ "${DRY_RUN:-0}" == "1" ]] || optin_drop_step opencode mcp
             opencode_legacy_cleanup
         fi
         ran=1

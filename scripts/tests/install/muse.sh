@@ -37,7 +37,7 @@ echo "== install.sh sync: muse (owned copies + muse plugins install) =="
 home="$(new_home)"
 stub_muse "${home}"
 copies="${home}/.local/share/ycc/muse"
-install_must_succeed "${home}" sync --target muse --intent base
+install_must_succeed "${home}" sync --target muse --intent base,mcp
 for pkg in "${MUSE_PACKAGES[@]}"; do
     if [[ -d "${copies}/${pkg}" ]]; then
         ok "muse base places ${pkg} in ~/.local/share/ycc/muse"
@@ -73,6 +73,29 @@ else
     ko "muse remove deletes only unedited ycc copies" "${INSTALL_OUT}"
 fi
 [[ ! -e "${home}/.config/muse/AGENTS.md" ]] && ok "muse remove unlinks AGENTS.md" || ko "muse remove unlinks AGENTS.md" "${INSTALL_OUT}"
+unset YCC_MUSE_BIN
+
+echo "== install.sh: muse base is ycc + ycc-rules; ycc-mcp is opt-in =="
+
+home="$(new_home)"
+stub_muse "${home}"
+copies="${home}/.local/share/ycc/muse"
+install_must_succeed "${home}" install --target muse
+if [[ -d "${copies}/ycc" && -d "${copies}/ycc-rules" && ! -e "${copies}/ycc-mcp" ]]; then
+    ok "muse base-only installs ycc and ycc-rules, not ycc-mcp"
+else
+    ko "muse base-only installs ycc and ycc-rules, not ycc-mcp" "${INSTALL_OUT}"
+fi
+install_must_succeed "${home}" install --target muse --all
+rm -f "${home}/.config/ycc/install-optins.json"
+: > "${home}/muse-calls.log"
+install_must_succeed "${home}" install --target muse
+assert_contains "${INSTALL_OUT}" "DEPRECATED: the muse base install no longer includes ycc-mcp" "muse base-only warns about the old default ycc-mcp"
+assert_contains "$(cat "${home}/muse-calls.log")" "plugins remove ycc-mcp" "muse base-only unregisters the old default ycc-mcp"
+if [[ ! -e "${copies}/ycc-mcp" && -d "${copies}/ycc" ]]; then ok "muse base-only retires the old default ycc-mcp"; else ko "muse base-only retires the old default ycc-mcp" "${INSTALL_OUT}"; fi
+install_must_succeed "${home}" install --target muse --mcp
+install_must_succeed "${home}" install --target muse
+if [[ -d "${copies}/ycc-mcp" ]]; then ok "muse base-only keeps an opted-in ycc-mcp"; else ko "muse base-only keeps an opted-in ycc-mcp" "${INSTALL_OUT}"; fi
 unset YCC_MUSE_BIN
 
 echo "== install.sh: muse --package and a missing CLI =="

@@ -168,18 +168,19 @@ omp plugin marketplace add https://github.com/yandy-r/ystack.git
 omp plugin install ycc@ycc ycc-mcp@ycc ycc-rules@ycc
 ```
 
-Or run `./install.sh install --target omp` from a checkout (add `--project` for
+Skip `ycc-mcp@ycc` if you do not want the ycc MCP servers.
+Or run `./install.sh install --target omp` (base: `ycc`, `ycc-rules`; add `--mcp` for `ycc-mcp`) from a checkout (add `--project` for
 this project only, `--dry-run` to preview; native Windows is unsupported, use
 WSL 2). See [`docs/install/omp.md`](docs/install/omp.md).
 
 Google Antigravity (experimental): the App, IDE and `agy` CLI share
 `~/.gemini/config/`. From a checkout, `./install.sh install --target antigravity`
-installs the `ycc`, `ycc-mcp` and `ycc-rules` plugins there (through
+installs the `ycc` and `ycc-rules` plugins there (`--mcp` adds `ycc-mcp`; through
 `agy plugin install` when `agy` is on `PATH`). See
 [`docs/install/antigravity.md`](docs/install/antigravity.md).
 
 Muse Code: from a checkout, `./install.sh install --target muse`
-copies the `ycc`, `ycc-mcp` and `ycc-rules` plugins to `~/.local/share/ycc/muse/` and
+copies the `ycc` and `ycc-rules` plugins (`--mcp` adds `ycc-mcp`) to `~/.local/share/ycc/muse/` and
 registers them with `muse plugins install` (then approves their agents and MCP
 servers). See [`docs/install/muse.md`](docs/install/muse.md).
 
@@ -202,7 +203,10 @@ and desktop app notes, use the dedicated install guides. Recommended sync form:
 ./install.sh sync --target claude --intent base,mcp,hooks,settings      # ycc, ycc-mcp, ycc-hooks plugins + project settings
 ./install.sh sync --target claude --intent mods                          # Claude Code mods (ycc/mods)
 ./install.sh sync --target all --intent settings,rules --global          # new machine: user-global settings
-./install.sh install --target codex                                     # ycc@ycc + ycc-mcp@ycc + custom agents
+./install.sh install --target all                                       # base ycc on every target: no MCP servers, no hooks
+./install.sh install --target all --all                                 # everything: base + MCP + hooks
+./install.sh install --target claude,opencode --mcp=opencode            # MCP servers on opencode only
+./install.sh install --target codex                                     # ycc@ycc + custom agents
 ./install.sh install --target cursor --rules --mcp --hooks              # register the marketplace + /plugins hint
 ./install.sh install --target omp                                       # OMP via omp plugin
 ./install.sh install --target antigravity                               # Antigravity plugins in ~/.gemini/config
@@ -219,8 +223,11 @@ and desktop app notes, use the dedicated install guides. Recommended sync form:
 Claude, Codex, Cursor, OMP and opencode install whole native packages: on
 Claude the `mcp` and `hooks` intents install `ycc-mcp@ycc` and `ycc-hooks@ycc`
 (project scope by default, user scope with `--global`), and `skills`, `agents`
-and `commands` map to the `ycc@ycc` plugin; on opencode `skills`, `agents`,
-`commands` and `mcp` map to the `@yandy-r/ycc-opencode` entry. Only the
+and `commands` map to the `ycc@ycc` plugin; on opencode `skills`, `agents` and
+`commands` map to the `@yandy-r/ycc-opencode` entry, and `mcp` turns its MCP
+servers on. MCP servers and hooks are opt-in on every target (`--mcp`,
+`--hooks`, `--all`, or `--mcp=<targets>` for some targets only); see
+[Base Install](docs/install/README.md#base-install---all-and-per-target-mcp). Only the
 cross-tool `agents` target copies files; `--skills` and `--with-deps` narrow
 it. The `settings` step on Claude, Codex and opencode defaults to the current
 project; pass `--global` for user-global config (Cursor and OMP settings run
@@ -235,7 +242,7 @@ before any of them runs.
 
 Structured config is merged rather than copied: repo-managed keys update while
 unknown and locally edited keys remain intact. First-time setup uses `install`
-(`./install.sh install --target <t> [--settings --rules --mcp --hooks] [--global]`);
+(`./install.sh install --target <t> [--all | --settings --rules --mcp --hooks] [--global]`);
 every invocation needs a command — a bare `--target ...` is rejected.
 
 Dedicated guides:

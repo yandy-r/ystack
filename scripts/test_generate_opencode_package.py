@@ -36,13 +36,15 @@ import { pathToFileURL } from "node:url";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { spawnSync } from "node:child_process";
-const [root, preSkill, preAgent, preMcp, systemText] = process.argv.slice(2);
+const [root, preSkill, preAgent, preMcp, systemText, mcpOption] = process.argv.slice(2);
 const plugin = (await import(pathToFileURL(root + "/index.js").href)).default;
 const skills = new Map(), agents = new Map(), mcp = new Map(), commands = new Map(), prompts = [], hooks = [];
 if (preSkill) skills.set(preSkill, { id: preSkill, preexisting: true });
 if (preAgent) agents.set(preAgent, { id: preAgent, preexisting: true });
 if (preMcp) mcp.set(preMcp, { preexisting: true });
 const ctx = {
+  // The plugins entry's options; the MCP servers register only with {"mcp": true}.
+  options: mcpOption === "off" ? {} : { mcp: true },
   location: { directory: process.cwd(), project: { directory: process.cwd(), canonical: process.cwd() } },
   tool: { hook: async () => {}, transform: async (cb) => cb({ get: () => undefined }) },
   permission: { hook: async () => {} },
@@ -379,7 +381,7 @@ def run_driver(root: Path, *extra: str, env: dict[str, str] | None = None) -> di
     script = root.parent / f"driver-{abs(hash(extra))}.mjs"
     script.write_text(DRIVER, encoding="utf-8")
     result = subprocess.run(
-        [NODE, str(script), str(root), *(extra + ("",) * (4 - len(extra)))],
+        [NODE, str(script), str(root), *(extra + ("",) * (5 - len(extra)))],
         capture_output=True,
         text=True,
         timeout=60,
@@ -646,6 +648,14 @@ class OpencodeNpmPackageTests(unittest.TestCase):
         self.assertEqual(len(observed["skills"]), len(self.registration["skills"]))
         # Same text already present: the hook pushes nothing.
         self.assertEqual(len(observed["system"]), 1)
+
+    @unittest.skipIf(NODE is None, "node is required")
+    def test_mcp_servers_register_only_when_the_entry_opts_in(self) -> None:
+        moved = self.tmp / "no-mcp" / "ycc-opencode"
+        shutil.copytree(self.root, moved)
+        observed = run_driver(moved, "", "", "", "", "off")
+        self.assertEqual(observed["mcp"], {})
+        self.assertEqual(len(observed["skills"]), len(self.registration["skills"]))
 
     @unittest.skipIf(NODE is None, "node is required")
     def test_mcp_environment_placeholders_resolve_at_setup_not_generation(self) -> None:

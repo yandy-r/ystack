@@ -18,7 +18,7 @@ echo "== install.sh sync: antigravity (owned copies, no agy) =="
 
 home="$(new_home)"
 plugins="${home}/.gemini/config/plugins"
-without_agy install_must_succeed "${home}" sync --target antigravity --intent base
+without_agy install_must_succeed "${home}" sync --target antigravity --intent base,mcp
 for pkg in "${AG_PACKAGES[@]}"; do
     if [[ -f "${plugins}/${pkg}/plugin.json" ]]; then
         ok "antigravity base places ${pkg} in ~/.gemini/config/plugins"
@@ -49,6 +49,28 @@ else
     ko "antigravity remove deletes only unedited ycc plugins" "${INSTALL_OUT}"
 fi
 [[ ! -e "${home}/.gemini/config/AGENTS.md" ]] && ok "antigravity remove unlinks AGENTS.md" || ko "antigravity remove unlinks AGENTS.md" "${INSTALL_OUT}"
+
+echo "== install.sh: antigravity base is ycc + ycc-rules; ycc-mcp is opt-in =="
+
+home="$(new_home)"
+plugins="${home}/.gemini/config/plugins"
+without_agy install_must_succeed "${home}" install --target antigravity
+if [[ -f "${plugins}/ycc/plugin.json" && -f "${plugins}/ycc-rules/plugin.json" && ! -e "${plugins}/ycc-mcp" ]]; then
+    ok "antigravity base-only installs ycc and ycc-rules, not ycc-mcp"
+else
+    ko "antigravity base-only installs ycc and ycc-rules, not ycc-mcp" "${INSTALL_OUT}"
+fi
+# An older default base step placed ycc-mcp with no opt-in record.
+without_agy install_must_succeed "${home}" install --target antigravity --all
+rm -f "${home}/.config/ycc/install-optins.json"
+without_agy install_must_succeed "${home}" install --target antigravity
+assert_contains "${INSTALL_OUT}" "DEPRECATED: the antigravity base install no longer includes ycc-mcp" "antigravity base-only warns about the old default ycc-mcp"
+if [[ ! -e "${plugins}/ycc-mcp" && -f "${plugins}/ycc/plugin.json" ]]; then ok "antigravity base-only retires the old default ycc-mcp"; else ko "antigravity base-only retires the old default ycc-mcp" "${INSTALL_OUT}"; fi
+without_agy install_must_succeed "${home}" install --target antigravity --mcp
+without_agy install_must_succeed "${home}" install --target antigravity
+if [[ -f "${plugins}/ycc-mcp/plugin.json" ]]; then ok "antigravity base-only keeps an opted-in ycc-mcp"; else ko "antigravity base-only keeps an opted-in ycc-mcp" "${INSTALL_OUT}"; fi
+without_agy install_must_succeed "${home}" remove --target antigravity --intent mcp
+if [[ ! -e "${plugins}/ycc-mcp" && -f "${plugins}/ycc/plugin.json" ]]; then ok "antigravity remove --intent mcp removes only ycc-mcp"; else ko "antigravity remove --intent mcp removes only ycc-mcp" "${INSTALL_OUT}"; fi
 
 echo "== install.sh: antigravity foreign plugin folder =="
 

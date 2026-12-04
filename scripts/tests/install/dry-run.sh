@@ -35,13 +35,14 @@ home="$(new_home)"
 install_must_succeed "${home}" sync --target all --intent mcp
 before="$(tree_digest "${home}")"
 # 'omp --version' (the --target all availability probe) is read-only; plugin commands are not.
-calls="$(grep ' plugin ' "${home}/claude-calls.log" 2>/dev/null)"
+# omp previews through its own 'omp plugin ... --dry-run' (covered in omp.sh).
+calls="$(grep ' plugin ' "${home}/claude-calls.log" 2>/dev/null | grep -v '^omp ')"
 install_must_succeed "${home}" remove --target all --only mcp --dry-run
 out="${INSTALL_OUT}"
 assert_contains "${out}" "would remove" "remove --dry-run lists what it would remove"
 assert_contains "${out}" "ycc-mcp@ycc" "remove --dry-run previews the claude ycc-mcp uninstall"
 assert_home_unchanged "${home}" "${before}" "remove --dry-run"
-if [[ "$(grep ' plugin ' "${home}/claude-calls.log" 2>/dev/null)" == "${calls}" ]]; then ok "remove --dry-run runs no plugin CLI"; else ko "remove --dry-run runs no plugin CLI"; fi
+if [[ "$(grep ' plugin ' "${home}/claude-calls.log" 2>/dev/null | grep -v '^omp ')" == "${calls}" ]]; then ok "remove --dry-run runs no plugin CLI"; else ko "remove --dry-run runs no plugin CLI"; fi
 
 echo
 echo "== install.sh --dry-run: sync previews the plugin install, writes nothing =="
@@ -230,7 +231,8 @@ echo "== install.sh --target all --only <step>: targets without the step sit it 
 home="$(new_home)"
 install_must_succeed "${home}" install --target all --only mcp
 assert_contains "${INSTALL_OUT}" "step 'mcp' is not supported by target 'agents' — skipping" "--target all --only mcp skips agents"
-assert_contains "${INSTALL_OUT}" "step 'mcp' is not supported by target 'opencode' — skipping" "--target all --only mcp skips opencode (MCP ships in its package)"
+assert_not_contains "${INSTALL_OUT}" "step 'mcp' is not supported by target 'opencode'" "--target all --only mcp runs opencode's mcp step"
+assert_contains "$(cat "${home}/.config/opencode/opencode.json")" '"mcp": true' "--target all --only mcp opts opencode into its MCP servers"
 assert_contains "$(cat "${home}/claude-calls.log" 2>/dev/null)" "plugin install ycc-mcp@ycc" "--target all --only mcp still runs mcp elsewhere"
 if out="$(run_install "${home}" install --target agents --only mcp)"; then
     ko "an explicit target still rejects a step it lacks"
