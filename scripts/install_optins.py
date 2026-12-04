@@ -7,7 +7,9 @@ installers bundled the MCP package into the base step on some targets, so a
 base-only run retires an MCP package ycc owns unless this ledger says the user
 asked for it. The ledger lives in ``~/.config/ycc/install-optins.json``::
 
-    {"version": 1, "targets": {"opencode": ["mcp"], "codex": ["mcp"]}}
+    {"version": 1, "targets": {"opencode": ["mcp"], "omp@/path/to/project": ["mcp"]}}
+
+A project-scope install (omp or muse ``--project``) is keyed ``<target>@<project root>``.
 
 Commands: ``has`` (exit 0 when recorded, 1 when not), ``record`` and ``drop``.
 ``--dry-run`` reports a change without writing. Exit 2 on usage or I/O errors.

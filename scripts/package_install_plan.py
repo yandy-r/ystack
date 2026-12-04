@@ -48,15 +48,17 @@ CARRIERS: dict[str, dict[str, str]] = {
         "settings": "settings",
     },
     # Each native OMP package is one `omp plugin install` (ycc-mcp ships its .mcp.json inside
-    # the package, ycc-rules its flat rules/). Hooks never get an OMP carrier (ycc-hooks is
-    # excluded on OMP: herdr ships its own integration). The installer-fallback payloads
-    # (instructions, settings) are opt-in via --rules/--settings, so no package implies them.
+    # the package, ycc-rules its flat rules/). MCP rides the opt-in mcp step, which installs
+    # ycc-mcp and records the opt-in, like opencode, Antigravity and Muse below. Hooks never
+    # get an OMP carrier (ycc-hooks is excluded on OMP: herdr ships its own integration). The
+    # installer-fallback payloads (instructions, settings) are opt-in via --rules/--settings, so
+    # no package implies them.
     "omp": {
         "skills": "base",
         "agents": "base",
         "commands": "base",
         "shared": "base",
-        "mcp": "base",
+        "mcp": "mcp",
         "rules": "base",
     },
     # opencode installs ycc through one npm plugin (@yandy-r/ycc-opencode): the base step writes its
@@ -67,7 +69,7 @@ CARRIERS: dict[str, dict[str, str]] = {
         "agents": "base",
         "commands": "base",
         "shared": "base",
-        "mcp": "base",
+        "mcp": "mcp",
         "instructions": "base",
     },
     # Each native Antigravity plugin (ycc, ycc-mcp, ycc-rules) is one `agy plugin install` or an
@@ -77,7 +79,7 @@ CARRIERS: dict[str, dict[str, str]] = {
         "skills": "base",
         "agents": "base",
         "shared": "base",
-        "mcp": "base",
+        "mcp": "mcp",
         "rules": "base",
     },
     # Muse: ycc, ycc-mcp and ycc-rules are each an owned copy registered with `muse plugins
@@ -87,7 +89,7 @@ CARRIERS: dict[str, dict[str, str]] = {
         "skills": "base",
         "agents": "base",
         "shared": "base",
-        "mcp": "base",
+        "mcp": "mcp",
         "rules": "base",
     },
 }

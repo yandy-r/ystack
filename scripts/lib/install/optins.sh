@@ -7,10 +7,26 @@
 # and step_enabled at call time. scripts/install_optins.py owns the ledger
 # file (~/.config/ycc/install-optins.json).
 
-# optin_ledger <has|record|drop> <target> <component> — run the ledger helper.
+# optin_key <target> — the ledger key for this run's mcp/hooks install: the
+# target, or "<target>@<project root>" when this run installs at project scope
+# (omp and muse --project), so removing one project's opt-in
+# never drops the user-scope one.
+optin_key() {
+    if step_allows_project "$1" mcp && [[ "$(step_scope "$1" mcp)" == "project" ]]; then
+        echo "$1@$(project_root)"
+    else
+        echo "$1"
+    fi
+}
+
+# optin_ledger <has|record|drop> <target> <component> — run the ledger helper
+# on <target>'s key for this run's scope (optin_key).
 optin_ledger() {
-    local -a command=(python3 "${SCRIPT_DIR}/scripts/install_optins.py" "$@")
-    [[ "$1" != has && "${DRY_RUN:-0}" == "1" ]] && command+=(--dry-run)
+    local action="$1" key
+    key="$(optin_key "$2")"
+    shift 2
+    local -a command=(python3 "${SCRIPT_DIR}/scripts/install_optins.py" "${action}" "${key}" "$@")
+    [[ "${action}" != has && "${DRY_RUN:-0}" == "1" ]] && command+=(--dry-run)
     "${command[@]}"
 }
 

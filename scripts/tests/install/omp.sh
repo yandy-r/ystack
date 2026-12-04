@@ -103,6 +103,26 @@ install_must_succeed "${home}" remove --target omp --intent mcp
 installed="$(cat "${home}/.fake-omp/plugins/installed_plugins.json" 2>/dev/null)"
 assert_not_contains "${installed}" "ycc-mcp@ycc" "omp remove --intent mcp uninstalls ycc-mcp@ycc"
 assert_contains "${installed}" "ycc@ycc" "omp remove --intent mcp keeps ycc@ycc"
+# A --package ycc-mcp install is an opt-in too: a later base-only run keeps it.
+install_must_succeed "${home}" install --target omp --package ycc-mcp
+assert_contains "$(cat "${home}/.config/ycc/install-optins.json" 2>/dev/null)" '"omp"' "omp --package ycc-mcp records the opt-in"
+install_must_succeed "${home}" install --target omp
+assert_contains "$(cat "${home}/.fake-omp/plugins/installed_plugins.json" 2>/dev/null)" "ycc-mcp@ycc" "omp base-only keeps a --package ycc-mcp install"
+
+echo
+echo "== install.sh: omp opt-ins are per scope =="
+
+home="$(new_home)"
+git -C "${home}/project" init -q
+install_must_succeed "${home}" install --target omp --mcp
+install_must_succeed "${home}" install --target omp --project --mcp
+install_must_succeed "${home}" remove --target omp --project --intent mcp
+optins="$(cat "${home}/.config/ycc/install-optins.json" 2>/dev/null)"
+assert_contains "${optins}" '"omp"' "omp project remove --intent mcp keeps the user-scope opt-in"
+assert_not_contains "${optins}" '"omp@' "omp project remove --intent mcp drops the project opt-in"
+install_must_succeed "${home}" install --target omp
+assert_not_contains "${INSTALL_OUT}" "DEPRECATED" "omp user base-only keeps the opted-in user ycc-mcp quietly"
+assert_contains "$(cat "${home}/.fake-omp/plugins/installed_plugins.json" 2>/dev/null)" "ycc-mcp@ycc" "omp user base-only keeps the user ycc-mcp after a project removal"
 
 echo
 echo "== install.sh install: omp project scope =="

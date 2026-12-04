@@ -91,6 +91,13 @@ install_must_succeed "${home}" remove --target opencode --intent mcp
 if [[ "$(oc_plugins "${cfg}")" == "\"${OC_LOCAL}\"" ]]; then ok "remove --intent mcp collapses the entry to its string form"; else ko "remove --intent mcp collapses the entry to its string form" "$(cat "${cfg}")"; fi
 if [[ ! -e "${home}/.config/ycc/install-optins.json" ]]; then ok "opencode remove --intent mcp drops the opt-in"; else ko "opencode remove --intent mcp drops the opt-in"; fi
 
+# --package installs the whole package, MCP servers included.
+home="$(new_home)"
+cfg="${home}/.config/opencode/opencode.json"
+install_must_succeed "${home}" install --target opencode --package @yandy-r/ycc-opencode
+expected="$(printf '{"options": {"mcp": true}, "package": "%s"}' "${OC_LOCAL}")"
+if [[ "$(oc_plugins "${cfg}")" == "${expected}" ]]; then ok "--package @yandy-r/ycc-opencode turns its MCP servers on"; else ko "--package @yandy-r/ycc-opencode turns its MCP servers on" "$(cat "${cfg}")"; fi
+
 # An object entry keeps the user's own options when MCP goes on and off.
 home="$(new_home)"
 cfg="${home}/.config/opencode/opencode.json"

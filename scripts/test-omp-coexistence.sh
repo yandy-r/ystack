@@ -21,7 +21,7 @@ RPC sessions use a null model at 127.0.0.1:9; no prompt is ever sent. A probe ex
 agents, slash commands, and the MCP, context-file, hook and extension winners/_shadowed.
 
 Cases:
-  C1 omp only: 50 skills, 49 ycc: commands, 55 agents, 10 ycc-mcp servers, nothing shadowed
+  C1 omp only (--mcp): 50 skills, 49 ycc: commands, 55 agents, 10 ycc-mcp servers, nothing shadowed
   C2 install --target agents then --target omp: W5, then W1; 50 skills, no agents/<name>
      alias, no collision warning (omp skill list stderr empty)
   C3 a Claude registry ycc@ycc copy (enabledProviders [claude]): no duplicate
@@ -400,7 +400,8 @@ log "omp: $version_text; checkout: $repo; sandbox=$sandbox; package: $pkg_skills
 home=$(h)
 mkdir -p "$home"
 null_model "$(agent_dir)"
-ycc c1-install "$home" install --target omp
+# --mcp: C1 counts the ycc-mcp servers too (the base install leaves them out).
+ycc c1-install "$home" install --target omp --mcp
 has c1-install "installed (user)"
 rpc c1-probe "$home"
 check c1-proof counts "$root/logs/c1-probe.stdout" "$pkg_skills" "$pkg_commands" "$pkg_agents" "$pkg_mcp"
