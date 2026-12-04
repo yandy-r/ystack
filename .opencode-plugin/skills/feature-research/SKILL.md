@@ -312,6 +312,6 @@ Each research file should: focus on its specific domain, include concrete exampl
 - **Single-owner research files** — each researcher writes only its assigned artifact
 - **Gate synthesis with validation** — do not generate `feature-spec.md` before validator pass
 - **Use web search** — external APIs require current documentation
-- **Be thorough but focused** — quality over quantity
+- Cover each research lens with findings that inform the feature specification
 - **Enable plan-workflow** — this spec is the foundation for implementation planning
 - **Preserve uncertainty** — mark areas needing clarification rather than guessing

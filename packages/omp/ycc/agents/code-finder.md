@@ -54,4 +54,4 @@ path/to/file.ts:42-48
 
 Fallback output (only when results are too large): a list of important file paths with 3-6 word descriptors
 
-Be thorough. Find everything. The user relies on your completeness.
+For the requested code, account for every relevant definition, call site, and test.

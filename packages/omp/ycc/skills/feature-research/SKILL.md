@@ -260,15 +260,14 @@ In this mode there is no shared task list; rely on each `task`'s return value pl
 
 #### Path B — Agent team (`AGENT_TEAM_MODE=true`)
 
-> **MANDATORY — AGENT TEAMS REQUIRED**
->
-> In Path B you MUST follow the agent-team lifecycle at
-> `skill://ycc-shared/references/agent-team-dispatch.md`.
-> Do NOT mix standalone `task` calls with team dispatch.
+Follow the agent-team lifecycle in
+`skill://ycc-shared/references/agent-team-dispatch.md` so every
+researcher is tracked in the shared task list. Use team dispatch for all seven
+researchers in this mode.
 
 All 7 `todo` entries were registered up front in Step 6 — do not re-create them here.
 
-Spawn all 7 teammates in **ONE message** with **SEVEN `task` tool calls**. Every call MUST include:
+Spawn all 7 teammates in one message with seven `task` tool calls. Include these fields in every call:
 
 - `name = "<teammate-name>"` (from the table above — must match the `todo` subject prefix)
 - `agent` and `model` from the table above
@@ -424,7 +423,7 @@ Each research file should: focus on its specific domain, include concrete exampl
 - **Single-owner research files** — each researcher writes only its assigned artifact
 - **Gate synthesis with validation** — do not generate `feature-spec.md` before validator pass
 - **Use web search** — external APIs require current documentation
-- **Be thorough but focused** — quality over quantity
+- Cover each research lens with findings that inform the feature specification
 - **Enable plan-workflow** — this spec is the foundation for implementation planning
 - **Preserve uncertainty** — mark areas needing clarification rather than guessing
 - **Clean up team (Path B only)** — always shut down teammates before completing when team mode was used

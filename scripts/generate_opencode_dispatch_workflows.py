@@ -155,6 +155,17 @@ def _project_research_workflow_contracts(text: str, source_path: str) -> str:
                 "`background=false`, uses the configured "
                 "agent model, and follows the shared result policy below.\n"
             )
+        if source_path.endswith("plan-workflow/SKILL.md"):
+            dispatch = re.match(
+                r"(.*\bDeploy all (?:4 research agents|3 analysis agents|validation agents).*?"
+                r"native `subagent` calls?[^.]*\.) ",
+                line,
+            )
+            if dispatch:
+                line = (
+                    f"{dispatch[1]} Every call sets `background=false`, uses the configured "
+                    "agent model, and follows the shared result policy below.\n"
+                )
         if "Path A (standalone, default)" in line and "spawn all 5 unified agents" in line:
             line = (
                 "- **Path A (standalone, default)**: spawn all 5 unified agents in "

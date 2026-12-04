@@ -11,9 +11,10 @@ Code review ensures quality, security, and maintainability before code is merged
 
 ## When to Review
 
-**MANDATORY review triggers:**
+Read the diff after editing code to catch unintended changes. Use the review
+workflow below at these points, when defects could affect shared code or
+system behavior.
 
-- After writing or modifying code
 - Before any commit to shared branches
 - When security-sensitive code is changed (auth, payments, user data)
 - When architectural changes are made
