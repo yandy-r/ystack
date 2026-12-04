@@ -65,7 +65,7 @@ Findings emitted by the audit agent use this format:
 | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
 | Language-specific setup actions use their built-in cache (`setup-node` cache input, `setup-python` cache input, cargo cache via `Swatinem/rust-cache`, Go module cache via `actions/setup-go`) | high     |
 | Cache keys include lockfile hashes, not just OS                                                                                                                                                | medium   |
-| Release artifacts use `actions/upload-artifact@v4` (v3 is deprecated)                                                                                                                          | high     |
+| Release artifacts use `actions/upload-artifact@v7` (Node 24; v4 and older run on Node 20)                                                                                                      | high     |
 
 ## 5. Build Matrix
 
