@@ -60,7 +60,7 @@ Strip flags from `$ARGUMENTS` and set `TEAM_FLAG=true|false`, `DRY_RUN=true|fals
 
 1. No task description after stripping flags: print the usage block from `~/.agents/skills/orchestrate/references/dispatch-playbook.md` section 1 (read it only on this abort path), then abort.
 2. `--team` from a Cursor or Codex bundle: abort with a clear message. `--worktree` works everywhere via `git worktree add`; on Cursor emit the `git worktree add` commands as instructions instead of auto-creating.
-3. `--team` without `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1`: abort with `--team requires CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1. Use --parallel instead, or set CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1 in your Claude Code settings if you intentionally want agent-team dispatch.`
+3. `--team` without `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1`: abort with `--team requires CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1. Omit --team for standalone dispatch, or set CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1 in your Claude Code settings if you intentionally want agent-team dispatch.`
 4. Set all flag variables before any side effect.
 5. `DRY_RUN=true` or `PLAN_ONLY=true`: no branch prep, no worktree script calls, no team or agent calls. Stop after Phase 3 output.
 6. Non-dry runs: prepare the feature branch (Phase 2.5) before any agent dispatch, or agents commit on the starting branch (usually `main`).

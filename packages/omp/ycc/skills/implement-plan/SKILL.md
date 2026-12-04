@@ -57,7 +57,7 @@ Strip the flags from `$ARGUMENTS` and set `TEAM_FLAG=true|false`, `DRY_RUN=true|
 **Validation**:
 
 - `--worktree` and `--no-worktree` together → abort with: `--worktree and --no-worktree are mutually exclusive. Use --no-worktree to opt out of the default.`
-- `--team` passed and `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS` not set to `1` → abort with: `--team requires CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1. Use --parallel instead, or set CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1 in your Claude Code settings if you intentionally want agent-team dispatch.`
+- `--team` passed and `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS` not set to `1` → abort with: `--team requires CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1. Omit --team for standalone dispatch, or set CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1 in your Claude Code settings if you intentionally want agent-team dispatch.`
 
 If no input remains after stripping flags, abort with this usage line followed by the Examples in `references/plan-inputs.md`:
 
