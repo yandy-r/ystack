@@ -46,7 +46,7 @@ Use the built-in structure for each doc type from the docs-git-committer agent (
 - Validate your commit message BEFORE committing:
   ```bash
   ../git-workflow/scripts/validate-commit.sh "<your-commit-message>"
-````
+  ```
 
 If validation fails, revise the message and re-validate until it passes.
 
@@ -78,7 +78,7 @@ Return a summary including:
 - Documentation created/updated (if any)
 - Reasoning for documentation decisions
 
-```
+````
 
 ---
 
@@ -515,4 +515,3 @@ Each agent prompt should have:
 7. Specify expected output format
 
 **Remember**: The goal is parallel, coordinated work where each agent handles complete commit (source + docs) for their scope.
-```
