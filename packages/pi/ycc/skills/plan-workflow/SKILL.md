@@ -173,7 +173,7 @@ Follow the lifecycle in `agent-team-dispatch.md`. Create the team for the entire
 Use the implicit session team: requires `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1`. Display run label: `pw-[feature-name]`.
 ```
 
-If the flag is absent, abort with guidance to use `--parallel`. Do NOT silently fall back to sub-agent mode.
+If `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1` is not set, abort with the Gate 3 message (omit `--team` for standalone dispatch). Do NOT silently fall back to sub-agent mode.
 
 ### Step 8: Read Research Prompts
 
