@@ -76,24 +76,23 @@ After completing the task, provide:
 
 ### Notes
 [Any important observations or warnings]
-````
-
 ```
+````
 
 ---
 
 ## Variable Reference
 
-| Variable | Description | Example |
-|----------|-------------|---------|
-| `{{PLAN_PATH}}` | Canonical absolute plan path; linear cache is not moved into the feature worktree | `/repo/.ycc/artifacts/user-authentication/parallel-plan.md` |
-| `{{SHARED_PATH}}` | Absolute companion context path; omit its reading item when absent | `/repo/.ycc/artifacts/user-authentication/shared.md` |
-| `{{TASK_ID}}` | Task identifier | `1.1`, `2.3` or `T0`, `T1` |
-| `{{TASK_TITLE}}` | Task title from plan | `Create user model` |
-| `{{FILES_TO_READ}}` | Files from "READ THESE BEFORE TASK" | `- /src/models/base.ts` |
-| `{{FILES_TO_CREATE}}` | Files from "Files to Create" | `- /src/models/user.ts` |
-| `{{FILES_TO_MODIFY}}` | Files from "Files to Modify" | `- /src/index.ts` |
-| `{{TASK_INSTRUCTIONS}}` | Implementation instructions | Detailed task steps |
+| Variable                | Description                                                                       | Example                                                     |
+| ----------------------- | --------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| `{{PLAN_PATH}}`         | Canonical absolute plan path; linear cache is not moved into the feature worktree | `/repo/.ycc/artifacts/user-authentication/parallel-plan.md` |
+| `{{SHARED_PATH}}`       | Absolute companion context path; omit its reading item when absent                | `/repo/.ycc/artifacts/user-authentication/shared.md`        |
+| `{{TASK_ID}}`           | Task identifier                                                                   | `1.1`, `2.3` or `T0`, `T1`                                  |
+| `{{TASK_TITLE}}`        | Task title from plan                                                              | `Create user model`                                         |
+| `{{FILES_TO_READ}}`     | Files from "READ THESE BEFORE TASK"                                               | `- /src/models/base.ts`                                     |
+| `{{FILES_TO_CREATE}}`   | Files from "Files to Create"                                                      | `- /src/models/user.ts`                                     |
+| `{{FILES_TO_MODIFY}}`   | Files from "Files to Modify"                                                      | `- /src/index.ts`                                           |
+| `{{TASK_INSTRUCTIONS}}` | Implementation instructions                                                       | Detailed task steps                                         |
 
 ---
 
@@ -114,7 +113,7 @@ When deploying an implementor agent:
 
 ## Example Populated Prompt
 
-```
+````
 
 Implement Task 1.1: Create user model
 
@@ -197,17 +196,17 @@ After completing the task, provide:
 Followed BaseModel pattern exactly. User model ready for validation task 1.2.
 ```
 
-```
+````
 
 ---
 
 ## Agent Configuration
 
-| Setting | Value |
-|---------|-------|
-| Subagent Type | `implementor` |
-| Readonly | No (must modify files) |
-| Model | Default |
+| Setting       | Value                  |
+| ------------- | ---------------------- |
+| Subagent Type | `implementor`          |
+| Readonly      | No (must modify files) |
+| Model         | Default                |
 
 ## Best Practices
 
@@ -215,4 +214,3 @@ Followed BaseModel pattern exactly. User model ready for validation task 1.2.
 2. **Include All Context**: Provide complete file paths and instructions
 3. **Clear Boundaries**: Make it obvious what is in scope vs out of scope
 4. **Validation Required**: Agents must check their work before returning
-```
