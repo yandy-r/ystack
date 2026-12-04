@@ -125,6 +125,19 @@ assert_not_contains "${INSTALL_OUT}" "DEPRECATED" "omp user base-only keeps the 
 assert_contains "$(cat "${home}/.fake-omp/plugins/installed_plugins.json" 2>/dev/null)" "ycc-mcp@ycc" "omp user base-only keeps the user ycc-mcp after a project removal"
 
 echo
+echo "== install.sh: omp opt-ins are per profile =="
+
+home="$(new_home)"
+TEST_OMP_PROFILE=alpha install_must_succeed "${home}" install --target omp --mcp
+TEST_OMP_PROFILE=beta install_must_succeed "${home}" install --target omp --mcp
+TEST_OMP_PROFILE=beta install_must_succeed "${home}" remove --target omp --intent mcp
+optins="$(cat "${home}/.config/ycc/install-optins.json" 2>/dev/null)"
+assert_contains "${optins}" '"omp:alpha"' "omp profile beta's MCP removal keeps profile alpha's opt-in"
+assert_not_contains "${optins}" '"omp:beta"' "omp profile beta's MCP removal drops its own opt-in"
+TEST_OMP_PROFILE=alpha install_must_succeed "${home}" install --target omp
+assert_not_contains "${INSTALL_OUT}" "DEPRECATED" "omp profile alpha base-only keeps its opted-in ycc-mcp"
+
+echo
 echo "== install.sh install: omp project scope =="
 
 home="$(new_home)"

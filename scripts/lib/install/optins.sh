@@ -10,14 +10,18 @@
 # optin_key <target> — the ledger key for this run's mcp/hooks install: the
 # target at user scope; at project scope "omp@<project root>" (omp keeps one
 # install per project) or "<target>@project" (muse keeps one owned copy and
-# records only its scope). Removing a project opt-in never drops the user one.
+# records only its scope). A named omp profile (OMP_PROFILE) adds ":<profile>"
+# to the target, since each profile keeps its own installs. Removing one
+# scope's or profile's opt-in never drops another's.
 optin_key() {
+    local name="$1"
+    [[ "$1" == omp && -n "${OMP_PROFILE:-}" ]] && name="omp:${OMP_PROFILE}"
     if ! step_allows_project "$1" mcp || [[ "$(step_scope "$1" mcp)" != "project" ]]; then
-        echo "$1"
+        echo "${name}"
     elif [[ "$1" == omp ]]; then
-        echo "$1@$(project_root)"
+        echo "${name}@$(project_root)"
     else
-        echo "$1@project"
+        echo "${name}@project"
     fi
 }
 
