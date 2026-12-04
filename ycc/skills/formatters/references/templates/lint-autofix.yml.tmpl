@@ -28,7 +28,7 @@ jobs:
       has_patch: ${{ steps.patch.outputs.has_patch }}
     steps:
       - name: Checkout PR head
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           ref: ${{ github.event.pull_request.head.sha }}
           persist-credentials: false
@@ -41,14 +41,14 @@ jobs:
 {{/IF_RUST}}
 
 {{#IF_GO}}
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@v7
         with:
           go-version: stable
           cache: true
 {{/IF_GO}}
 
 {{#IF_TS}}
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: lts/*
           cache: npm
@@ -56,7 +56,7 @@ jobs:
 {{/IF_TS}}
 
 {{#IF_PYTHON}}
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
       - run: pip install --no-cache-dir ruff black
@@ -68,7 +68,7 @@ jobs:
 {{/IF_SHELL}}
 
 {{#IF_DOCS}}
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: lts/*
 {{/IF_DOCS}}
@@ -103,7 +103,7 @@ jobs:
 
       - name: Upload autofix patch
         if: steps.patch.outputs.has_patch == 'true'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: lint-autofix-patch
           path: ${{ runner.temp }}/autofix.patch
@@ -127,7 +127,7 @@ jobs:
       AUTOFIX_APP_CONFIGURED: ${{ vars.AUTOFIX_APP_CLIENT_ID != '' && secrets.AUTOFIX_APP_PRIVATE_KEY != '' }}
     steps:
       - name: Download autofix patch
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: lint-autofix-patch
           path: ${{ runner.temp }}/autofix-artifact

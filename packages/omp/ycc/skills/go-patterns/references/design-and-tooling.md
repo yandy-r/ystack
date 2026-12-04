@@ -310,27 +310,30 @@ goimports -w .
 
 ### Recommended Linter Configuration (.golangci.yml)
 
+This uses the golangci-lint v2 format, which `golangci-lint-action` v7 and later require.
+
 ```yaml
+version: '2'
+
 linters:
   enable:
     - errcheck
-    - gosimple
     - govet
     - ineffassign
-    - staticcheck
+    - staticcheck # includes the former gosimple checks
     - unused
-    - gofmt
-    - goimports
     - misspell
     - unconvert
     - unparam
+  settings:
+    errcheck:
+      check-type-assertions: true
+    govet:
+      enable:
+        - shadow
 
-linters-settings:
-  errcheck:
-    check-type-assertions: true
-  govet:
-    check-shadowing: true
-
-issues:
-  exclude-use-default: false
+formatters:
+  enable:
+    - gofmt
+    - goimports
 ```

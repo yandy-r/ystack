@@ -27,20 +27,20 @@ jobs:
       packages: write # for pushing container images if .goreleaser.yml defines `dockers:`
       id-token: write # for cosign keyless signing
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0 # goreleaser needs full history for changelog generation
 
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@v7
         with:
           go-version-file: 'go.mod'
           cache: true
 
       - name: Install cosign
-        uses: sigstore/cosign-installer@d7d6bc7722e3daa8354c50bcb52f4837da5e9b6a # v3.8.1 — TODO(releaser): verify latest SHA
+        uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4 — TODO(releaser): verify latest SHA
 
       - name: Run goreleaser
-        uses: goreleaser/goreleaser-action@9c156ee8a17a598857849441385a2041ef570552 # v6.3.0 — TODO(releaser): verify latest SHA
+        uses: goreleaser/goreleaser-action@a4f02ab5355a589de60d917a659ce617ed19b3de # v7.3.0 — TODO(releaser): verify latest SHA
         with:
           distribution: goreleaser
           version: '~> v2'
