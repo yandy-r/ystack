@@ -1,4 +1,4 @@
 allowBuilds:
   lefthook: false
 overrides:
-  markdown-it: 14.3.3
+  markdown-it: 15.0.3

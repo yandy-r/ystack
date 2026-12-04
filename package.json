@@ -36,15 +36,15 @@
     "@commitlint/cli": "^21.3.0",
     "@commitlint/config-conventional": "^21.3.0",
     "lefthook": "^2.2.4",
-    "markdownlint-cli": "^0.42.0",
+    "markdownlint-cli": "^0.50.1",
     "prettier": "^3.3.3"
   },
   "overrides": {
-    "markdown-it": "14.3.3"
+    "markdown-it": "15.0.3"
   },
   "pnpm": {
     "overrides": {
-      "markdown-it": "14.3.3"
+      "markdown-it": "15.0.3"
     }
   }
 }

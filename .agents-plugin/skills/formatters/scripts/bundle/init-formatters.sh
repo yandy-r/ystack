@@ -81,7 +81,7 @@ readonly GO_TOOLS_SCRIPT="${SCRIPT_DIR}/go-tools.sh"
 readonly BIOME_VERSION="2.3.11"
 readonly TYPESCRIPT_VERSION="^5.6.3"
 readonly PRETTIER_VERSION="^3.3.3"
-readonly MARKDOWNLINT_CLI_VERSION="^0.42.0"
+readonly MARKDOWNLINT_CLI_VERSION="^0.50.1"
 
 if [[ ! -d "${TEMPLATE_DIR}" ]]; then
   error "Template directory not found: ${TEMPLATE_DIR}"
