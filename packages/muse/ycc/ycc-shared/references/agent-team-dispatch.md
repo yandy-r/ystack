@@ -19,8 +19,8 @@ teammate roster and prompt templates; only the mechanism lives here.
 
 > **`--team` is opt-in.** It requires `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1` to be set
 > in the user's Claude Code environment. Skills that reference this document validate
-> that at flag-parse time and abort with guidance to use `--parallel` instead when the
-> flag isn't set.
+> that at flag-parse time and abort with guidance to omit `--team` for standalone dispatch
+> (or use `--parallel` where the skill documents it) when the flag isn't set.
 >
 > **Implicit-team model.** With `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1`, every session
 > already has exactly one team. There are no team-creation or team-deletion tools: spawn
@@ -267,8 +267,8 @@ mode-independent: use standalone-dispatch.md sections 8-10 even for `--team`. Th
 what differs when `--team` is passed.
 
 Prerequisites: `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1`, else abort with
-`--team requires CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1. Use --parallel instead, or set CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1 in your Claude Code settings if you intentionally want agent-team dispatch.`
-Cursor/Codex abort: `--team requires team tools, which Cursor/Codex bundles do not ship. Use --parallel instead.`
+`--team requires CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1. Omit --team for standalone dispatch, or set CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1 in your Claude Code settings if you intentionally want agent-team dispatch.`
+Cursor/Codex abort: `--team requires team tools, which Cursor/Codex bundles do not ship. Omit --team for standalone dispatch.`
 
 ### 8.1 Planning team adapter (`plan`, `prp-plan`)
 

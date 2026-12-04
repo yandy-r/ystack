@@ -329,15 +329,13 @@ Related to #234, #567
 ```
 ````
 
-````
-
 **If no breaking changes**:
 
 ```markdown
 ## Breaking Changes
 
 - No breaking changes in this PR
-````
+```
 
 ### 7. Checklist Section
 

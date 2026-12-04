@@ -92,7 +92,7 @@ Validate the feature name: must be kebab-case, no special characters except hyph
 
 **Compatibility note**: When this skill is invoked from a Cursor or Codex bundle, `--team` must not be used (those bundles ship without team tools).
 
-**Team opt-in note**: If `--team` is passed and `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS` is not set to `1` in the environment, abort with: `--team requires CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1. Use --parallel instead, or set CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1 in your Codex settings if you intentionally want agent-team dispatch.`
+**Team opt-in note**: If `--team` is passed and `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS` is not set to `1` in the environment, abort with: `--team requires CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1. Omit --team for standalone dispatch, or set CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1 in your Codex settings if you intentionally want agent-team dispatch.`
 
 ### Step 2: Resolve Artifact Paths and Create Directories
 
@@ -204,7 +204,7 @@ Team name: `fr-<sanitized-feature-name>`.
 no setup call is needed. `fr-<sanitized-feature-name>` is a display-only run label.
 Spawn teammates via `Agent` with each member's `name`; omit `team_name` (ignored).
 
-If the experimental flag is absent, abort the skill with guidance to use `--parallel`.
+If `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1` is not set, abort with the Step 1 team opt-in message (omit `--team` for standalone dispatch).
 Do NOT silently fall back to sub-agent mode.
 
 ### Step 6: Create Research Tasks (if `--team`)

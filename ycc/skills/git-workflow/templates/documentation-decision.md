@@ -176,12 +176,10 @@ All auth endpoints MUST use rate limiting middleware:
 ```typescript
 router.post('/login', rateLimitMiddleware(5, '15m'), loginHandler);
 ```
-````
 
 Failure to do so creates brute force vulnerability.
 
 See docs/security/rate-limiting.md for details.
-
 ````
 
 **Example of what NOT to add:**
@@ -196,7 +194,7 @@ user login, registration, and session management. The auth
 service connects to the database and validates credentials...
 
 (This belongs in feature docs, not CLAUDE.md)
-````
+```
 
 ### CLAUDE.md Template Location
 
