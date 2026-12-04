@@ -215,6 +215,25 @@ class PackageEntryTest(unittest.TestCase):
         self.assertEqual(rc, 0)
         self.assertNotIn("DEPRECATED", out)
 
+    def test_consolidating_duplicates_keeps_an_mcp_opt_in(self) -> None:
+        spec = opencode_package.local_spec()
+        self.dest.write_text(
+            json.dumps({"plugins": [spec, {"package": spec, "options": {"mcp": True}}]}), encoding="utf-8"
+        )
+        self.assertEqual(self.run_cli("sync")[0], 0)
+        self.assertEqual(self.plugins(), [{"package": spec, "options": {"mcp": True}}])
+
+    def test_mcp_off_reports_an_entry_it_could_not_change(self) -> None:
+        spec = opencode_package.local_spec()
+        pinned = {"package": "@yandy-r/ycc-opencode@1.2.3", "options": {"mcp": True}}
+        self.dest.write_text(
+            json.dumps({"plugins": [{"package": spec, "options": {"mcp": True}}, pinned]}), encoding="utf-8"
+        )
+        rc, out = self.run_cli("mcp-off")
+        self.assertEqual(rc, opencode_package.KEPT)
+        self.assertIn("still on", out)
+        self.assertEqual(self.plugins(), [spec, pinned])
+
     def test_mcp_enabled_requires_true(self) -> None:
         self.assertTrue(opencode_package.mcp_enabled({"package": "x", "options": {"mcp": True}}))
         for item in ("x", {"package": "x"}, {"package": "x", "options": {"mcp": "yes"}}):

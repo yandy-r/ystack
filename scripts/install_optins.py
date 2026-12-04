@@ -18,8 +18,11 @@ Commands: ``has`` (exit 0 when recorded, 1 when not), ``record`` and ``drop``.
 from __future__ import annotations
 
 import argparse
+import contextlib
+import fcntl
 import json
 import sys
+from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
@@ -41,6 +44,10 @@ def load_state() -> dict[str, Any]:
         return {"version": STATE_VERSION, "targets": {}}
     if not isinstance(state, dict) or not isinstance(state.get("targets", {}), dict):
         raise ValueError(f"{path}: expected a JSON object with a 'targets' object")
+    for target, values in state.get("targets", {}).items():
+        # A malformed entry must not read as "not opted in" (which lets retirement remove MCP).
+        if not isinstance(values, list) or not all(isinstance(value, str) for value in values):
+            raise ValueError(f"{path}: targets.{target} must be a list of component names")
     state.setdefault("version", STATE_VERSION)
     state.setdefault("targets", {})
     return state
@@ -55,7 +62,28 @@ def has(target: str, component: str) -> bool:
     return component in recorded(load_state(), target)
 
 
+@contextlib.contextmanager
+def ledger_lock() -> Iterator[None]:
+    """Serialize read-modify-write updates across concurrent installer runs."""
+    lock = state_path().with_name(state_path().name + ".lock")
+    lock.parent.mkdir(parents=True, exist_ok=True)
+    with lock.open("a") as handle:
+        fcntl.flock(handle, fcntl.LOCK_EX)
+        try:
+            yield
+        finally:
+            fcntl.flock(handle, fcntl.LOCK_UN)
+
+
 def update(target: str, component: str, *, add: bool, dry_run: bool) -> None:
+    if dry_run:
+        _update(target, component, add=add, dry_run=True)
+        return
+    with ledger_lock():
+        _update(target, component, add=add, dry_run=False)
+
+
+def _update(target: str, component: str, *, add: bool, dry_run: bool) -> None:
     state = load_state()
     current = recorded(state, target)
     if (component in current) == add:

@@ -211,17 +211,19 @@ Per-target mapping (intents a target cannot execute are skipped with a notice):
 | `commands` | `base`     | `base`     | no-op      | `base`     | no-op    | no-op         | `base`      | `base`  |
 | `settings` | `settings` | `settings` | `settings` | `settings` | no-op    | `settings`    | no-op       | no-op   |
 | `rules`    | `rules`    | `base`     | `rules`    | `rules`    | no-op    | `rules`       | `rules`     | `rules` |
-| `mcp`      | `mcp`      | `base`     | `mcp`      | `base`     | no-op    | no-op         | `base`      | `base`  |
+| `mcp`      | `mcp`      | `base`     | `mcp`      | `mcp`      | no-op    | `mcp`         | `mcp`       | `mcp`   |
 | `hooks`    | `hooks`    | `base`     | no-op      | no-op      | no-op    | no-op         | no-op       | no-op   |
 | `plugins`  | `settings` | no-op      | `settings` | `settings` | no-op    | `base,dedupe` | `base`      | `base`  |
 | `mods`     | `mods`     | no-op      | no-op      | no-op      | no-op    | no-op         | no-op       | no-op   |
 
 `sync` is exclusive: it never implicitly runs `base`. On Claude, `skills`,
 `agents` and `commands` run `base`, because those components ship only inside
-the `ycc` plugin. opencode maps `skills`, `agents`, `commands` and `mcp` to
-`base` the same way, because they ship only inside `@yandy-r/ycc-opencode`; on
-`remove` those four intents print one notice and remove nothing (`remove
---intent base` takes back the package entry). On Cursor, every package intent
+the `ycc` plugin. opencode maps `skills`, `agents` and `commands` to `base`
+the same way, because they ship only inside `@yandy-r/ycc-opencode`; on
+`remove` those three intents print one notice and remove nothing (`remove
+--intent base` takes back the package entry). opencode's `mcp` sets
+`options.mcp` on that entry, and `remove --intent mcp` drops it. On omp,
+antigravity and muse, `mcp` installs or removes only the `ycc-mcp` package. On Cursor, every package intent
 runs the one marketplace step, and the `/plugins` hint names the packages the
 requested intents need (`ycc`, `ycc-rules`, `ycc-mcp`, `ycc-hooks`).
 

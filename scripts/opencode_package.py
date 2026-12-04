@@ -309,7 +309,9 @@ def sync(path: Path, mode: str, force: bool, dry_run: bool, mcp: bool | None = N
         return KEPT
     if ycc:
         first = plugins[ycc[0]]
-        item: Any = with_mcp({**first, "package": spec} if isinstance(first, dict) else spec, spec, mcp)
+        # Consolidating duplicates keeps an MCP opt-in any of them carried, unless this run chose.
+        keep_mcp = mcp if mcp is not None else (True if any(mcp_enabled(plugins[i]) for i in ycc) else None)
+        item: Any = with_mcp({**first, "package": spec} if isinstance(first, dict) else spec, spec, keep_mcp)
         merged = [plugins[i] if i != ycc[0] else item for i in range(len(plugins)) if i not in ycc[1:]]
     else:
         item = with_mcp(spec, spec, mcp)
@@ -364,16 +366,22 @@ def mcp_off(path: Path, force: bool, dry_run: bool) -> int:
         taken.append(index)
     if not taken:
         return KEPT
+    # Any enabled item left in place keeps the MCP servers on: report KEPT so the opt-in stays.
+    result = KEPT if len(taken) < len(ycc) else 0
     if dry_run:
         print(f"  [dry-run] would turn the {PACKAGE_NAME} MCP servers off in {path}")
-        return 0
+        return result
     config["plugins"] = merged
     entry = state.get(state_key(path))
     notice = isinstance(entry, dict) and entry.get(NOTICE_KEY)
-    state[state_key(path)] = {OWNED_KEY: [value_hash(merged[taken[0]])], **({NOTICE_KEY: True} if notice else {})}
+    hashes = list(dict.fromkeys(value_hash(merged[index]) for index in taken))
+    state[state_key(path)] = {OWNED_KEY: hashes, **({NOTICE_KEY: True} if notice else {})}
     write(path, config, state)
-    print(f"  [ok] {PACKAGE_NAME} MCP servers off in {path} (restart opencode)")
-    return 0
+    if result:
+        print(f"  [!!] {PACKAGE_NAME} MCP servers still on in {path}: an item ycc did not write keeps options.mcp")
+    else:
+        print(f"  [ok] {PACKAGE_NAME} MCP servers off in {path} (restart opencode)")
+    return result
 
 
 def remove(path: Path, force: bool, dry_run: bool) -> int:

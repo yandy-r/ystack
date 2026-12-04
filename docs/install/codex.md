@@ -138,7 +138,8 @@ the base step to refresh the snapshots:
 Repo mode registers the published Git marketplace instead — Codex clones
 `https://github.com/yandy-r/ystack.git` at `main`
 (`codex plugin marketplace add https://github.com/yandy-r/ystack.git --ref main`)
-and installs the same two packages from it:
+and installs the same packages from it (`ycc@ycc`, plus `ycc-mcp@ycc` with
+`--mcp`):
 
 ```bash
 ./install.sh install --target codex --mode repo

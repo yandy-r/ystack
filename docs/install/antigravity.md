@@ -57,14 +57,18 @@ removes that ycc-owned `ycc-mcp` unless you opted in (see
 
 Intent mapping:
 
-| Intent                                                   | Antigravity step |
-| -------------------------------------------------------- | ---------------- |
-| `base`, `skills`, `agents`, `commands`, `mcp`, `plugins` | `base`           |
-| `rules`                                                  | `rules`          |
-| `settings`, `hooks`, `mods`                              | no-op            |
+| Intent                                            | Antigravity step |
+| ------------------------------------------------- | ---------------- |
+| `base`, `skills`, `agents`, `commands`, `plugins` | `base`           |
+| `mcp`                                             | `mcp`            |
+| `rules`                                           | `rules`          |
+| `settings`, `hooks`, `mods`                       | no-op            |
 
-- **`base`** installs the three plugins. Re-running it is idempotent: an
+- **`base`** installs `ycc` and `ycc-rules`. Re-running it is idempotent: an
   unchanged plugin reports `is up to date`.
+- **`mcp`** is opt-in (`--mcp`, `--all` or `--intent mcp`). It installs the
+  `ycc-mcp` plugin and records the opt-in; `remove --intent mcp` removes only
+  `ycc-mcp`.
 - **`rules`** is opt-in. It links `ycc/settings/rules/AGENTS.md` to
   `~/.gemini/config/AGENTS.md`; `remove` unlinks it only when it still points
   at this checkout.

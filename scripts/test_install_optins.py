@@ -52,6 +52,19 @@ class LedgerTest(unittest.TestCase):
         with contextlib.redirect_stderr(io.StringIO()):
             self.assertEqual(self.run_cli("has", "codex", "mcp")[0], 2)
 
+    def test_malformed_target_entry_is_an_error(self) -> None:
+        self.path.parent.mkdir(parents=True)
+        self.path.write_text('{"targets": {"codex": {"mcp": true}}}', encoding="utf-8")
+        with contextlib.redirect_stderr(io.StringIO()):
+            self.assertEqual(self.run_cli("has", "codex", "mcp")[0], 2)
+            self.assertEqual(self.run_cli("record", "omp", "mcp")[0], 2)
+
+    def test_updates_hold_the_ledger_lock(self) -> None:
+        self.assertEqual(self.run_cli("record", "codex", "mcp")[0], 0)
+        self.assertTrue(self.path.with_name(self.path.name + ".lock").exists())
+        self.assertEqual(self.run_cli("record", "omp", "mcp")[0], 0)
+        self.assertEqual(install_optins.load_state()["targets"], {"codex": ["mcp"], "omp": ["mcp"]})
+
 
 if __name__ == "__main__":
     unittest.main()

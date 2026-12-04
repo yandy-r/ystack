@@ -112,8 +112,9 @@ After `base`, the default-on `dedupe` step hides the ycc skills OMP would
 otherwise load a second time from `~/.agents/skills` (see
 [Coexistence With Other Runtimes](#coexistence-with-other-runtimes)). The omp
 steps are `base`, `dedupe`, `mcp`, `settings` and `rules`; `--only base` skips
-`dedupe` (`--package ycc` runs both; `--package ycc-mcp` or `ycc-rules`
-alone ships no skills and runs only `base`).
+`dedupe` (`--package ycc` runs both; `--package ycc-rules` alone ships no
+skills and runs only `base`; `--package ycc-mcp` runs only the `mcp` step and
+records the MCP opt-in).
 
 `ycc@ycc` carries the skills, agents and commands (`/ycc:<skill>`) plus the
 shared helpers. `ycc-mcp@ycc` carries the MCP servers (see

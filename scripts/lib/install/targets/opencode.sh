@@ -241,7 +241,7 @@ remove_opencode_target() {
         opencode_package mcp-off --destination "${mcp_dest}" "${mcp_force[@]}" || mcp_rc=$?
         case "${mcp_rc}" in
             0) [[ "${DRY_RUN:-0}" == "1" ]] || optin_drop_step opencode mcp ;;
-            2|4) warn "opencode: ${mcp_dest} left unchanged (see above)" ;;
+            2|4) warn "opencode: ${mcp_dest}: MCP servers not fully off (see above); the opt-in is kept" ;;
             *) err "could not update the ${OPENCODE_PACKAGE_NAME} plugins entry in ${mcp_dest}"; exit 1 ;;
         esac
         ran=1
