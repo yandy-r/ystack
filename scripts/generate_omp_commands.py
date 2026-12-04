@@ -43,7 +43,7 @@ COMMAND_NAME = re.compile(r"^[a-z0-9][a-z0-9-]*$")
 # packages/coding-agent/src/slash-commands/*.ts (BUILTIN_SLASH_COMMAND_RESERVED_NAMES:
 # every top-level `name:` and `aliases:` entry in the builtin-*.ts registries and
 # seance.ts), plus later additions: omp 18.16.0 adds the TUI-only `local` and the
-# `subagents` alias of `hub`; omp 18.22.2 adds `commit`. Built-ins dispatch before file
+# `subagents` alias of `hub`; omp 18.22.2 adds `commit`; omp 19.4.1 adds `ultrafast`. Built-ins dispatch before file
 # commands and parse the name up to the first whitespace or colon, so the namespace must
 # not be one of these, and no `ycc:<name>` may equal one (the `force:` alias contains a
 # colon). scripts/omp_builtin_commands.py checks this pin against a live omp's RPC
@@ -145,6 +145,7 @@ OMP_BUILTIN_COMMANDS: frozenset[str] = frozenset(
         "tools",
         "trace",
         "tree",
+        "ultrafast",
         "unpin",
         "usage",
         "vibe",
