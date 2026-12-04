@@ -37,7 +37,7 @@
     "@commitlint/config-conventional": "^21.3.0",
     "lefthook": "^2.2.4",
     "markdownlint-cli": "^0.50.1",
-    "prettier": "^3.3.3"
+    "prettier": "^3.10.1"
   },
   "overrides": {
     "markdown-it": "15.0.3"
