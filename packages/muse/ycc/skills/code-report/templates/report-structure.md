@@ -84,8 +84,6 @@ Include important information that would be valuable for maintainers:
 - Security considerations
 - Known limitations
 
-Be thorough but concise. Only include information that's important for someone maintaining this code.
-
 Example:
 
 ```markdown

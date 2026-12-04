@@ -8,9 +8,9 @@ description: Creates verified shared.md research context through plan-workflow. 
 > **Pi:** `$ARGUMENTS` in this skill means the text typed after `/skill:shared-context`, which Pi
 > appends after this skill block. In shell snippets, set `ARGUMENTS` to that text first.
 
-## MANDATORY FORCED MODE - READ FIRST
+## Research-only mode
 
-This skill is a thin alias. It ALWAYS runs canonical `plan-workflow` with
+This skill always runs canonical `plan-workflow` with
 `--research-only --no-checkpoint` (stop after `shared.md` + validation, print
 summary, no interactive checkpoint), regardless of `$ARGUMENTS`.
 
@@ -20,14 +20,10 @@ summary, no interactive checkpoint), regardless of `$ARGUMENTS`.
 - Redundant — silently ignored because already forced: `--research-only`, `--no-checkpoint`.
 - Every other flag (including `--plan-only`, `--no-worktree`, `--worktree`, `--visual`, `--optimized`, and any unknown `-`/`--` token) → abort with the usage error below. Do not read the canonical skill or write anything.
 
-## SCOPE LIMITATION - READ FIRST
+## Scope
 
-**THIS SKILL ONLY CREATES RESEARCH CONTEXT FILES. IT NEVER PLANS OR IMPLEMENTS.**
-
-- DO NOT run the parallel-plan skill
-- DO NOT run the implement-plan skill
-- DO NOT execute implementation tasks
-- DO NOT modify application source files
+Create research context files only. Leave `parallel-plan`, `implement-plan`,
+implementation tasks, and application source edits for later workflow steps.
 
 **Outputs**:
 
@@ -39,7 +35,7 @@ summary, no interactive checkpoint), regardless of `$ARGUMENTS`.
 
 Canonical `plan-workflow` resolves these paths with the artifact-store `research-<lens>` and `shared` kinds. Local mode keeps today's `docs/plans/<feature>/` paths; linear mode resolves under `.ycc/artifacts/<feature>/`, places research under `research/`, and saves the research and shared documents to Linear.
 
-After creating the shared context files and displaying the summary, **STOP COMPLETELY**.
+Stop after creating the shared context files and displaying the summary.
 
 ---
 

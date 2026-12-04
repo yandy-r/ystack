@@ -185,7 +185,7 @@ Create 4 tasks in the shared task list: "Research architecture for [feature-name
 
 ### Step 10: Spawn Research Agents (standard mode)
 
-Read `references/research-agents.md`. **CRITICAL**: Deploy all 4 research agents in a **SINGLE message** with **MULTIPLE `Agent` tool calls**. No `name` — standalone dispatch. Each `Agent` call uses the `subagent_type` and `model` from the inline table below; full prompts live in `references/research-agents.md`.
+Read `references/research-agents.md`. Deploy all 4 research agents in one message with 4 `Agent` tool calls so they run in parallel. Separate messages run the agents one after another. No `name` — standalone dispatch. Each call uses the `subagent_type` and `model` from the table below and the prompt from `references/research-agents.md`.
 
 | Name                      | Subagent Type               | Output File                | Model  | Focus                                    |
 | ------------------------- | --------------------------- | -------------------------- | ------ | ---------------------------------------- |
@@ -284,7 +284,7 @@ Create 3 tasks: "Synthesize planning context for [feature-name]", "Analyze code 
 
 ### Step 20: Spawn Analysis Agents
 
-**CRITICAL**: Deploy all 3 analysis agents in a **SINGLE message** with **MULTIPLE `Agent` tool calls**. No `name`. Each `Agent` call uses the `subagent_type` and `model` from the inline table below; full prompts live in `references/planning-agents.md`.
+Deploy all 3 analysis agents in one message with 3 `Agent` tool calls so they run in parallel. No `name`. Each call uses the `subagent_type` and `model` from the table below and the prompt from `references/planning-agents.md`.
 
 Team mode instead spawns 3 (standard) or 5 (optimized) teammates in one message with `name=`, per Step 19.
 
@@ -385,7 +385,7 @@ Standard mode, 3 tasks: "Validate file paths in [feature-name] plan", "Validate 
 | `path-dep-validator`     | `explore`                   | haiku  | Verify paths + dependency graph |
 | `completeness-validator` | `codebase-research-analyst` | sonnet | Task quality + completeness     |
 
-**CRITICAL**: Deploy all validation agents (3 in standard, 2 in optimized) in a **SINGLE message** with **MULTIPLE `Agent` tool calls**. No `name`. Each `Agent` call uses the `subagent_type` and `model` from the relevant table in `references/validation-agents.md`. Rely on each `Agent`'s return value for validator findings.
+Deploy all validation agents (3 in standard, 2 in optimized) in one message with one `Agent` tool call per validator so they run in parallel. No `name`. Each call uses the `subagent_type` and `model` from the relevant table in `references/validation-agents.md`. Collect findings from each agent's return value.
 
 Team mode instead spawns the validators as teammates in one message with `name=` per Step 29.
 

@@ -304,7 +304,7 @@ Define:
 
 ## Phase 6 — GENERATE
 
-**CRITICAL: Write the plan progressively in chunks to avoid timeouts.**
+Write the plan progressively in chunks to avoid timeouts.
 
 Now that the dry-run exit is past, in linear mode apply the Linear call gate before ensuring the plan destination:
 
