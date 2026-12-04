@@ -22,7 +22,7 @@ jobs:
       contents: read
       id-token: write # OIDC authentication for npm trusted publishing and provenance attestation.
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.sha }}
           fetch-depth: 0
@@ -33,7 +33,7 @@ jobs:
           git fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main
           git fetch --no-tags origin "+refs/tags/${GITHUB_REF_NAME}:refs/tags/${GITHUB_REF_NAME}"
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
 
@@ -42,7 +42,7 @@ jobs:
       - name: Install validator dependencies
         run: python3 -m pip install pyyaml==6.0.3 jsonschema==4.19.2
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: '24.22.1'
           registry-url: https://registry.npmjs.org
