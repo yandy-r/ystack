@@ -3,7 +3,7 @@
 - **Date:** 2026-10-15
 - **Issue:** `YAN-1122` (GitHub #288); target release `v6.0.0` (`ycc-hooks@ycc` gate S2)
 - **Question:** Do `WorktreeCreate` and a herdr-like `SessionStart` command hook work when shipped as a plugin `hooks/hooks.json`, with `${CLAUDE_PLUGIN_ROOT}` resolved, alongside legacy `settings.json` hooks — and what must migration dedupe?
-- **Harness:** [`scripts/test-claude-hooks-spike.sh`](../../../scripts/test-claude-hooks-spike.sh) + [`scripts/claude_hooks_spike.py`](../../../scripts/claude_hooks_spike.py) + typed assertions in [`scripts/claude_hooks_checks.py`](../../../scripts/claude_hooks_checks.py) (opt-in, not wired into CI)
+- **Harness:** `scripts/test-claude-hooks-spike.sh` + `scripts/claude_hooks_spike.py` + typed assertions in `scripts/claude_hooks_checks.py` (opt-in, not wired into CI) — removed in YAN-2600; recover with `git show ea293a236:<path>`
 
 ## Executive verdict
 
