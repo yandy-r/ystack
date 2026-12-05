@@ -31,7 +31,6 @@ from managed_config_formats import (
     render_yaml,
     validate_cursor_hooks_destination,
 )
-from managed_config_legacy import plan_legacy_migration
 from managed_config_toml import apply_toml_updates, repair_duplicate_managed_toml, split_inline_deletions
 
 
@@ -163,30 +162,6 @@ def plan_merge(
         last_applied = ownership.get("last_applied_sha256") if isinstance(ownership, dict) else None
         if found and last_applied == value_hash(current_value):
             deletions.append(path)
-
-    # Narrow migration: a recognized legacy GitHub MCP entry (this repo's old
-    # npm/remote defaults) is repo history, not a user edit, so the native
-    # stdio entry wins and its incompatible connection/auth fields are removed.
-    migration_updates, migration_deletions, preserved = plan_legacy_migration(
-        profile, groups, source, destination, force
-    )
-    planned = {pointer(path) for path, _ in updates}
-    removed = {pointer(path) for path in deletions}
-    for path, value in migration_updates:
-        key = pointer(path)
-        if key not in planned:
-            updates.append((path, value))
-            planned.add(key)
-        if key in conflicts:
-            conflicts.remove(key)
-    for path in migration_deletions:
-        key = pointer(path)
-        if key not in removed:
-            deletions.append(path)
-            removed.add(key)
-    # A custom GitHub connection is left wholly untouched (without --force).
-    updates = [(p, v) for p, v in updates if not any(p[: len(b)] == b for b in preserved)]
-    deletions = [p for p in deletions if not any(p[: len(b)] == b for b in preserved)]
 
     return updates, conflicts, deletions, owned_lists
 

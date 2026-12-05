@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Structural validation for Codex marketplace catalogs and plugin sources.
 
-Imported by the Codex generator, validator and legacy cleanup; it has no CLI.
+Imported by the Codex generator and validator; it has no CLI.
 Source tags and fields mirror Codex's marketplace parser.
 """
 

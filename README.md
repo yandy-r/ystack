@@ -145,10 +145,9 @@ agent plugin marketplace add https://github.com/yandy-r/ystack   # then pick pac
 
 Rules, instructions, settings, and Codex custom agents come from `install.sh`.
 From a checkout, `./install.sh install --target <claude|codex|cursor|omp>`
-installs the same native packages through each runtime's plugin CLI. It also
-retires copies an older `install.sh` wrote, removing only entries it can prove
-it owns (see
-[Automatic Legacy Cleanup](docs/install/README.md#automatic-legacy-cleanup)).
+installs the same native packages through each runtime's plugin CLI. Copies a
+pre-native `install.sh` wrote are not removed (see
+[Upgrading From A Pre-Native Install](docs/install/README.md#upgrading-from-a-pre-native-install)).
 
 Or enable in `~/.claude/settings.json`:
 

@@ -26,7 +26,7 @@ Claude-only notes, and path-specific Claude rules live under
 
 Runtime-specific install instructions live under [`install/`](install/):
 
-- [`install/README.md`](install/README.md) — the installer reference: intents, scope, automatic legacy cleanup, removal.
+- [`install/README.md`](install/README.md) — the installer reference: intents, scope, upgrading from a pre-native install, removal.
 - [`install/claude.md`](install/claude.md) — Claude Code native plugins plus Claude Desktop MCP setup.
 - [`install/codex.md`](install/codex.md) — Codex native plugins, custom agents, and Codex Desktop setup.
 - [`install/cursor.md`](install/cursor.md) — Cursor native plugins (marketplace registration and `/plugins`) and CLI settings.

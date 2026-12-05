@@ -30,7 +30,8 @@ install shadows the user install; a project-scope disable survives a re-run; a n
 checkout upgrades the user install, then a --project re-run repairs the GC'd project
 cache (omp <18.13.0) or upgrades the intact project install (omp >=18.13.0) with disabled
 kept; remove --project then remove leave no plugin, registry, lock, link, cache, marketplace,
-state or export; install retires an `omp plugin link` of this checkout automatically (dry-run keeps it);
+state or export; install refuses an `omp plugin link` of this checkout and names the unlink command,
+then installs once it is unlinked (dry-run keeps it);
 the core matrix again with OMP_PROFILE=work and with an XDG data root ($XDG_DATA_HOME/omp).
 --keep    Retain the sandbox and transcript (always retained when a check fails).
 EOF
@@ -391,24 +392,29 @@ check absent-project "$checks" count "$root/logs/list-absent-project.stdout" ycc
 log 'PASS remove: --project keeps the marketplace for the user install; remove leaves no plugin, registry, lock, link, cache, ycc marketplace, state or export'
 
 # --- 7. Install over an `omp plugin link` of this checkout ---------------------------------------
-# The link points into the sandbox checkout copy, so omp can never write the real repo. That
-# copy's install.sh owns the link (it resolves into its packages/omp/ycc), so it runs install.
+# The link points into the sandbox checkout copy, so omp can never write the real repo. The
+# installer no longer retires it (YAN-2599): install refuses and names the unlink command.
 o link "$home" plugin link "$checkout/packages/omp/ycc"
 assert_rc 0 'plugin link'
 has link "Linked ycc from $checkout/packages/omp/ycc"
 ycc linked-dry "$home" "$checkout" install --target omp --dry-run
 assert_rc 0 'install --dry-run over an omp plugin link'
-has linked-dry '[dry-run] would run: omp plugin uninstall ycc' '[dry-run] Would uninstall ycc' \
-  '[ok] would retire the ycc link; the native install follows'
+has linked-dry 'a real run refuses until you unlink it (omp plugin uninstall ycc)'
 lacks linked-dry 'install\.sh migrate'
 [[ ! -e "$(state_file)" ]] || die 'install --dry-run over a link wrote state'
 listing list-linked "$home"
 check linked-proof "$checks" npm "$root/logs/list-linked.stdout" ycc present
 ycc install-linked "$home" "$checkout" install --target omp
-assert_rc 0 'install over an omp plugin link'
-has install-linked '[ok] omp plugin uninstall ycc' 'Uninstalled ycc' \
-  '[ok] retired the ycc link; the native install follows' "[ok] ycc@ycc $next installed (user)"
+[[ "$rc" != 0 ]] || die 'install over an omp plugin link must refuse'
+has install-linked 'unlink it (omp plugin uninstall ycc)'
 lacks install-linked 'install\.sh migrate'
+listing list-still-linked "$home"
+check still-linked "$checks" npm "$root/logs/list-still-linked.stdout" ycc present
+o unlink "$home" plugin uninstall ycc
+assert_rc 0 'manual unlink'
+ycc install-unlinked "$home" "$checkout" install --target omp
+assert_rc 0 'install after a manual unlink'
+has install-unlinked "[ok] ycc@ycc $next installed (user)"
 listing list-relinked "$home"
 check relinked-one "$checks" count "$root/logs/list-relinked.stdout" ycc@ycc 1
 check relinked-npm "$checks" npm "$root/logs/list-relinked.stdout" ycc absent

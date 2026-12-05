@@ -15,10 +15,8 @@ from managed_config_core import (
     ADDED_ITEMS_KEY,
     MergeError,
     delete_nested,
-    parse_pointer,
     pointer,
     read_nested,
-    value_hash,
     write_nested,
 )
 from managed_config_formats import (
@@ -29,7 +27,6 @@ from managed_config_formats import (
     render_yaml,
     validate_cursor_hooks_destination,
 )
-from managed_config_hooks import prune_event
 from managed_config_io import atomic_write, backup_before_rewrite, drop_ycc_only_backups, write_state
 from managed_config_remove_plan import plan_remove
 from managed_config_toml import TOML_TABLE_RE, apply_toml_updates, delete_toml_entries
@@ -77,76 +74,6 @@ def remove_json(
     changed = to_remove + [path for path, _ in rewrites]
     rendered = json.dumps(pruned, indent=2, ensure_ascii=False) + "\n"
     return rendered, changed, conflicts, stale_keys, owned_after, notes
-
-
-def remove_hook_commands(
-    source: dict[str, Any],
-    destination_path: Path,
-    profile: dict[str, Any],
-    groups: list[str],
-    state_entry: dict[str, Any],
-    force: bool,
-) -> tuple[str | None, list[list[str]], list[str], list[str]]:
-    """Prune exact source hook commands only with legacy event-hash proof.
-
-    This opt-in path never calls the generic event-array removal planner.
-    A removal retires the event proof; conflicts retain it only without changes.
-    """
-    if not destination_path.exists():
-        return None, [], [], [key for key in state_entry if key.startswith("/hooks/")]
-    destination = load_json_config(destination_path.read_text(encoding="utf-8"), destination_path, profile)
-    if not isinstance(destination, dict):
-        raise MergeError(f"{destination_path}: expected a JSON object at the root")
-    hooks = destination.get("hooks", {})
-    if not isinstance(hooks, dict):
-        return None, [], ["/hooks"], []
-    source_hooks = source.get("hooks", {})
-    if not isinstance(source_hooks, dict):
-        source_hooks = {}
-    events = set(source_hooks)
-    events.update(
-        path[1]
-        for key in state_entry
-        if key.startswith("/") and len(path := parse_pointer(key)) == 2 and path[0] == "hooks"
-    )
-    kept_events = dict(hooks)
-    changed: list[list[str]] = []
-    conflicts: list[str] = []
-    stale_keys: list[str] = []
-    for event in sorted(events):
-        path = ["hooks", event]
-        key = pointer(path)
-        if event not in hooks:
-            if key in state_entry:
-                stale_keys.append(key)
-            continue
-        ownership = state_entry.get(key)
-        state_sha = ownership.get("last_applied_sha256") if isinstance(ownership, dict) else None
-        result = prune_event(source_hooks.get(event), hooks[event], state_sha, value_hash)
-        if not result.proven:
-            conflicts.append(key)
-            continue
-        if result.uncertain:
-            conflicts.append(key)
-        if not result.removed:
-            continue
-        # Any actual removal spends the event's ownership proof, even with
-        # uncertain leftovers (those need manual cleanup). Keeping it would let a
-        # repeat run consume retained byte-identical user copies.
-        if key in state_entry:
-            stale_keys.append(key)
-        changed.append(path)
-        if not result.remaining:
-            kept_events.pop(event)
-        else:
-            kept_events[event] = result.remaining
-    if not changed:
-        return None, [], conflicts, stale_keys
-    if kept_events:
-        destination["hooks"] = kept_events
-    else:
-        destination.pop("hooks", None)
-    return json.dumps(destination, indent=2, ensure_ascii=False) + "\n", changed, conflicts, stale_keys
 
 
 def remove_toml(
@@ -250,27 +177,17 @@ def run_remove(
     label = f"({args.profile}: {', '.join(groups)})"
 
     try:
-        if args.prune_hook_commands:
-            rendered, removed, conflicts, stale_keys = remove_hook_commands(
-                source, destination_path, profile, groups, plan_state, args.force
-            )
-            owned_after: dict[str, list[str]] = {}
-            notes: list[str] = []
-        else:
-            removers = {"json": remove_json, "toml": remove_toml, "yaml": remove_yaml}
-            remove = removers[profile["format"]]
-            rendered, removed, conflicts, stale_keys, owned_after, notes = remove(
-                source, destination_path, profile, groups, plan_state, args.force, owned_only=args.owned_only
-            )
+        removers = {"json": remove_json, "toml": remove_toml, "yaml": remove_yaml}
+        remove = removers[profile["format"]]
+        rendered, removed, conflicts, stale_keys, owned_after, notes = remove(
+            source, destination_path, profile, groups, plan_state, args.force, owned_only=args.owned_only
+        )
     except (MergeError, json.JSONDecodeError, tomllib.TOMLDecodeError) as error:
         print(f"merge_managed_config: {error}", file=sys.stderr)
         return 1
 
     for conflict in conflicts:
-        if args.prune_hook_commands:
-            print(f"  [!!] kept uncertain or locally modified hook commands at {conflict} (edit by hand to remove)")
-        else:
-            print(f"  [!!] kept your local value at {conflict} (re-run with --force to remove it)")
+        print(f"  [!!] kept your local value at {conflict} (re-run with --force to remove it)")
     for note in notes:
         print(f"  [ok] kept {note}")
 

@@ -21,8 +21,6 @@ source "${SCRIPT_DIR}/scripts/lib/install/select.sh"
 source "${SCRIPT_DIR}/scripts/lib/install/bundle.sh"
 # shellcheck source=scripts/lib/install/cli.sh
 source "${SCRIPT_DIR}/scripts/lib/install/cli.sh"
-# shellcheck source=scripts/lib/install/cleanup.sh
-source "${SCRIPT_DIR}/scripts/lib/install/cleanup.sh"
 # Each target implements the contract described in its targets/<t>.sh header.
 for _target in "${ALL_TARGETS[@]}"; do
     # shellcheck source=/dev/null

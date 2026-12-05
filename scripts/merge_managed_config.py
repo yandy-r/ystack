@@ -110,11 +110,6 @@ def main() -> int:
     parser.add_argument("--dry-run", action="store_true", help="Report the merge without writing anything")
     parser.add_argument("--remove", action="store_true", help="Remove managed entries instead of merging them")
     parser.add_argument(
-        "--prune-hook-commands",
-        action="store_true",
-        help="With --remove and claude-settings hooks only, prune proven exact managed hook commands",
-    )
-    parser.add_argument(
         "--entries",
         help="Comma-separated entry names (e.g. MCP servers) to restrict the run to; other entries are left alone",
     )
@@ -193,15 +188,6 @@ def main() -> int:
                 file=sys.stderr,
             )
             return 1
-    if args.prune_hook_commands and (
-        not args.remove or args.profile != "claude-settings" or groups != ["hooks"] or args.force or args.list_entries
-    ):
-        print(
-            "merge_managed_config: --prune-hook-commands requires --remove --profile claude-settings "
-            "--groups hooks and cannot be combined with --force or --list-entries",
-            file=sys.stderr,
-        )
-        return 1
 
     source_path = args.source if args.source.is_absolute() else (REPO_ROOT / args.source)
     destination_path = args.destination.expanduser()
@@ -214,7 +200,6 @@ def main() -> int:
     # unparseable config the tool never wrote cannot fail it.
     if (
         args.remove
-        and not args.prune_hook_commands
         and not args.list_entries
         and args.entries is None
         and remove_owns_nothing(args.profile, profile, groups, source_path, destination_path, STATE_PATH)

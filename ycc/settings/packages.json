@@ -258,7 +258,7 @@
             "Claude Code 2.1.300 or later documented as the minimum",
             "Tested command-level installer dedupe that preserves user-owned hooks"
           ],
-          "notes": "Native plugin hooks/hooks.json needs Claude Code 2.1.300 or later. install.sh installs it (project scope by default, user scope with --global); once ycc-hooks@ycc is explicitly enabled in ~/.claude/settings.json, the automatic legacy cleanup prunes the installer-owned settings hooks an older installer wrote."
+          "notes": "Native plugin hooks/hooks.json needs Claude Code 2.1.300 or later. install.sh installs it (project scope by default, user scope with --global)."
         },
         "codex": {
           "status": "excluded",

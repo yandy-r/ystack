@@ -588,7 +588,7 @@ install_must_succeed "${home}" remove --target omp --intent plugins
 if [[ ! -e "$(omp_agent "${home}")/config.yml" ]]; then ok "omp remove --intent plugins of the last install takes the entries back"; else ko "omp remove --intent plugins of the last install takes the entries back" "$(cat "$(omp_agent "${home}")/config.yml")"; fi
 
 echo
-echo "== install.sh install: omp retires legacy state automatically =="
+echo "== install.sh install: omp refuses pre-native state and names its removal =="
 
 # omp_installed <home> — the fake omp's user-scope listing as
 # 'npm=[<names>] marketplace=[<ids>]'.
@@ -603,45 +603,39 @@ print(f"npm=[{npm}] marketplace=[{market}]")'
 }
 
 # A legacy 'omp plugin link' of this checkout's packages/omp/ycc (old live-iteration route).
+# The installer no longer retires it (YAN-2599): the native install refuses it with the
+# command that removes it, and installs once the user has removed it.
 home="$(new_home)"
-(cd "${home}" && env -u OMP_PROFILE -u OMP_BIN -u FAKE_OMP_LOG \
-    HOME="${home}" FAKE_OMP_HOME="${home}/.fake-omp" CLAUDE_STUB_LOG="${home}/claude-calls.log" \
-    "${STUB_BIN}/omp" plugin link "${REPO_ROOT}/packages/omp/ycc" >/dev/null)
+fake_omp_in() {
+    (cd "$1" && env -u OMP_PROFILE -u OMP_BIN -u FAKE_OMP_LOG \
+        HOME="$1" FAKE_OMP_HOME="$1/.fake-omp" CLAUDE_STUB_LOG="$1/claude-calls.log" \
+        "${STUB_BIN}/omp" "${@:2}" >/dev/null)
+}
+fake_omp_in "${home}" plugin link "${REPO_ROOT}/packages/omp/ycc"
 assert_contains "$(omp_installed "${home}")" "npm=[ycc]" "fixture: ycc linked through omp plugin link"
 
 install_must_succeed "${home}" install --target omp --dry-run
-assert_contains "${INSTALL_OUT}" "[dry-run] would run: omp plugin uninstall ycc" "omp install --dry-run previews the legacy link retirement"
+assert_contains "${INSTALL_OUT}" "a real run refuses until you unlink it (omp plugin uninstall ycc)" "omp install --dry-run names the unlink command"
 assert_contains "$(omp_installed "${home}")" "npm=[ycc]" "omp install --dry-run keeps the legacy link"
 
+if out="$(run_install "${home}" install --target omp)"; then
+    ko "omp install refuses a legacy link" "${out}"
+else
+    ok "omp install refuses a legacy link"
+fi
+assert_contains "${out}" "unlink it (omp plugin uninstall ycc)" "omp install names the unlink command"
+assert_not_contains "${out}" "install.sh migrate" "omp install never points at a migrate command"
+assert_contains "$(omp_installed "${home}")" "npm=[ycc]" "omp install leaves the legacy link to the user"
+
+fake_omp_in "${home}" plugin uninstall ycc
 install_must_succeed "${home}" install --target omp
-log="$(omp_log "${home}")"
-assert_contains "${log}" "omp plugin uninstall ycc" "omp install retires the legacy link"
-assert_not_contains "${INSTALL_OUT}" "install.sh migrate" "omp install never points at a migrate command"
-assert_contains "$(omp_installed "${home}")" "npm=[] marketplace=[ycc@ycc ycc-rules@ycc]" "omp install replaces the link with the native base packages"
+assert_contains "$(omp_installed "${home}")" "npm=[] marketplace=[ycc@ycc ycc-rules@ycc]" "omp install after a manual unlink installs the native base packages"
 
 before="$(omp_log "${home}")"
 install_must_succeed "${home}" install --target omp
 rerun_log="$(omp_log "${home}")"
 rerun_log="${rerun_log#"${before}"}"
 added="$(omp_mutations "${rerun_log}")"
-if [[ -z "${added}" ]]; then ok "omp re-run after cleanup makes no mutating omp calls"; else ko "omp re-run after cleanup makes no mutating omp calls" "${added}"; fi
-
-# --mode repo and --package over a legacy link: the cleanup only retires; the native install
-# that follows uses the run's mode and package (no local export, only the selected package).
-home="$(new_home)"
-(cd "${home}" && env -u OMP_PROFILE -u OMP_BIN -u FAKE_OMP_LOG \
-    HOME="${home}" FAKE_OMP_HOME="${home}/.fake-omp" CLAUDE_STUB_LOG="${home}/claude-calls.log" \
-    "${STUB_BIN}/omp" plugin link "${REPO_ROOT}/packages/omp/ycc" >/dev/null)
-repo_catalog="${home}/repo-catalog"
-mkdir -p "${repo_catalog}/packages"
-cp -R "${REPO_ROOT}/.omp-plugin" "${repo_catalog}/"
-cp -R "${REPO_ROOT}/packages/omp" "${repo_catalog}/packages/"
-FAKE_OMP_REPO_CATALOG="${repo_catalog}" install_must_succeed "${home}" install --target omp --mode repo --package ycc
-log="$(omp_log "${home}")"
-assert_contains "${log}" "omp plugin uninstall ycc" "--mode repo over a link retires the link"
-assert_contains "${log}" "omp plugin marketplace add https://github.com/yandy-r/ystack.git" "--mode repo over a link registers the repository catalog"
-assert_not_contains "${log}" "omp plugin marketplace add $(omp_export "${home}")" "--mode repo over a link registers no local export"
-assert_contains "$(omp_installed "${home}")" "npm=[] marketplace=[ycc@ycc]" "--mode repo --package ycc over a link installs only ycc@ycc"
-if [[ ! -e "$(omp_export "${home}")" ]]; then ok "--mode repo over a link writes no local export"; else ko "--mode repo over a link writes no local export"; fi
+if [[ -z "${added}" ]]; then ok "omp re-run makes no mutating omp calls"; else ko "omp re-run makes no mutating omp calls" "${added}"; fi
 
 if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then install_tests_finish; fi

@@ -53,7 +53,7 @@ Step behavior:
 
 | Step       | Effect                                                                                                                                                                                                                                                                                                                      |
 | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `base`     | Runs `claude plugin marketplace add <checkout or yandy-r/ystack> --scope user` and `claude plugin install ycc@ycc --scope user`, then the [legacy cleanup](README.md#automatic-legacy-cleanup). The `skills`, `agents` and `commands` intents map here: those components ship only inside `ycc@ycc`.                        |
+| `base`     | Runs `claude plugin marketplace add <checkout or yandy-r/ystack> --scope user` and `claude plugin install ycc@ycc --scope user`. The `skills`, `agents` and `commands` intents map here: those components ship only inside `ycc@ycc`.                                                                                       |
 | `mcp`      | `claude plugin install ycc-mcp@ycc --scope project` (default) or `--scope user` (`--global`).                                                                                                                                                                                                                               |
 | `hooks`    | `claude plugin install ycc-hooks@ycc --scope project` (default) or `--scope user` (`--global`). Needs Claude Code 2.1.300 or later. The hook keeps worktrees in `<repo>/.claude/worktrees/`.                                                                                                                                |
 | `settings` | Default (project): merges the preference keys (`env`, `attribution`, `model`, `modelSettings`, `alwaysThinkingEnabled`, `effortLevel`) from `ycc/settings/settings.json` into `<project>/.claude/settings.json`. With `--global`: merges every managed key into `~/.claude/settings.json` and copies the statusline script. |
@@ -93,11 +93,10 @@ Pass `--global` to install them at user scope instead:
 - `install --package ycc-mcp` or `ycc-hooks` installs the plugin at user scope.
 
 The native plugins replace the MCP servers and `WorktreeCreate` hook older
-installers merged into `~/.claude.json` and `~/.claude/settings.json`. Those
-are retired automatically once `ycc-mcp@ycc` / `ycc-hooks@ycc` is enabled in
-`~/.claude/settings.json`, which a `--global` install does. A project install
-leaves them in place, and a plugin hook plus a leftover settings hook would both
-run. See [Automatic Legacy Cleanup](README.md#automatic-legacy-cleanup).
+installers merged into `~/.claude.json` and `~/.claude/settings.json`. The
+installer no longer removes those leftovers, and a plugin hook plus a leftover
+settings hook would both run. See
+[Upgrading From A Pre-Native Install](README.md#upgrading-from-a-pre-native-install).
 
 ## Settings Scope
 

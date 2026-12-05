@@ -10,8 +10,8 @@ how-to. The repository is `yandy-r/ystack` (renamed from `claude-plugins`, then
 
 Since v6.3.0, `install.sh` installs the native packages itself on Claude, Codex,
 Cursor, OMP and opencode (through each runtime's plugin CLI, or opencode's
-`plugins` entry), and retires older installer copies automatically (see
-[Automatic Legacy Cleanup](../README.md#automatic-legacy-cleanup)).
+`plugins` entry). Through v6.6.x it also retired older installer copies; see
+[Upgrading From A Pre-Native Install](../README.md#upgrading-from-a-pre-native-install).
 
 | Runtime  | Package reference          | Install guide                      | Native install                                                |
 | -------- | -------------------------- | ---------------------------------- | ------------------------------------------------------------- |
@@ -41,11 +41,10 @@ installer-only artifacts — it is not an installable package ID.
 ### Duplicates
 
 Runtimes do not dedupe a native plugin against a file copy of the same
-content. That is why `install.sh` retires the older Claude, Codex, Cursor, OMP
-and opencode installer copies once the native package is in place, removing
-only entries it can prove it wrote. On opencode a same-ID file copy would even
-override the package's definition, so the cleanup runs right after the
-`plugins` entry lands. See [opencode.md](opencode.md#legacy-cleanup).
+content, so remove older Claude, Codex, Cursor, OMP and opencode installer
+copies once the native package is in place. On opencode a same-ID file copy
+would even override the package's definition. See
+[Upgrading From A Pre-Native Install](../README.md#upgrading-from-a-pre-native-install).
 
 ## `install.sh --package`
 

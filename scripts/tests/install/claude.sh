@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# install.sh tests — claude: settings merge, mods, native plugins, remove, legacy cleanup.
+# install.sh tests — claude: settings merge, mods, native plugins, remove.
 #
 # Runs alone (bash scripts/tests/install/claude.sh) or from scripts/test-install-sync.sh.
 # shellcheck source=scripts/tests/install/lib.sh
@@ -861,103 +861,15 @@ home="$(new_home)"
 install_must_succeed "${home}" sync --target claude --intent settings --global
 assert_not_contains "$(cat "${home}/.claude/settings.json")" '"hooks"' "global settings merge no longer writes hooks"
 
-# Legacy cleanup after a user-scope native install: an installer-owned
-# WorktreeCreate entry is pruned and the owned ~/.claude/hooks link goes once
-# ycc-hooks@ycc is enabled.
+# Pre-native leftovers are no longer retired: a user-scope native install
+# leaves an old ~/.claude/hooks link and settings hook entry as they are.
 home="$(new_home)"
-state="${home}/.config/ycc/managed-config-state.json"
-mkdir -p "$(dirname "${state}")"
-printf '{ "enabledPlugins": { "ycc-hooks@ycc": true } }\n' > "${home}/.claude/settings.json"
-HOME="${home}" YCC_MANAGED_CONFIG_STATE="${state}" python3 "${REPO_ROOT}/scripts/merge_managed_config.py" \
-    --profile claude-settings --source "${REPO_ROOT}/ycc/settings/settings.json" \
-    --destination "${home}/.claude/settings.json" --groups hooks >/dev/null
-assert_contains "$(cat "${home}/.claude/settings.json")" "worktree-create.sh" "seeded installer-owned WorktreeCreate entry"
+printf '{ "hooks": { "WorktreeCreate": [ { "hooks": [ { "type": "command", "command": "bash ~/.claude/hooks/worktree-create.sh" } ] } ] } }\n' \
+    > "${home}/.claude/settings.json"
 ln -s "${REPO_ROOT}/ycc/settings/hooks" "${home}/.claude/hooks"
 install_must_succeed "${home}" sync --target claude --intent hooks --global
-assert_not_contains "$(cat "${home}/.claude/settings.json")" "worktree-create.sh" "cleanup prunes the installer-owned WorktreeCreate entry"
-if [[ ! -e "${home}/.claude/hooks" && ! -L "${home}/.claude/hooks" ]]; then ok "cleanup removes the owned ~/.claude/hooks link"; else ko "cleanup removes the owned ~/.claude/hooks link" "${INSTALL_OUT}"; fi
-
-# Standalone copies as the old slice step wrote them (projected and recorded),
-# plus a recorded-but-edited copy, a user skill and recorded legacy wrappers.
-# seed_claude_slices <home> <enabledPlugins json>
-seed_claude_slices() {
-    local h="$1"
-    mkdir -p "${h}/.config/ycc" "${h}/.claude/skills/my-own-skill"
-    HOME="${h}" YCC_MANAGED_CONFIG_STATE="${h}/.config/ycc/managed-config-state.json" \
-        python3 "${REPO_ROOT}/scripts/install_slices.py" install --target claude --slice skills >/dev/null
-    HOME="${h}" YCC_MANAGED_CONFIG_STATE="${h}/.config/ycc/managed-config-state.json" \
-        python3 "${REPO_ROOT}/scripts/install_slices.py" install --target claude --slice agents >/dev/null
-    echo "# my edit" >> "${h}/.claude/skills/clean/SKILL.md"
-    echo "mine" > "${h}/.claude/skills/my-own-skill/SKILL.md"
-    mkdir -p "${h}/.claude/commands"
-    git -C "${REPO_ROOT}" show 7410693f^:ycc/commands/clean.md > "${h}/.claude/commands/clean.md"
-    git -C "${REPO_ROOT}" show 7410693f^:ycc/commands/plan.md > "${h}/.claude/commands/plan.md"
-    echo "# my edit" >> "${h}/.claude/commands/plan.md"
-    python3 - "${h}/.config/ycc/installed-units.json" "${h}/.claude/commands" <<'PY'
-import json, sys
-p = sys.argv[1]; data = json.load(open(p))
-data["units"][sys.argv[2]] = ["clean.md", "plan.md"]
-json.dump(data, open(p, "w"), indent=2)
-PY
-    printf '{ "enabledPlugins": %s }\n' "$2" > "${h}/.claude/settings.json"
-}
-
-# Installing only ycc-mcp never retires the standalone copies ycc@ycc replaces.
-home="$(new_home)"
-seed_claude_slices "${home}" '{ "ycc-mcp@ycc": true }'
-install_must_succeed "${home}" sync --target claude --intent mcp --global
-if [[ -d "${home}/.claude/skills/git-workflow" && -e "${home}/.claude/agents/codebase-advisor.md" && -e "${home}/.claude/commands/clean.md" ]]; then
-    ok "cleanup keeps standalone copies while ycc@ycc is not enabled"
-else
-    ko "cleanup keeps standalone copies while ycc@ycc is not enabled" "${INSTALL_OUT}"
-fi
-assert_contains "${INSTALL_OUT}" "ycc@ycc is not explicitly enabled" "cleanup says why standalone copies stay"
-
-# With ycc@ycc enabled: exact copies go; edited, foreign and user entries stay.
-home="$(new_home)"
-seed_claude_slices "${home}" '{ "ycc@ycc": true }'
-install_must_succeed "${home}" sync --target claude --intent mcp --global
-if [[ ! -e "${home}/.claude/skills/git-workflow" && ! -e "${home}/.claude/agents" ]]; then
-    ok "cleanup retires byte-identical standalone skills and agents"
-else
-    ko "cleanup retires byte-identical standalone skills and agents" "${INSTALL_OUT}"
-fi
-assert_contains "$(cat "${home}/.claude/skills/clean/SKILL.md" 2>/dev/null)" "# my edit" "cleanup keeps a recorded but edited skill"
-assert_contains "${INSTALL_OUT}" "kept ${home}/.claude/skills/clean: edited or ownership uncertain" "cleanup reports the edited skill"
-if [[ -d "${home}/.claude/skills/_shared" ]]; then ok "cleanup keeps _shared while a retained skill may use it"; else ko "cleanup keeps _shared while a retained skill may use it"; fi
-assert_contains "$(cat "${home}/.claude/skills/my-own-skill/SKILL.md" 2>/dev/null)" "mine" "cleanup keeps a user skill"
-if [[ ! -e "${home}/.claude/commands/clean.md" ]]; then ok "cleanup retires a byte-identical legacy wrapper"; else ko "cleanup retires a byte-identical legacy wrapper" "${INSTALL_OUT}"; fi
-assert_contains "$(cat "${home}/.claude/commands/plan.md" 2>/dev/null)" "# my edit" "cleanup keeps a recorded but edited wrapper"
-units="$(cat "${home}/.config/ycc/installed-units.json")"
-assert_not_contains "${units}" '"git-workflow"' "cleanup forgets retired skills"
-assert_contains "${units}" '"clean"' "cleanup keeps the record of a retained skill"
-assert_contains "${units}" '"plan.md"' "cleanup keeps the record of a retained wrapper"
-
-# remove --intent base: ycc@ycc is gone, so its exact copies are retired anyway.
-home="$(new_home)"
-seed_claude_slices "${home}" '{}'
-install_must_succeed "${home}" remove --target claude --intent base
-if [[ ! -e "${home}/.claude/skills/git-workflow" && -e "${home}/.claude/skills/clean" ]]; then
-    ok "remove base retires exact standalone copies and keeps edited ones"
-else
-    ko "remove base retires exact standalone copies and keeps edited ones" "${INSTALL_OUT}"
-fi
-
-# A symlinked ~/.claude is never traversed.
-home="$(new_home)"
-mv "${home}/.claude" "${home}/claude-real"
-ln -s "${home}/claude-real" "${home}/.claude"
-seed_claude_slices "${home}" '{ "ycc@ycc": true }'
-install_must_succeed "${home}" sync --target claude --intent mcp --global
-assert_contains "${INSTALL_OUT}" "symlinked configuration directory" "cleanup skips a symlinked ~/.claude"
-if [[ -d "${home}/claude-real/skills/git-workflow" ]]; then ok "cleanup leaves a symlinked ~/.claude untouched"; else ko "cleanup leaves a symlinked ~/.claude untouched"; fi
-
-# A cleanup refusal after the native install is reported, never fatal.
-home="$(new_home)"
-echo '{ not json' > "${home}/.claude/settings.json"
-install_must_succeed "${home}" sync --target claude --intent mcp --global
-assert_contains "$(cat "${home}/claude-calls.log")" "plugin install ycc-mcp@ycc --scope user" "native install runs before a failing cleanup"
-assert_contains "${INSTALL_OUT}" "legacy cleanup skipped: see above; rerun after resolving" "a failing cleanup warns instead of aborting"
+assert_contains "$(cat "${home}/.claude/settings.json")" "worktree-create.sh" "native hooks install leaves a pre-native settings hook alone"
+if [[ -L "${home}/.claude/hooks" ]]; then ok "native hooks install leaves a pre-native hooks link alone"; else ko "native hooks install leaves a pre-native hooks link alone" "${INSTALL_OUT}"; fi
 
 # Project-scope mcp has the same $HOME guard as hooks.
 home="$(new_home)"
@@ -968,85 +880,5 @@ for args in "sync --target claude --intent mcp" "install --target claude --mcp";
     assert_contains "${out}" "claude project scope needs a project directory" "project mcp rejects \$HOME (${args})"
 done
 if [[ ! -e "${home}/claude-calls.log" ]]; then ok "project mcp HOME rejection calls no CLI"; else ko "project mcp HOME rejection calls no CLI"; fi
-
-
-# Ported migrate fixtures: legacy state as an earlier release recorded it,
-# retired automatically by a user-scope native install.
-# seed_legacy_claude <home> <groups-csv: hooks,mcp> — record managed hooks/MCP and the hooks link.
-seed_legacy_claude() {
-    local h="$1" groups="$2"
-    local state="${h}/.config/ycc/managed-config-state.json"
-    mkdir -p "$(dirname "${state}")"
-    [[ -f "${h}/.claude/settings.json" ]] || echo '{}' > "${h}/.claude/settings.json"
-    if [[ ",${groups}," == *",hooks,"* ]]; then
-        HOME="${h}" YCC_MANAGED_CONFIG_STATE="${state}" python3 "${REPO_ROOT}/scripts/merge_managed_config.py" \
-            --profile claude-settings --source "${REPO_ROOT}/ycc/settings/settings.json" \
-            --destination "${h}/.claude/settings.json" --groups hooks >/dev/null
-        ln -s "${REPO_ROOT}/ycc/settings/hooks" "${h}/.claude/hooks"
-    fi
-    if [[ ",${groups}," == *",mcp,"* ]]; then
-        HOME="${h}" YCC_MANAGED_CONFIG_STATE="${state}" python3 "${REPO_ROOT}/scripts/merge_managed_config.py" \
-            --profile claude-mcp --source "${REPO_ROOT}/mcp-configs/mcp.json" \
-            --destination "${h}/.claude.json" --groups mcp >/dev/null
-    fi
-}
-# set_enabled <settings.json> <python dict literal>
-set_enabled() {
-    python3 - "$1" "$2" <<'PY'
-import ast, json, sys
-from pathlib import Path
-p = Path(sys.argv[1]); data = json.loads(p.read_text())
-data['enabledPlugins'] = ast.literal_eval(sys.argv[2])
-p.write_text(json.dumps(data, indent=2) + '\n')
-PY
-}
-
-home="$(new_home)"
-seed_legacy_claude "${home}" hooks,mcp
-set_enabled "${home}/.claude/settings.json" "{'ycc-hooks@ycc': True, 'ycc-mcp@ycc': True}"
-python3 - "${home}" <<'PY'
-import json, sys
-from pathlib import Path
-home = Path(sys.argv[1])
-p = home / '.claude/settings.json'
-data = json.loads(p.read_text())
-data['hooks']['WorktreeCreate'][0]['hooks'].append({'type': 'command', 'command': 'echo my-hook'})
-data['editorMode'] = 'vim'
-p.write_text(json.dumps(data, indent=2) + '\n')
-p = home / '.claude.json'
-data = json.loads(p.read_text())
-first = next(iter(data['mcpServers']))
-data['mcpServers'][first] = {'url': 'https://edited.example'}
-data['mcpServers']['mine'] = {'url': 'https://mine.example'}
-p.write_text(json.dumps(data, indent=2) + '\n')
-PY
-install_must_succeed "${home}" sync --target claude --intent mcp --global
-settings="$(cat "${home}/.claude/settings.json")"
-assert_contains "${settings}" "echo my-hook" "cleanup keeps a user hook inside the managed wrapper"
-assert_not_contains "${settings}" "worktree-create.sh" "cleanup prunes only the managed hook command"
-assert_contains "${settings}" '"editorMode": "vim"' "cleanup keeps unrelated settings"
-assert_contains "$(cat "${home}/.claude.json")" "edited.example" "cleanup keeps an edited managed MCP server"
-assert_contains "$(cat "${home}/.claude.json")" "mine.example" "cleanup keeps a foreign MCP server"
-if [[ ! -L "${home}/.claude/hooks" ]]; then ok "cleanup removes the owned unused hooks link"; else ko "cleanup removes the owned unused hooks link"; fi
-
-home="$(new_home)"
-seed_legacy_claude "${home}" hooks,mcp
-set_enabled "${home}/.claude/settings.json" "{'ycc-all@ycc': True, 'ycc-hooks@ycc': False, 'ycc-mcp@ycc': False}"
-before="$(cat "${home}/.claude/settings.json" "${home}/.claude.json")"
-install_must_succeed "${home}" sync --target claude --intent mcp --global
-if [[ "$(cat "${home}/.claude/settings.json" "${home}/.claude.json")" == "${before}" && -L "${home}/.claude/hooks" ]]; then
-    ok "disabled native plugins and the aggregate do not authorize cleanup"
-else
-    ko "disabled native plugins and the aggregate do not authorize cleanup"
-fi
-
-home="$(new_home)"
-seed_legacy_claude "${home}" hooks
-set_enabled "${home}/.claude/settings.json" "{'ycc-hooks@ycc': True}"
-rm -f "${home}/.config/ycc/managed-config-state.json"
-install_must_succeed "${home}" sync --target claude --intent hooks --global
-assert_contains "$(cat "${home}/.claude/settings.json")" "worktree-create.sh" "cleanup without ownership state retains the hook"
-if [[ -L "${home}/.claude/hooks" ]]; then ok "cleanup without ownership state retains the hooks link"; else ko "cleanup without ownership state retains the hooks link"; fi
-
 
 if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then install_tests_finish; fi

@@ -19,10 +19,12 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 OUTPUT_ROOT = Path("packages/claude")
 SOURCE_PLUGIN_PATH = Path("ycc/.claude-plugin/plugin.json")
 SOURCE_MCP_PATH = Path("mcp-configs/mcp.json")
-SOURCE_SETTINGS_PATH = Path("ycc/settings/settings.json")
 SOURCE_HOOK_PATH = Path("ycc/settings/hooks/worktree-create.sh")
-INSTALLER_HOOK_COMMAND = "bash ~/.claude/hooks/worktree-create.sh"
 PLUGIN_HOOK_COMMAND = 'bash "${CLAUDE_PLUGIN_ROOT}/hooks/worktree-create.sh"'
+# The ycc-hooks registrations: ycc ships only the WorktreeCreate hook.
+HOOK_REGISTRATIONS: dict[str, Any] = {
+    "WorktreeCreate": [{"hooks": [{"type": "command", "command": PLUGIN_HOOK_COMMAND}]}],
+}
 NATIVE_COMPONENTS = {frozenset({"mcp"}), frozenset({"hooks"}), frozenset()}
 
 
@@ -82,33 +84,13 @@ def native_version(model: PackageModel) -> str:
 
 
 def hook_payloads() -> dict[Path, Payload]:
-    """Relocate only explicitly supported registrations, preserving their options."""
-    settings = read_json(REPO_ROOT / SOURCE_SETTINGS_PATH)
-    hooks = settings.get("hooks") if isinstance(settings, dict) else None
-    if not isinstance(hooks, dict):
-        raise ValueError(f"{SOURCE_SETTINGS_PATH}: hooks must be an object")
-    copies: dict[Path, Payload] = {}
-    for event, groups in hooks.items():
-        if event != "WorktreeCreate":
-            raise ValueError(f"unsupported registered Claude hook event: {event}")
-        if not isinstance(groups, list):
-            raise ValueError(f"{event}: hook registrations must be an array")
-        for group in groups:
-            if not isinstance(group, dict) or not isinstance(group.get("hooks"), list):
-                raise ValueError(f"{event}: hook registration must contain a hooks array")
-            for hook in group["hooks"]:
-                if (
-                    not isinstance(hook, dict)
-                    or hook.get("type") != "command"
-                    or hook.get("command") != INSTALLER_HOOK_COMMAND
-                ):
-                    raise ValueError(f"unsupported registered Claude hook command for {event}: {hook!r}")
-                hook["command"] = PLUGIN_HOOK_COMMAND
-                source = REPO_ROOT / SOURCE_HOOK_PATH
-                copies[Path("hooks/worktree-create.sh")] = Payload(
-                    source.read_bytes(), bool(source.stat().st_mode & stat.S_IXUSR)
-                )
-    return {Path("hooks/hooks.json"): json_payload({"hooks": hooks}), **copies}
+    """The ycc-hooks registration file and the hook script it runs, copied with its mode."""
+    source = REPO_ROOT / SOURCE_HOOK_PATH
+    script = Payload(source.read_bytes(), bool(source.stat().st_mode & stat.S_IXUSR))
+    return {
+        Path("hooks/hooks.json"): json_payload({"hooks": HOOK_REGISTRATIONS}),
+        Path("hooks/worktree-create.sh"): script,
+    }
 
 
 def native_payloads(model: PackageModel, packages: Iterable[Package]) -> dict[Path, Payload]:

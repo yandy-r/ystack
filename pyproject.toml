@@ -22,7 +22,6 @@ strict = true
 python_version = "3.11"
 files = [
   "scripts/validate_codex_native.py",
-  "scripts/install_migrate.py",
   "scripts/codex_install.py",
   "scripts/generate_codex_plugin.py",
   "scripts/codex_native_smoke.py",
@@ -121,9 +120,7 @@ files = [
   "scripts/managed_config_core.py",
   "scripts/managed_config_entries.py",
   "scripts/managed_config_formats.py",
-  "scripts/managed_config_hooks.py",
   "scripts/managed_config_io.py",
-  "scripts/managed_config_legacy.py",
   "scripts/managed_config_merge.py",
   "scripts/managed_config_profiles.py",
   "scripts/managed_config_remove.py",

@@ -81,14 +81,12 @@ HOOK_VERDICTS: dict[str, tuple[str, str]] = {
     "ycc/settings/hooks/herdr-agent-state.sh": ("**n/a**", "`ycc/settings/hooks/herdr-agent-state.sh`"),
     "ycc/settings/cursor/herdr-session-start.sh": ("**native**", "herdr session reporting"),
     "ycc/settings/cursor/hooks.json#sessionStart": ("**native**", "`ycc/settings/cursor/hooks.json`"),
-    "ycc/settings/settings.json#WorktreeCreate": ("**unsupported**", "`worktree-create.sh` (`WorktreeCreate`)"),
     "packages/claude/ycc-hooks/hooks/hooks.json#WorktreeCreate": ("**unsupported**", "Package `ycc-hooks`"),
 }
 HOOK_SOURCE_DIR = Path("ycc/settings/hooks")
 HOOK_SOURCE_FILES = (Path("ycc/settings/cursor/herdr-session-start.sh"),)
 HOOK_REGISTRATIONS = (
     Path("ycc/settings/cursor/hooks.json"),
-    Path("ycc/settings/settings.json"),
     Path("packages/claude/ycc-hooks/hooks/hooks.json"),
 )
 SPIKE_DOSSIER = Path("docs/internal/spikes/omp-runtime-contract.md")

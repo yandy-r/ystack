@@ -141,8 +141,6 @@ expect_targets "Claude split live harness selects native" "claude-native" script
 expect_targets "Claude marketplace selects native, JSON and parity" "claude-native json packages" .claude-plugin/marketplace.json
 expect_targets "install.sh selects config" "config" install.sh
 expect_targets "install tests select config" "config" scripts/tests/install/codex.sh
-expect_targets "legacy cleanup helper selects config and types" "config types" scripts/install_migrate.py
-expect_targets "legacy cleanup suite selects config" "config" scripts/tests/install/cleanup.sh
 expect_targets "install target libs also select the coverage validators" "opencode agents config" \
     scripts/lib/install/targets/agents.sh
 expect_targets "OMP install target lib also selects the coverage validators" "opencode agents config" \
@@ -208,7 +206,7 @@ expect_targets "one unrecognised path widens a narrow set" "${ALL}" docs/README.
 expect_targets "mypy pins select types" "types" scripts/requirements-mypy.txt
 expect_targets "mypy runner selects types" "types" scripts/validate-types.sh
 expect_targets "covered install modules select their targets and types" "config types" \
-    scripts/install_migrate.py scripts/install_slices.py scripts/merge_managed_config.py
+    scripts/install_slices.py scripts/merge_managed_config.py
 expect_targets "Python tests do not select types" "config" scripts/test_merge_managed_config.py
 
 unknown=""

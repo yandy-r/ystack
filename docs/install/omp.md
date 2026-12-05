@@ -10,7 +10,7 @@ There are two install paths. Both need `omp` 18.12.2 or newer:
   `.omp-plugin/marketplace.json`, so `omp` installs straight from GitHub
   (see [Install From The Catalog](#install-from-the-catalog)).
 - **`install.sh`.** Run from a checkout. It adds ownership records,
-  `update`/`remove`, automatic legacy cleanup, dedupe, and the opt-in
+  `update`/`remove`, dedupe, and the opt-in
   `--settings` and `--rules` steps.
 
 ## Prerequisites
@@ -62,7 +62,7 @@ with the Linux `omp` build. A WSL install belongs to the WSL `omp`; a Windows
 The three packages share one lockstep version (`omp plugin list` shows it).
 `@ycc` names the marketplace: the repository catalog, or the export
 `install.sh` registers. A `ycc` marketplace pointing at the checkout root is
-an older setup that `install.sh` retires; see [Legacy Cleanup](#legacy-cleanup).
+an older setup that `install.sh` refuses; see [Legacy Installs](#legacy-installs).
 
 ## Install From The Catalog
 
@@ -105,7 +105,7 @@ the run's scope unless you opted in with `--mcp` (see
 [Base Install](README.md#base-install---all-and-per-target-mcp)).
 
 What ycc installed is recorded in `~/.config/ycc/omp-native-install.json`.
-`update`, `remove` and the legacy cleanup act only on what that file records;
+`update` and `remove` act only on what that file records;
 an install or marketplace you created yourself is reported and left untouched.
 
 After `base`, the default-on `dedupe` step hides the ycc skills OMP would
@@ -544,8 +544,7 @@ skills:
   entries, only for ycc skills that ycc itself installed in
   `~/.agents/skills`, `~/.codex/skills` or `~/.config/opencode/skills` (as
   recorded in `~/.config/ycc/installed-units.json`). Current installers write
-  no `~/.codex/skills` copies; the entry covers older copies the Codex legacy
-  cleanup kept. Skills you wrote are never hidden. Claude copies are not
+  no `~/.codex/skills` copies; the entry covers copies an older installer left. Skills you wrote are never hidden. Claude copies are not
   hidden (see W4).
 - **Other tools are untouched.** The entries match only the OMP alias, so
   Codex, Cursor and opencode keep reading their copies. When the OMP package
@@ -584,13 +583,13 @@ or restart.
 
 Every install prints at most one line per finding, each naming one command:
 
-| Id  | Meaning                                                                                           | Line                                                                                                                                                                                                                                                                                              |
-| --- | ------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| W1  | `dedupe` hid ycc's own duplicates                                                                 | `[ok] OMP: hid N ycc duplicate skills (agents/…, codex/…) via skills.ignoredSkills in <config>; ./install.sh remove --target omp --only dedupe restores them`                                                                                                                                     |
-| W2  | Duplicates exist and `dedupe` was skipped (`--only base`)                                         | `[!!] OMP also loads N ycc skills from ~/.agents/skills as agents/<name>; run ./install.sh install --target omp --only dedupe to hide them in OMP`                                                                                                                                                |
-| W3  | A directory ycc did not install has a ycc skill name                                              | `[!!] ~/.agents/skills/<a>[, …] share ycc skill names but were not installed by ycc; OMP lists them as agents/<name> (left as is)`                                                                                                                                                                |
-| W4  | `enabledProviders` lists `claude`, `*` or `all`, and ycc Claude skills are in `~/.claude/skills`  | `[!!] enabledProviders includes claude: N ycc skills in ~/.claude/skills outrank the OMP package (it shows as ycc/<name>); retire them with ./install.sh sync --target claude --intent base (its legacy cleanup removes ycc-owned ~/.claude/skills copies), or drop claude from enabledProviders` |
-| W5  | `install --target agents` ran while ycc is installed on OMP and the new copies are not hidden yet | `[!!] OMP also loads these skills; run ./install.sh install --target omp --only dedupe to hide the ~/.agents copies in OMP`                                                                                                                                                                       |
+| Id  | Meaning                                                                                           | Line                                                                                                                                                                                                                                                     |
+| --- | ------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| W1  | `dedupe` hid ycc's own duplicates                                                                 | `[ok] OMP: hid N ycc duplicate skills (agents/…, codex/…) via skills.ignoredSkills in <config>; ./install.sh remove --target omp --only dedupe restores them`                                                                                            |
+| W2  | Duplicates exist and `dedupe` was skipped (`--only base`)                                         | `[!!] OMP also loads N ycc skills from ~/.agents/skills as agents/<name>; run ./install.sh install --target omp --only dedupe to hide them in OMP`                                                                                                       |
+| W3  | A directory ycc did not install has a ycc skill name                                              | `[!!] ~/.agents/skills/<a>[, …] share ycc skill names but were not installed by ycc; OMP lists them as agents/<name> (left as is)`                                                                                                                       |
+| W4  | `enabledProviders` lists `claude`, `*` or `all`, and ycc Claude skills are in `~/.claude/skills`  | `[!!] enabledProviders includes claude: N ycc skills in ~/.claude/skills outrank the OMP package (it shows as ycc/<name>); delete the ycc copies in ~/.claude/skills (the native Claude plugin does not use them), or drop claude from enabledProviders` |
+| W5  | `install --target agents` ran while ycc is installed on OMP and the new copies are not hidden yet | `[!!] OMP also loads these skills; run ./install.sh install --target omp --only dedupe to hide the ~/.agents copies in OMP`                                                                                                                              |
 
 W1 lists the namespaces it actually hid, for example
 `[ok] OMP: hid 41 ycc duplicate skills (agents/…) via skills.ignoredSkills in /home/u/.omp/agent/config.yml; ./install.sh remove --target omp --only dedupe restores them`.
@@ -606,9 +605,8 @@ except `~/.agents`. Widening it changes what wins:
 - **Claude skills outrank ycc.** With `claude`, `*` or `all`, standalone
   skills in `~/.claude/skills` load at priority 80, above the OMP package, so
   they take the bare names and the package copy shows as `ycc/<name>` (W4).
-  Retire the ycc-owned Claude copies with
-  `./install.sh sync --target claude --intent base` (its legacy cleanup), or
-  drop `claude` from `enabledProviders`. ycc writes nothing for this case.
+  Delete the ycc copies in `~/.claude/skills` (the native Claude plugin does
+  not use them), or drop `claude` from `enabledProviders`. ycc writes nothing for this case.
 - **Codex and opencode aliases.** `codex/<name>` and `opencode/<name>`
   aliases appear; `dedupe` hides the ones ycc installed. opencode commands
   also load under their bare names next to `/ycc:<skill>`.
@@ -703,35 +701,23 @@ prints `kept marketplace ycc: <reason>`. When the
 same name), recorded installs are dropped from the ycc record but never
 uninstalled (`kept ycc@ycc (<scope>): marketplace ycc now points at …`).
 
-## Legacy Cleanup
+## Legacy Installs
 
-Every `base` run (`install`, or `sync --intent base`) first retires two older
-setups without leaving duplicates, then installs the native packages:
+Two older setups are not retired automatically (since v6.7.0; see
+[Upgrading From A Pre-Native Install](README.md#upgrading-from-a-pre-native-install)).
+A `base` run refuses either one, changes nothing, and names the command that
+removes it; `--dry-run` reports the same:
 
-- `omp plugin link` installs that point at this checkout's `packages/omp/`
-  tree (foreign links are kept and reported);
-- a `ycc` marketplace registered at the checkout root, which OMP falls back
-  to the Claude catalog for. Its installs are uninstalled, the marketplace is
-  removed, and the native packages (`ycc`, `ycc-mcp` and `ycc-rules`) are
-  installed in the same scopes.
+- an `omp plugin link` of a ycc package (`runtime package ycc is linked`):
+  run `omp plugin uninstall <package>`;
+- a `ycc` marketplace registered at the checkout root, or at any other source
+  ycc did not register (`marketplace ycc has a different source`): uninstall
+  its packages (`omp plugin uninstall --scope <scope> <package>@ycc`), then run
+  `omp plugin marketplace remove ycc`.
 
-There is no separate command; `--dry-run` previews the cleanup with the rest
-of the run. Before anything is uninstalled, the cleanup builds and validates
-the export. It refuses (and changes nothing) while a legacy install is
-disabled, because the native reinstall would come back enabled and ycc never
-toggles plugins for you, or while a legacy install has no native OMP package
-(`ycc-hooks`, `ycc-all` are excluded). The message names the exact `omp`
-commands to run first. Project scope means the project root `install
---project` uses (the git toplevel, else the current directory).
-
-If the run stops partway (say, an omp install fails), the scopes still owed a
-native install are recorded. Re-run `./install.sh install --target omp` to
-finish them, or run the printed
-`<checkout>/install.sh install --target omp [--project]` commands. A `ycc`
-marketplace registered at another source (a fork with the same name) blocks
-the owed native install; the cleanup refuses before changing anything until
-you remove it. Combined with other targets (`--target claude,omp`), every omp
-refusal happens before any target changes.
+Then re-run `./install.sh install --target omp`. Combined with other targets
+(`--target claude,omp`), the omp refusal happens before the omp install
+changes anything.
 
 ## Install Beside Another ycc Target
 
@@ -749,9 +735,8 @@ omp skill list >/dev/null                    # stderr empty: no duplicates
   [Coexistence With Other Runtimes](#coexistence-with-other-runtimes).
 - **Claude skills.** OMP reads `~/.claude/skills` only when
   `enabledProviders` lists `claude`; then they outrank the package (W4).
-  Either drop `claude` from `enabledProviders` or run
-  `./install.sh sync --target claude --intent base` (its legacy cleanup
-  retires ycc-owned `~/.claude/skills` copies).
+  Either drop `claude` from `enabledProviders` or delete the ycc copies in
+  `~/.claude/skills`.
 - **Leave another runtime.** Remove that target first (for example
   `./install.sh remove --target agents --only skills`), then re-run
   `./install.sh install --target omp` so `dedupe` takes back the entries whose

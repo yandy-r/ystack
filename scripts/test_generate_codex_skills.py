@@ -344,14 +344,6 @@ class LegacyCompatibilityTestCase(unittest.TestCase):
             script = (bundle / "skills/git-workflow/scripts/create-pr.sh").read_text(encoding="utf-8")
             self.assertIn('FORGE_LIB="${HOME}/.codex/plugins/ycc/shared/scripts/lib/forge.sh"', script)
 
-    def test_pre_fix_legacy_bytes_stay_reproducible_for_migrate(self) -> None:
-        # install_migrate proves ownership of older installs by byte equality with this render.
-        with tempfile.TemporaryDirectory() as tmp:
-            bundle = Path(tmp) / "ycc"
-            skills.write_tree(bundle, False, native_paths=False, expand_home=False)
-            script = (bundle / "skills/git-workflow/scripts/create-pr.sh").read_text(encoding="utf-8")
-            self.assertIn('FORGE_LIB="~/.codex/plugins/ycc/shared/scripts/lib/forge.sh"', script)
-
     def test_repository_tree_matches_its_listing_state(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

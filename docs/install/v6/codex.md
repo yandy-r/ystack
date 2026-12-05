@@ -44,9 +44,8 @@ packages:
 
 The ID `ycc@local-ycc-plugins` is what pre-v6 `install.sh` wrote
 (marketplace `local-ycc-plugins`, source `./.agents/plugins/ycc`). It is not a
-separate package. A successful native install retires it automatically once
-`ycc@ycc` and `ycc-mcp@ycc` are installed and enabled (see
-[Legacy Cleanup](#legacy-cleanup)).
+separate package. Remove it by hand after installing `ycc@ycc` (see
+[Legacy Installs](#legacy-installs)).
 
 Each package keeps a distinct manifest `name`; payloads live under
 `.codex-plugin/ycc` and `.codex-plugin/ycc-mcp`.
@@ -126,52 +125,15 @@ Sparse installs from a Git marketplace must include both
 with `missing plugin.json`. Add `.codex-plugin/ycc-mcp` to install the MCP
 package from a sparse checkout.
 
-## Legacy Cleanup
+## Legacy Installs
 
 Releases before v6.3.0 could leave the `ycc@local-ycc-plugins` install, its
 `~/.codex/plugins/ycc` and `~/.agents/plugins/ycc` links, a snapshot under
 `~/.codex/plugins/cache/local-ycc-plugins/ycc`, a `~/.agents/plugins/marketplace.json`
 entry, standalone `~/.codex/skills` copies, and merged `[mcp_servers.*]` tables.
-A successful `install.sh` base or mcp step retires them automatically, and so
-does `remove --target codex --intent base`; see
-[Automatic Legacy Cleanup](../README.md#automatic-legacy-cleanup).
-
-The cleanup runs after `codex_install.py` has installed the native packages,
-and it never installs or calls the Codex CLI itself. It is gated on this
-checkout's catalog: if it is not an eligible native `ycc` catalog (name `ycc`,
-both packages listed, payloads present and unmodified), the cleanup stops with
-`Codex native gate failed: <reason>` and leaves the legacy files intact. The
-native packages stay installed, and the installer warns
-`legacy cleanup skipped` instead of failing the run. It never repurposes
-`local-ycc-plugins`.
-
-Each legacy carrier is retired only once its native replacement is proven:
-the package is enabled in `~/.codex/config.toml` (`[plugins."<pkg>@ycc"]
-enabled = true`) and Codex has written its snapshot under
-`~/.codex/plugins/cache/ycc/<pkg>/`. With `ycc-mcp@ycc` in place, the merged
-`[mcp_servers.*]` tables go. With `ycc@ycc` in place, the
-`ycc@local-ycc-plugins` enablement, the links, recognized catalog entries and
-the legacy cache go. So an mcp-only install retires only the MCP tables. On
-`remove --intent base` the native packages are going too, so that proof is
-skipped; the ownership checks below still apply. Standalone
-`~/.codex/skills/` entries are retired when they exactly match the installer
-output; shared helpers stay while any skills remain. A legacy cache snapshot
-under `~/.codex/plugins/cache/local-ycc-plugins/ycc` is retired when it is
-byte-identical to `.codex-plugin/ycc` or to the legacy combined bundle
-rendered from the current source, or when its git tree equals a committed
-`.codex-plugin/ycc` tree in this checkout's history. An edited snapshot stays.
-A shallow clone that does not contain that commit keeps the snapshot and
-prints `git fetch --unshallow`. If git history cannot be read, the snapshot
-stays. All `~/.codex/agents/` content is preserved, along with user edits,
-unrelated settings, and foreign entries. Uncertain ownership is reported and
-retained. Symlinked configuration files are retained with a notice. Repeating
-it is safe.
-
-Installed/enabled metadata is not runtime session or MCP execution proof.
-`install.sh install --package <ids> --target codex` accepts `ycc` and
-`ycc-mcp` (`ycc-hooks` is rejected on Codex): `ycc` installs the same
-`ycc@ycc` and `ycc-mcp@ycc` pair as above, and the custom agents are synced
-in local mode.
+Through v6.6.x, `install.sh` retired them automatically; from v6.7.0 it does
+not, and it never repurposes `local-ycc-plugins`. See
+[Upgrading From A Pre-Native Install](../README.md#upgrading-from-a-pre-native-install).
 
 ## Hooks Excluded
 
@@ -186,7 +148,7 @@ dispatch exercised. Hooks stay out of the Codex bundle until verified
 
 - **Plugin + legacy copies.** A stale `ycc@local-ycc-plugins` enablement or
   `~/.codex/skills` copies left beside `ycc@ycc` would double-list every ycc
-  skill; the legacy cleanup retires the proven ones.
+  skill; remove them by hand (see [Legacy Installs](#legacy-installs)).
 - **`agents` target.** Codex also reads `~/.agents/skills`, so installing the
   `agents` target alongside the plugin lists the ycc skills twice. Codex skills
   come from `ycc@ycc` only; drop the `agents` target if you use only Codex.

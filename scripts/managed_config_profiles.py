@@ -158,9 +158,6 @@ PROFILES: dict[str, dict[str, Any]] = {
         "groups": {
             "settings": CLAUDE_SETTINGS_RULES,
             PROJECT_GROUP: project_subset(CLAUDE_SETTINGS_RULES, CLAUDE_PROJECT_PATHS, "claude-settings"),
-            "hooks": [
-                {"path": ["hooks"], "policy": "map-entries"},
-            ],
             "plugins": [
                 {"path": ["enabledPlugins"], "policy": "map-entries"},
                 {"path": ["extraKnownMarketplaces"], "policy": "map-entries", "entry_key": "marketplace"},
