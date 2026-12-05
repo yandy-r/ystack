@@ -119,10 +119,20 @@ does: `install`, `sync` and `remove` touch only the native packages and the
 config they manage today.
 
 If a machine still carries a pre-native install, run one `sync` from a v6.6.x
-checkout first (`git checkout v6.6.0`, then
-`./install.sh sync --target <targets> --intent base`), then return to `main`.
-That run retires only what it can prove ycc wrote and keeps edited or foreign
-entries. Alternatively, remove the leftovers by hand:
+checkout first, then return to `main`:
+
+```bash
+git checkout v6.6.0
+./install.sh sync --target <targets> --intent base,mcp,hooks --global
+```
+
+Include `mcp` and `hooks` with `--global`. The v6.6.x cleanup retires the
+Claude settings hook and MCP servers only once `ycc-hooks@ycc` and
+`ycc-mcp@ycc` are enabled at user scope, and the Codex `[mcp_servers.*]`
+tables only once `ycc-mcp@ycc` is installed. A base-only run leaves those
+entries behind. That run retires only what it can prove ycc wrote and keeps
+edited or foreign entries; remove anything it reports as kept by hand.
+Alternatively, remove all the leftovers by hand:
 
 | Target   | Legacy leftovers to remove                                                                                                                                                                                                                                                                             |
 | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
