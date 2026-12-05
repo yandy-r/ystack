@@ -24,7 +24,7 @@ from package_graph_extract import Graph, extract_graph  # noqa: E402
 from package_model import PackageModel, load_package_model  # noqa: E402
 
 SOURCE_ROOT = REPO_ROOT / "ycc"
-MISSING_AGENT = "codebase-research-analyst"
+MISSING_AGENT = "code-researcher"
 AGENT_FILE = "code-researcher.md"
 
 
@@ -129,7 +129,7 @@ class MissingAgentTests(unittest.TestCase):
 
     def test_renamed_agent_frontmatter_errors(self) -> None:
         path = self.root / "agents" / AGENT_FILE
-        text = path.read_text(encoding="utf-8").replace("name: codebase-research-analyst", "name: renamed-agent", 1)
+        text = path.read_text(encoding="utf-8").replace("name: code-researcher", "name: renamed-agent", 1)
         self.assertNotEqual(text, path.read_text(encoding="utf-8"))
         path.write_text(text, encoding="utf-8")
         _, errors = extract_graph(self.root)

@@ -84,10 +84,10 @@ fi
 | Task Type                | Recommended Agent                                         |
 | ------------------------ | --------------------------------------------------------- |
 | Code exploration/finding | `explore`, `code-finder`                                  |
-| Architecture research    | `codebase-research-analyst`                               |
+| Architecture research    | `code-researcher`                                         |
 | Frontend UI work         | `frontend-ui-developer`, `nextjs-ux-ui-expert`            |
 | Backend API work         | `nodejs-backend-architect`, `go-api-architect`            |
-| Database changes         | `db-modifier`, `sql-database-architect`                   |
+| Database changes         | `db-modifier`, `database-architect`                       |
 | Documentation            | `documentation-writer`, `api-docs-expert`                 |
 | Testing strategy         | `test-strategy-planner`                                   |
 | Bug diagnosis            | `root-cause-analyzer`                                     |

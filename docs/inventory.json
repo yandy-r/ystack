@@ -473,6 +473,10 @@
       "description": "Read-only codebase advisor that answers questions about code structure, architecture, and implementation without making changes. Use for impact analysis and explanations."
     },
     {
+      "name": "database-architect",
+      "description": "Expert database design, architecture, and optimization across SQL databases (PostgreSQL, MySQL, SQLite, Turso/libSQL, and more) including schema design, query optimization, migration strategies, performance tuning, and index strategies."
+    },
+    {
       "name": "db-modifier",
       "description": "Make database schema changes, data migrations, or modifications to the production Supabase/PostgreSQL database including tables, RLS policies, RPC functions, storage buckets, and data updates."
     },
@@ -619,10 +623,6 @@
     {
       "name": "test-strategy-planner",
       "description": "Analyze codebases and create comprehensive testing strategies including unit, integration, e2e, performance, and security tests with detailed roadmaps and implementation plans."
-    },
-    {
-      "name": "turso-database-architect",
-      "description": "Expert database design, architecture, and optimization for Turso/libSQL/SQLite including schema design, query optimization, migration strategies, performance tuning, and index strategies."
     },
     {
       "name": "typescript-developer",

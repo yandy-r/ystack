@@ -9,13 +9,13 @@
 - Re-dispatch
 - Merge outputs (B.7)
 
-| Sub-agent name      | `agent`                 | Role focus                                                                         |
-| ------------------- | ------------------------------- | ---------------------------------------------------------------------------------- |
-| `architect`         | `planner`                   | Structural plan, phases, file layout, dependencies                                 |
-| `risk-analyst`      | `codebase-research-analyst` | Risks, edge cases, rollback, migration concerns                                    |
-| `test-strategist`   | `test-strategy-planner`     | Testing strategy, validation commands, acceptance criteria                         |
-| `security-reviewer` | `research-specialist`       | Threat model, input validation, authn/authz, secrets handling, dependency risk     |
-| `ux-reviewer`       | `research-specialist`       | User-facing impact (UI, CLI, API responses, error messages); skip if internal-only |
+| Sub-agent name      | `agent`             | Role focus                                                                         |
+| ------------------- | --------------------------- | ---------------------------------------------------------------------------------- |
+| `architect`         | `planner`               | Structural plan, phases, file layout, dependencies                                 |
+| `risk-analyst`      | `code-researcher`       | Risks, edge cases, rollback, migration concerns                                    |
+| `test-strategist`   | `test-strategy-planner` | Testing strategy, validation commands, acceptance criteria                         |
+| `security-reviewer` | `research-specialist`   | Threat model, input validation, authn/authz, secrets handling, dependency risk     |
+| `ux-reviewer`       | `research-specialist`   | User-facing impact (UI, CLI, API responses, error messages); skip if internal-only |
 
 ## Standalone Dry-Run (Path C)
 
@@ -27,7 +27,7 @@ Print:
 Dispatch:    standalone parallel sub-agents (no team)
 Sub-agents:  5
   - architect         agent=planner                    task=Structural plan, phases, file layout, dependencies
-  - risk-analyst      agent=codebase-research-analyst  task=Risks, edge cases, rollback, migration concerns
+  - risk-analyst      agent=code-researcher  task=Risks, edge cases, rollback, migration concerns
   - test-strategist   agent=test-strategy-planner      task=Testing strategy, validation commands, acceptance criteria
   - security-reviewer agent=research-specialist        task=Threat model, input validation, authn/authz, secrets, dependency risk
   - ux-reviewer       agent=research-specialist        task=User-facing impact (UI, CLI, API responses, error messages); skip if internal-only
@@ -44,7 +44,7 @@ When `DRY_RUN=true` with `--team`, print (when `ENHANCED_MODE=false`):
 Team name:   plan-<sanitized-request>
 Teammates:   3
   - architect       agent=planner                    task=Structural plan, phases, file layout, dependencies
-  - risk-analyst    agent=codebase-research-analyst  task=Risks, edge cases, rollback, migration concerns
+  - risk-analyst    agent=code-researcher  task=Risks, edge cases, rollback, migration concerns
   - test-strategist agent=test-strategy-planner      task=Testing strategy, validation commands, acceptance criteria
 Batches:     1  (batch 1: architect, risk-analyst, test-strategist)
 Dependencies: none  (flat graph)
@@ -56,7 +56,7 @@ Print (when `ENHANCED_MODE=true`):
 Team name:        plan-<sanitized-request>
 Teammates:        5
   - architect         agent=planner                    task=Structural plan, phases, file layout, dependencies
-  - risk-analyst      agent=codebase-research-analyst  task=Risks, edge cases, rollback, migration concerns
+  - risk-analyst      agent=code-researcher  task=Risks, edge cases, rollback, migration concerns
   - test-strategist   agent=test-strategy-planner      task=Testing strategy, validation commands, acceptance criteria
   - security-reviewer agent=research-specialist        task=Threat model, input validation, authn/authz, secrets, dependency risk
   - ux-reviewer       agent=research-specialist        task=User-facing impact (UI, CLI, API responses, error messages); skip if internal-only

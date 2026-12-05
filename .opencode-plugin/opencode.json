@@ -86,7 +86,7 @@
     "terraform-architect": {
       "model": "openai/gpt-5.6-sol"
     },
-    "turso-database-architect": {
+    "database-architect": {
       "model": "openai/gpt-5.6-sol"
     },
     "reverse-proxy-architect": {

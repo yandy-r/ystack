@@ -67,7 +67,7 @@ preview.
 
 - `PERSPECTIVE_COUNT=1`: one foreground `planner` call.
 - `PERSPECTIVE_COUNT=3`: `architect` (`planner`), `risk-analyst`
-  (`codebase-research-analyst`), and `test-strategist`
+  (`code-researcher`), and `test-strategist`
   (`test-strategy-planner`) in one parallel foreground batch.
 - `PERSPECTIVE_COUNT=5`: the same three plus `security-reviewer` and
   `ux-reviewer` (both `research-specialist`) in one parallel foreground batch.

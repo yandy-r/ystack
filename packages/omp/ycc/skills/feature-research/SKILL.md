@@ -166,12 +166,12 @@ If `AGENT_TEAM_MODE=true`, additionally print the team roster block:
 Team name:      fr-<sanitized-feature-name>
 Teammates:      7
   - api-researcher         agent=research-specialist         task=External APIs, libraries, integration patterns
-  - business-analyzer      agent=codebase-research-analyst   task=Requirements, user stories, business rules
-  - tech-designer          agent=codebase-research-analyst   task=Architecture, data models, API design
+  - business-analyzer      agent=code-researcher   task=Requirements, user stories, business rules
+  - tech-designer          agent=code-researcher   task=Architecture, data models, API design
   - ux-researcher          agent=research-specialist         task=User experience, workflows, accessibility
   - security-researcher    agent=research-specialist         task=Security analysis, dependency risks, secure coding
-  - practices-researcher   agent=codebase-research-analyst   task=Modularity, code reuse, KISS, engineering best practices
-  - recommendations-agent  agent=codebase-research-analyst   task=Ideas, improvements, risks
+  - practices-researcher   agent=code-researcher   task=Modularity, code reuse, KISS, engineering best practices
+  - recommendations-agent  agent=code-researcher   task=Ideas, improvements, risks
 ```
 
 Do **not** call `todo`, `task`, or `SendMessage` in dry-run mode.
@@ -233,15 +233,15 @@ cat skill://feature-research/templates/research-agents.md
 
 ### Step 8: Deploy the 7 Researchers
 
-| Name / Teammate `name`  | Subagent Type               | Output File                   | Model   | Focus                                                                 |
-| ----------------------- | --------------------------- | ----------------------------- | ------- | --------------------------------------------------------------------- |
-| `api-researcher`        | `research-specialist`       | `research-external.md`        | sonnet  | External APIs, libraries, documentation, integration patterns         |
-| `business-analyzer`     | `codebase-research-analyst` | `research-business.md`        | sonnet  | Requirements, user stories, business rules, domain logic              |
-| `tech-designer`         | `codebase-research-analyst` | `research-technical.md`       | Default | Architecture, data models, API design, system constraints             |
-| `ux-researcher`         | `research-specialist`       | `research-ux.md`              | sonnet  | User experience, workflows, best practices, accessibility             |
-| `security-researcher`   | `research-specialist`       | `research-security.md`        | sonnet  | Security analysis, dependency risks, secure coding (severity-leveled) |
-| `practices-researcher`  | `codebase-research-analyst` | `research-practices.md`       | sonnet  | Modularity, code reuse, KISS, engineering best practices              |
-| `recommendations-agent` | `codebase-research-analyst` | `research-recommendations.md` | Default | Ideas, improvements, related features, risks                          |
+| Name / Teammate `name`  | Subagent Type         | Output File                   | Model   | Focus                                                                 |
+| ----------------------- | --------------------- | ----------------------------- | ------- | --------------------------------------------------------------------- |
+| `api-researcher`        | `research-specialist` | `research-external.md`        | sonnet  | External APIs, libraries, documentation, integration patterns         |
+| `business-analyzer`     | `code-researcher`     | `research-business.md`        | sonnet  | Requirements, user stories, business rules, domain logic              |
+| `tech-designer`         | `code-researcher`     | `research-technical.md`       | Default | Architecture, data models, API design, system constraints             |
+| `ux-researcher`         | `research-specialist` | `research-ux.md`              | sonnet  | User experience, workflows, best practices, accessibility             |
+| `security-researcher`   | `research-specialist` | `research-security.md`        | sonnet  | Security analysis, dependency risks, secure coding (severity-leveled) |
+| `practices-researcher`  | `code-researcher`     | `research-practices.md`       | sonnet  | Modularity, code reuse, KISS, engineering best practices              |
+| `recommendations-agent` | `code-researcher`     | `research-recommendations.md` | Default | Ideas, improvements, related features, risks                          |
 
 **Model Assignment**: Pass the `model` parameter when spawning each researcher. Use `model: "sonnet"` for api-researcher, business-analyzer, ux-researcher, security-researcher, practices-researcher. Omit model (inherit default) for tech-designer and recommendations-agent.
 

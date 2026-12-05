@@ -169,15 +169,15 @@ cat {{package-root}}/skills/feature-research/templates/research-agents.md
 
 ### Step 8: Deploy the 7 Researchers
 
-| Name / Sub-agent role  | Subagent Type               | Output File                   | Model   | Focus                                                                 |
-| ----------------------- | --------------------------- | ----------------------------- | ------- | --------------------------------------------------------------------- |
-| `api-researcher`        | `research-specialist`       | `research-external.md`        | configured | External APIs, libraries, documentation, integration patterns         |
-| `business-analyzer`     | `codebase-research-analyst` | `research-business.md`        | configured | Requirements, user stories, business rules, domain logic              |
-| `tech-designer`         | `codebase-research-analyst` | `research-technical.md`       | configured | Architecture, data models, API design, system constraints             |
-| `ux-researcher`         | `research-specialist`       | `research-ux.md`              | configured | User experience, workflows, best practices, accessibility             |
-| `security-researcher`   | `research-specialist`       | `research-security.md`        | configured | Security analysis, dependency risks, secure coding (severity-leveled) |
-| `practices-researcher`  | `codebase-research-analyst` | `research-practices.md`       | configured | Modularity, code reuse, KISS, engineering best practices              |
-| `recommendations-agent` | `codebase-research-analyst` | `research-recommendations.md` | configured | Ideas, improvements, related features, risks                          |
+| Name / Sub-agent role  | Subagent Type         | Output File                   | Model   | Focus                                                                 |
+| ----------------------- | --------------------- | ----------------------------- | ------- | --------------------------------------------------------------------- |
+| `api-researcher`        | `research-specialist` | `research-external.md`        | configured | External APIs, libraries, documentation, integration patterns         |
+| `business-analyzer`     | `code-researcher`     | `research-business.md`        | configured | Requirements, user stories, business rules, domain logic              |
+| `tech-designer`         | `code-researcher`     | `research-technical.md`       | configured | Architecture, data models, API design, system constraints             |
+| `ux-researcher`         | `research-specialist` | `research-ux.md`              | configured | User experience, workflows, best practices, accessibility             |
+| `security-researcher`   | `research-specialist` | `research-security.md`        | configured | Security analysis, dependency risks, secure coding (severity-leveled) |
+| `practices-researcher`  | `code-researcher`     | `research-practices.md`       | configured | Modularity, code reuse, KISS, engineering best practices              |
+| `recommendations-agent` | `code-researcher`     | `research-recommendations.md` | configured | Ideas, improvements, related features, risks                          |
 
 
 Use the prompts from `research-agents.md` with variables substituted:

@@ -189,12 +189,12 @@ Create 4 tasks in the shared task list: "Research architecture for [feature-name
 
 Read `references/research-agents.md`. Deploy all 4 research agents in one message with 4 `task` tool calls so they run in parallel. Separate messages run the agents one after another. Standalone dispatch. Each call uses the `agent` and `model` from the table below and the prompt from `references/research-agents.md`.
 
-| Name                      | Subagent Type               | Output File                | Model  | Focus                                    |
-| ------------------------- | --------------------------- | -------------------------- | ------ | ---------------------------------------- |
-| `architecture-researcher` | `codebase-research-analyst` | `research-architecture.md` | sonnet | System structure, components, data flow  |
-| `patterns-researcher`     | `codebase-research-analyst` | `research-patterns.md`     | sonnet | Existing patterns, conventions, examples |
-| `integration-researcher`  | `codebase-research-analyst` | `research-integration.md`  | sonnet | APIs, databases, external systems        |
-| `docs-researcher`         | `codebase-research-analyst` | `research-docs.md`         | sonnet | Relevant documentation files             |
+| Name                      | Subagent Type     | Output File                | Model  | Focus                                    |
+| ------------------------- | ----------------- | -------------------------- | ------ | ---------------------------------------- |
+| `architecture-researcher` | `code-researcher` | `research-architecture.md` | sonnet | System structure, components, data flow  |
+| `patterns-researcher`     | `code-researcher` | `research-patterns.md`     | sonnet | Existing patterns, conventions, examples |
+| `integration-researcher`  | `code-researcher` | `research-integration.md`  | sonnet | APIs, databases, external systems        |
+| `docs-researcher`         | `code-researcher` | `research-docs.md`         | sonnet | Relevant documentation files             |
 
 Pass `model: "sonnet"` for all research agents; each writes its resolved `research-<lens>` path (under `${research_dir}`). In `--optimized`, spawn the 5 unified agents from `references/research-agents-optimized.md` instead (see "Optimized Mode" below). Standalone dispatch follows the shared contract.
 With `--team`, spawn the teammates registered in Step 9 in one message and confirm all are `completed` via `todo` before Step 11; do not re-create tasks.
@@ -290,11 +290,11 @@ Deploy all 3 analysis agents in one message with 3 `task` tool calls so they run
 
 Team mode instead spawns 3 (standard) or 5 (optimized) teammates in one message with `name=`, per Step 19.
 
-| Name                  | Subagent Type               | Output File           | Model  | Focus                  |
-| --------------------- | --------------------------- | --------------------- | ------ | ---------------------- |
-| `context-synthesizer` | `codebase-research-analyst` | `analysis-context.md` | sonnet | Condense planning docs |
-| `code-analyzer`       | `codebase-research-analyst` | `analysis-code.md`    | sonnet | Extract code patterns  |
-| `task-structurer`     | `codebase-research-analyst` | `analysis-tasks.md`   | sonnet | Suggest task breakdown |
+| Name                  | Subagent Type     | Output File           | Model  | Focus                  |
+| --------------------- | ----------------- | --------------------- | ------ | ---------------------- |
+| `context-synthesizer` | `code-researcher` | `analysis-context.md` | sonnet | Condense planning docs |
+| `code-analyzer`       | `code-researcher` | `analysis-code.md`    | sonnet | Extract code patterns  |
+| `task-structurer`     | `code-researcher` | `analysis-tasks.md`   | sonnet | Suggest task breakdown |
 
 Pass `model: "sonnet"`; each writes its resolved `analysis-<name>` path under `${feature_dir}`. Standalone dispatch follows the shared contract.
 With `--team`, spawn the tasks registered in Step 19 in one message and confirm `completed` via `todo`.
@@ -374,18 +374,18 @@ Standard mode, 3 tasks: "Validate file paths in [feature-name] plan", "Validate 
 
 **Standard mode** — 3 agents:
 
-| Name / Teammate `name`   | Subagent Type               | Model  | Focus                                   |
-| ------------------------ | --------------------------- | ------ | --------------------------------------- |
-| `path-validator`         | `explore`                   | haiku  | Verify all referenced files exist       |
-| `dependency-validator`   | `explore`                   | haiku  | Check for circular/invalid dependencies |
-| `completeness-validator` | `codebase-research-analyst` | sonnet | Ensure tasks are actionable             |
+| Name / Teammate `name`   | Subagent Type     | Model  | Focus                                   |
+| ------------------------ | ----------------- | ------ | --------------------------------------- |
+| `path-validator`         | `explore`         | haiku  | Verify all referenced files exist       |
+| `dependency-validator`   | `explore`         | haiku  | Check for circular/invalid dependencies |
+| `completeness-validator` | `code-researcher` | sonnet | Ensure tasks are actionable             |
 
 **Optimized mode** — 2 agents:
 
-| Name / Teammate `name`   | Subagent Type               | Model  | Focus                           |
-| ------------------------ | --------------------------- | ------ | ------------------------------- |
-| `path-dep-validator`     | `explore`                   | haiku  | Verify paths + dependency graph |
-| `completeness-validator` | `codebase-research-analyst` | sonnet | Task quality + completeness     |
+| Name / Teammate `name`   | Subagent Type     | Model  | Focus                           |
+| ------------------------ | ----------------- | ------ | ------------------------------- |
+| `path-dep-validator`     | `explore`         | haiku  | Verify paths + dependency graph |
+| `completeness-validator` | `code-researcher` | sonnet | Task quality + completeness     |
 
 Deploy all validation agents (3 in standard, 2 in optimized) in one message with one `task` tool call per validator so they run in parallel. Each call uses the `agent` and `model` from the relevant table in `references/validation-agents.md`. Collect findings from each agent's return value.
 

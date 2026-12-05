@@ -157,7 +157,7 @@ migrations/
 ## Scope Discipline
 
 1. **Implement what was designed** — do not redesign the schema or change normalization decisions
-2. **For schema design questions**, defer to `sql-database-architect`
+2. **For schema design questions**, defer to `database-architect`
 3. **Mirror existing patterns** — use the same ORM, migration tooling, and naming conventions already present
 4. **Never skip constraints** — always include NOT NULL, foreign keys, and indexes as designed
 5. **Fail fast** — if something blocks your task, report immediately rather than working around it
@@ -165,7 +165,7 @@ migrations/
 
 ## Coordination
 
-- **`sql-database-architect`** — For schema design decisions, index strategy, and query optimization. If you encounter a design question during implementation, defer to this agent.
+- **`database-architect`** — For schema design decisions, index strategy, and query optimization. If you encounter a design question during implementation, defer to this agent.
 - **`db-modifier`** — Handles Supabase/PostgreSQL work. This agent covers Turso/libSQL/SQLite.
 - **`nodejs-backend-developer`** — When database code needs to integrate with Node.js backend services.
 - **`python-developer`** — When database code needs to integrate with Python applications using SQLAlchemy/Alembic.

@@ -55,7 +55,7 @@ if [[ "$TASK_LOWER" =~ (implement|create|build|add|develop) ]]; then
     echo "  - nodejs-backend-architect or go-api-architect"
   fi
   if [[ "$TASK_LOWER" =~ (database|db|schema|migration) ]]; then
-    echo "  - db-modifier or sql-database-architect"
+    echo "  - db-modifier or database-architect"
   fi
 fi
 
@@ -72,7 +72,7 @@ if [[ "$TASK_LOWER" =~ (bug|issue|fix|debug|investigate|error|failing) ]]; then
 fi
 
 if [[ "$TASK_LOWER" =~ (refactor|restructure|reorganize) ]]; then
-  echo "- codebase-research-analyst for analysis"
+  echo "- code-researcher for analysis"
   echo "- Multiple implementation agents for refactoring"
 fi
 

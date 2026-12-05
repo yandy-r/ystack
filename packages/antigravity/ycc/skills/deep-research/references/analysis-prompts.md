@@ -204,7 +204,7 @@ To choose between surviving hypotheses, we need:
 
 ### Agent 2: Contradiction Mapper
 
-**Subagent Type**: `codebase-research-analyst`
+**Subagent Type**: `code-researcher`
 
 **Task Description**: Map contradictions between persona findings
 
@@ -390,7 +390,7 @@ Contradictions that need additional research:
 
 ### Agent 1: Tension Mapper
 
-**Subagent Type**: `codebase-research-analyst`
+**Subagent Type**: `code-researcher`
 
 **Task Description**: Identify maximum disagreement points
 
@@ -536,7 +536,7 @@ Write your analysis to: {{OUTPUT_DIR}}/synthesis/pattern-recognition.md
 
 ### Agent 3: Negative Space Agent
 
-**Subagent Type**: `codebase-research-analyst`
+**Subagent Type**: `code-researcher`
 
 **Task Description**: Document unanswered questions and gaps
 
@@ -667,15 +667,15 @@ Write your analysis to: {{OUTPUT_DIR}}/synthesis/innovation.md
 Deploy both agents in **SINGLE message** with **TWO Agent tool calls**:
 
 1. **ACH Analyst** (`general-purpose`) -> crucible-analysis.md
-2. **Contradiction Mapper** (`codebase-research-analyst`) -> contradiction-mapping.md
+2. **Contradiction Mapper** (`code-researcher`) -> contradiction-mapping.md
 
 ### Phase 3 Deployment (Emergent Insights)
 
 Deploy all four agents in **SINGLE message** with **FOUR Agent tool calls**:
 
-1. **Tension Mapper** (`codebase-research-analyst`) -> tension-mapping.md
+1. **Tension Mapper** (`code-researcher`) -> tension-mapping.md
 2. **Pattern Recognizer** (`general-purpose`) -> pattern-recognition.md
-3. **Negative Space Agent** (`codebase-research-analyst`) -> negative-space.md
+3. **Negative Space Agent** (`code-researcher`) -> negative-space.md
 4. **Innovation Agent** (`general-purpose`) -> innovation.md
 
 ## Variable Reference

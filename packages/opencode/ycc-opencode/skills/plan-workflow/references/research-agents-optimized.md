@@ -16,7 +16,7 @@ Each `{{ANALYSIS_<NAME>_FILE}}` placeholder is the absolute path resolved by the
 
 **Sub-agent Role**: `arch-analyst`
 
-**Subagent Type**: `codebase-research-analyst`
+**Subagent Type**: `code-researcher`
 
 **Prompt Template**:
 
@@ -86,7 +86,7 @@ Be concise. Each bullet should be information-dense.
 
 **Sub-agent Role**: `pattern-analyst`
 
-**Subagent Type**: `codebase-research-analyst`
+**Subagent Type**: `code-researcher`
 
 **Prompt Template**:
 
@@ -154,7 +154,7 @@ Extract actual code patterns with file paths, not just file listings.
 
 **Sub-agent Role**: `integration-analyst`
 
-**Subagent Type**: `codebase-research-analyst`
+**Subagent Type**: `code-researcher`
 
 **Prompt Template**:
 
@@ -220,7 +220,7 @@ Be specific with route paths, table names, and file references.
 
 **Sub-agent Role**: `docs-analyst`
 
-**Subagent Type**: `codebase-research-analyst`
+**Subagent Type**: `code-researcher`
 
 **Prompt Template**:
 
@@ -286,7 +286,7 @@ Identify which documents are REQUIRED reading vs nice-to-have.
 
 **Sub-agent Role**: `task-planner`
 
-**Subagent Type**: `codebase-research-analyst`
+**Subagent Type**: `code-researcher`
 
 **Prompt Template**:
 

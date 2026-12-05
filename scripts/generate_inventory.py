@@ -145,7 +145,7 @@ AGENT_CATEGORIES: list[tuple[str, list[str]]] = [
         [
             "db-modifier",
             "sql-database-developer",
-            "turso-database-architect",
+            "database-architect",
         ],
     ),
     (

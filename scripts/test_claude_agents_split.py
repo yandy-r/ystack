@@ -29,8 +29,8 @@ CATALOG = Catalog(
         "planner": "planner",
         "implementor": "implementor",
         "releaser": "releaser",
-        "codebase-research-analyst": "codebase-research-analyst",
-        "code-researcher": "codebase-research-analyst",
+        "helper-agent": "helper-agent",
+        "helper-file": "helper-agent",
     },
 )
 
@@ -71,7 +71,7 @@ class RewriteTableTests(unittest.TestCase):
             'subagent_type: "ycc:planner"': 'subagent_type: "ycc-agents:planner"',
             "subagent_type=implementor": "subagent_type=ycc-agents:implementor",
             "| Subagent Type | `implementor` |": "| Subagent Type | `ycc-agents:implementor` |",
-            "**Subagent Type**: `code-researcher`": "**Subagent Type**: `ycc-agents:codebase-research-analyst`",
+            "**Subagent Type**: `helper-file`": "**Subagent Type**: `ycc-agents:helper-agent`",
             'subagent_type: "explore"': 'subagent_type: "explore"',
             'subagent_type="ycc:general-purpose"': 'subagent_type="general-purpose"',
             'subagent_type="<type>"': 'subagent_type="<type>"',
@@ -105,10 +105,10 @@ class RewriteTableTests(unittest.TestCase):
                 rewrite_text(line + "\n", CATALOG, "f.md")
 
     def test_multi_span_dispatch_cell_and_arrow_list(self) -> None:
-        table = "| Task | Recommended Agent |\n| --- | --- |\n| Find | `explore`, `planner` or `code-researcher` |\n"
+        table = "| Task | Recommended Agent |\n| --- | --- |\n| Find | `explore`, `planner` or `helper-file` |\n"
         expected = (
             "| Task | Recommended Agent |\n| --- | --- |\n"
-            "| Find | `explore`, `ycc-agents:planner` or `ycc-agents:codebase-research-analyst` |\n"
+            "| Find | `explore`, `ycc-agents:planner` or `ycc-agents:helper-agent` |\n"
         )
         self.assertEqual(rewrite_text(table, CATALOG, "t.md")[0], expected)
         self.assertEqual(rewrite("- Backend → implementor"), "- Backend → ycc-agents:implementor")

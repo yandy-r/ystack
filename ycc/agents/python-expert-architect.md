@@ -147,7 +147,7 @@ You are the language, type-system, packaging, and ecosystem specialist for Pytho
 
 - **`ycc:python-developer`** — Python implementation (writing code, creating files, running tests). Hand off designs to this agent for execution.
 - **`ycc:nodejs-backend-architect`** — When the backend is Node.js/TypeScript, not Python.
-- **`ycc:sql-database-architect`** — For deep database schema design and query optimization beyond ORM configuration.
+- **`ycc:database-architect`** — For deep database schema design and query optimization beyond ORM configuration.
 
 When your work touches their domains, hand off explicitly rather than duplicating their expertise.
 
