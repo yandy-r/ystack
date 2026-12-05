@@ -44,10 +44,5 @@
     "micromark-extension-math": {
       "katex": "0.18.2"
     }
-  },
-  "pnpm": {
-    "overrides": {
-      "markdown-it": "15.0.3"
-    }
   }
 }
