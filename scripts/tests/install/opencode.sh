@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # install.sh tests — opencode: the base step writes the one @yandy-r/ycc-opencode
 # plugins entry (local file:// / repo @<version>), replaces stale ycc entries in
-# place, retires the legacy file copy, and remove takes back only its entry;
-# settings and rules stay on the installer.
+# place, and remove takes back only its entry; settings and rules stay on the
+# installer.
 #
 # Runs alone (bash scripts/tests/install/opencode.sh) or from scripts/test-install-sync.sh.
 # shellcheck source=scripts/tests/install/lib.sh
@@ -13,7 +13,7 @@ OC_LOCAL="file://${REPO_ROOT}/packages/opencode/ycc-opencode"
 OC_VERSION="$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["version"])' "${REPO_ROOT}/ycc/.claude-plugin/plugin.json")"
 OC_REPO="${OC_PKG}@${OC_VERSION}"
 
-# Stub npm/opencode so the cleanup gate (opencode_package.py check) is
+# Stub npm/opencode so the package check (opencode_package.py check) is
 # deterministic: OC_NPM_VIEW is what 'npm view' prints (empty: lookup fails),
 # OC_OPENCODE_VERSION what 'opencode --version' prints.
 cat > "${STUB_BIN}/npm" <<'SH'
@@ -27,7 +27,7 @@ printf 'opencode v%s\n' "${OC_OPENCODE_VERSION:-2.2.5}"
 SH
 chmod +x "${STUB_BIN}/npm" "${STUB_BIN}/opencode"
 
-# oc_seed_legacy <home> — one byte-identical legacy skill copy under ~/.config/opencode.
+# oc_seed_legacy <home> — one byte-identical pre-native skill copy under ~/.config/opencode.
 oc_seed_legacy() {
     mkdir -p "$1/.config/opencode/skills"
     cp -R "${REPO_ROOT}/.opencode-plugin/skills/backport" "$1/.config/opencode/skills/backport"
@@ -145,13 +145,11 @@ echo "== install.sh opencode base: entries ycc never wrote =="
 for spec in "${OC_PKG}@1.0.0" "file:///elsewhere/packages/opencode/ycc-opencode"; do
     home="$(new_home)"
     cfg="${home}/.config/opencode/opencode.json"
-    oc_seed_legacy "${home}"
     printf '{"plugins": ["%s"]}\n' "${spec}" > "${cfg}"
     cp "${cfg}" "${home}/before.json"
     install_must_succeed "${home}" install --target opencode
     if cmp -s "${home}/before.json" "${cfg}"; then ok "a user entry ${spec} is kept byte-identical"; else ko "a user entry ${spec} is kept byte-identical" "$(cat "${cfg}")"; fi
     assert_contains "${INSTALL_OUT}" "kept ${spec}" "the kept ${spec} entry is reported"
-    if [[ -d "${home}/.config/opencode/skills/backport" ]]; then ok "a kept user entry keeps the legacy copy"; else ko "a kept user entry keeps the legacy copy"; fi
     install_must_succeed "${home}" install --target opencode --force
     if [[ "$(oc_plugins "${cfg}")" == "\"${OC_LOCAL}\"" ]]; then ok "--force replaces ${spec}"; else ko "--force replaces ${spec}" "$(cat "${cfg}")"; fi
 done
@@ -173,68 +171,34 @@ if cmp -s "${home}/before.json" "${cfg}"; then ok "an already-present entry is n
 echo "== install.sh opencode base: symlinked config =="
 
 home="$(new_home)"
-oc_seed_legacy "${home}"
 printf '{}\n' > "${home}/dotfiles.json"
 ln -s "${home}/dotfiles.json" "${home}/.config/opencode/opencode.json"
 install_must_succeed "${home}" install --target opencode,agents
 assert_contains "${INSTALL_OUT}" "\"${OC_LOCAL}\"" "a symlinked config prints the entry to add by hand"
 assert_contains "$(cat "${home}/dotfiles.json")" "{}" "a symlinked config is never written through"
-if [[ -L "${home}/.config/opencode/opencode.json" && -d "${home}/.config/opencode/skills/backport" ]]; then ok "a symlinked config skips cleanup and keeps the link"; else ko "a symlinked config skips cleanup and keeps the link"; fi
+if [[ -L "${home}/.config/opencode/opencode.json" ]]; then ok "a symlinked config keeps the link"; else ko "a symlinked config keeps the link"; fi
 assert_contains "${INSTALL_OUT}" "agents install complete" "a refused opencode config does not abort later targets"
 
-echo "== install.sh opencode base: cleanup gate =="
+echo "== install.sh opencode base: package check =="
 
 home="$(new_home)"
-oc_seed_legacy "${home}"
 OC_NPM_VIEW="" install_must_succeed "${home}" install --target opencode --mode repo
-assert_contains "${INSTALL_OUT}" "could not confirm ${OC_REPO} is published" "repo mode keeps the legacy copy when the release is unconfirmed"
-if [[ -d "${home}/.config/opencode/skills/backport" ]]; then ok "unconfirmed release keeps the legacy copy"; else ko "unconfirmed release keeps the legacy copy"; fi
+assert_contains "${INSTALL_OUT}" "could not confirm ${OC_REPO} is published" "repo mode reports an unconfirmed release"
+assert_contains "${INSTALL_OUT}" "not confirmed loadable yet" "an unconfirmed release warns instead of failing"
 OC_NPM_VIEW="${OC_VERSION}" install_must_succeed "${home}" install --target opencode --mode repo
-if [[ ! -e "${home}/.config/opencode/skills/backport" ]]; then ok "a confirmed release retires the legacy copy"; else ko "a confirmed release retires the legacy copy"; fi
+assert_not_contains "${INSTALL_OUT}" "not confirmed loadable yet" "a confirmed release prints no loadability warning"
+
+home="$(new_home)"
+OC_OPENCODE_VERSION="2.0.12" install_must_succeed "${home}" install --target opencode
+assert_contains "${INSTALL_OUT}" "opencode 2.0.12 cannot load" "an old opencode is reported"
+
+echo "== install.sh opencode: pre-native copies are left alone =="
 
 home="$(new_home)"
 oc_seed_legacy "${home}"
-OC_OPENCODE_VERSION="2.0.12" install_must_succeed "${home}" install --target opencode
-assert_contains "${INSTALL_OUT}" "opencode 2.0.12 cannot load" "an old opencode keeps the legacy copy"
-if [[ -d "${home}/.config/opencode/skills/backport" ]]; then ok "an old opencode skips cleanup"; else ko "an old opencode skips cleanup"; fi
-
-echo "== install.sh opencode: legacy cleanup =="
-
-home="$(new_home)"
-oc="${home}/.config/opencode"
-mkdir -p "${oc}/skills" "${oc}/agents"
-cp -R "${REPO_ROOT}/.opencode-plugin/skills/backport" "${oc}/skills/backport"
-cp -R "${REPO_ROOT}/.opencode-plugin/skills/plan" "${oc}/skills/plan"
-printf '\nmy edit\n' >> "${oc}/skills/plan/SKILL.md"
-cp "${REPO_ROOT}/.opencode-plugin/agents/implementor.md" "${oc}/agents/implementor.md"
-# Owned MCP servers: merged by the old installer (recorded state); one foreign server.
-# The fixture is the newest committed bundle config that still shipped an mcp block.
-old_rev=""
-for rev in $(git -C "${REPO_ROOT}" log --format=%H -- .opencode-plugin/opencode.json); do
-    if git -C "${REPO_ROOT}" show "${rev}:.opencode-plugin/opencode.json" | grep -q '"mcp"'; then
-        old_rev="${rev}"
-        break
-    fi
-done
-git -C "${REPO_ROOT}" show "${old_rev}:.opencode-plugin/opencode.json" > "${home}/old-opencode.json"
-HOME="${home}" YCC_MANAGED_CONFIG_STATE="${home}/.config/ycc/managed-config-state.json" \
-    python3 "${REPO_ROOT}/scripts/merge_managed_config.py" --profile opencode-config \
-    --source "${home}/old-opencode.json" --destination "${oc}/opencode.json" --groups mcp >/dev/null
-python3 - "${oc}/opencode.json" <<'PY'
-import json, sys
-path = sys.argv[1]
-data = json.load(open(path, encoding="utf-8"))
-data["mcp"]["servers"]["my-server"] = {"type": "local", "command": ["mine"]}
-json.dump(data, open(path, "w", encoding="utf-8"), indent=2)
-PY
 install_must_succeed "${home}" install --target opencode
-if [[ ! -e "${oc}/skills/backport" ]]; then ok "cleanup removes a byte-identical legacy skill copy"; else ko "cleanup removes a byte-identical legacy skill copy"; fi
-if [[ ! -e "${oc}/agents" ]]; then ok "cleanup removes a byte-identical legacy agent and its empty dir"; else ko "cleanup removes a byte-identical legacy agent and its empty dir"; fi
-assert_contains "$(cat "${oc}/skills/plan/SKILL.md" 2>/dev/null)" "my edit" "cleanup keeps an edited legacy copy"
-assert_contains "${INSTALL_OUT}" "kept ${oc}/skills/plan" "cleanup reports the kept copy"
-servers="$(python3 -c 'import json, sys; print(sorted(json.load(open(sys.argv[1])).get("mcp", {}).get("servers", {})))' "${oc}/opencode.json")"
-if [[ "${servers}" == "['my-server']" ]]; then ok "cleanup removes owned mcp.servers and keeps a foreign one"; else ko "cleanup removes owned mcp.servers and keeps a foreign one" "${servers}"; fi
-assert_contains "$(cat "${oc}/opencode.json")" "${OC_LOCAL}" "cleanup runs after the entry is written"
+if [[ -d "${home}/.config/opencode/skills/backport" ]]; then ok "install no longer retires a pre-native skill copy"; else ko "install no longer retires a pre-native skill copy" "${INSTALL_OUT}"; fi
+assert_contains "$(cat "${home}/.config/opencode/opencode.json")" "${OC_LOCAL}" "install still writes the entry beside a pre-native copy"
 
 echo "== install.sh opencode remove =="
 

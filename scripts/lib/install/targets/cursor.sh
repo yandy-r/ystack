@@ -12,8 +12,7 @@
 # Cursor installs ycc only through its native plugins (ycc, ycc-rules, ycc-mcp,
 # ycc-hooks). The 'agent' CLI can register the marketplace but has no
 # non-interactive 'plugin install': the packages are picked in /plugins. The
-# base step registers the marketplace, prints that hint, then retires the
-# installer-owned file-copy leftovers (run_legacy_cleanup cursor).
+# base step registers the marketplace and prints that hint.
 
 CURSOR_PACKAGES_DIR="${SCRIPT_DIR}/packages/cursor"
 CURSOR_CLI_CONFIG_SRC="${CURSOR_PACKAGES_DIR}/installer-fallback/config/cli-config.json"
@@ -88,13 +87,10 @@ cursor_settings_global_dest() { echo "${HOME}/.cursor/cli-config.json"; }
 # Both modes register the GitHub marketplace.
 cursor_supports_repo_mode() { return 0; }
 
-# cursor_hint_packages — the native packages the requested intents name, plus
-# the ones replacing legacy carriers this run's cleanup retired (CURSOR_RETIRED).
+# cursor_hint_packages — the native packages the requested intents name.
 cursor_hint_packages() {
     local -a wanted=()
     local intent
-    # shellcheck disable=SC2206  # word-split the space-separated package list.
-    wanted+=(${CURSOR_RETIRED:-})
     if [[ -n "${PACKAGE:-}" ]]; then
         wanted+=("${PACKAGE}")
     elif [[ ${#INTENTS[@]} -gt 0 ]]; then
@@ -153,27 +149,7 @@ cursor_plugins_hint() {
     info "Install the packages in Cursor: open /plugins (agent CLI or IDE), pick the '${CURSOR_MARKETPLACE_NAME}' marketplace and select: ${packages}"
 }
 
-# cursor_legacy_cleanup — retire the installer-owned file-copy leftovers and set
-# CURSOR_RETIRED to the native packages that replace what it retired. A refusal
-# (an edited carrier, a malformed hooks.json) is reported and never fatal: the
-# native route does not depend on it, and later targets still run.
-CURSOR_RETIRED=""
-cursor_legacy_cleanup() {
-    local out rc=0 line
-    printf '\n%sCursor: retire installer-owned legacy copies%s\n' "${BOLD}" "${NC}"
-    out="$(run_legacy_cleanup cursor 2>&1)" || rc=$?
-    [[ -n "${out}" ]] && printf '%s\n' "${out}"
-    CURSOR_RETIRED=""
-    while IFS= read -r line; do
-        [[ "${line}" == "Cursor legacy carriers "*" for: "* ]] && CURSOR_RETIRED="${line##* for: }"
-    done <<< "${out}"
-    if [[ ${rc} -ne 0 ]]; then
-        warn "Cursor legacy cleanup kept every file-copy leftover (see above); resolve it, then re-run: ${CLI_NAME:-./install.sh} ${COMMAND} --target cursor"
-    fi
-}
-
-# cursor_base_step — register the marketplace, retire the installer-owned
-# file-copy leftovers, then print the /plugins hint.
+# cursor_base_step — register the marketplace, then print the /plugins hint.
 cursor_base_step() {
     printf '\n%sCursor: register the ycc plugin marketplace%s\n' "${BOLD}" "${NC}"
     [[ "${MODE:-local}" == "local" ]] && \
@@ -190,7 +166,6 @@ cursor_base_step() {
             exit 1
         }
     fi
-    cursor_legacy_cleanup
     printf '\n'
     cursor_plugins_hint
 }
@@ -201,7 +176,7 @@ cursor_settings_step() {
 }
 
 # ---------------------------------------------------------------------------
-# Cursor sync (base: native marketplace + legacy cleanup; settings: cli-config.json)
+# Cursor sync (base: native marketplace; settings: cli-config.json)
 # ---------------------------------------------------------------------------
 sync_cursor_target() {
     validate_only_steps "cursor"
@@ -221,7 +196,7 @@ sync_cursor_target() {
 }
 
 # ---------------------------------------------------------------------------
-# Cursor remove (base: drop the marketplace + legacy cleanup; settings)
+# Cursor remove (base: drop the marketplace; settings)
 # ---------------------------------------------------------------------------
 remove_cursor_target() {
     validate_only_steps "cursor"
@@ -248,7 +223,6 @@ remove_cursor_target() {
         else
             info "ycc marketplace not registered; nothing to remove"
         fi
-        cursor_legacy_cleanup
         ran=1
     fi
     [[ ${ran} -eq 1 ]] || warn "Cursor target ran no steps"

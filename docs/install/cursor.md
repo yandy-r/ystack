@@ -30,10 +30,11 @@ The `base` step:
 1. runs `agent plugin marketplace add https://github.com/yandy-r/ystack`, or
    reports `ycc marketplace already registered` when it is;
 2. prints the `/plugins` step naming the packages the requested intents need:
-   `Install the packages in Cursor: open /plugins (agent CLI or IDE), pick the 'ycc' marketplace and select: <packages>`;
-3. runs the [legacy cleanup](README.md#automatic-legacy-cleanup), which retires
-   the file copies, command wrappers, `sessionStart` hook, global MCP merges and
-   rule links older installers wrote under `~/.cursor/`.
+   `Install the packages in Cursor: open /plugins (agent CLI or IDE), pick the 'ycc' marketplace and select: <packages>`.
+
+It does not remove the file copies, command wrappers, `sessionStart` hook,
+global MCP merges and rule links pre-native installers wrote under `~/.cursor/`;
+see [Upgrading From A Pre-Native Install](README.md#upgrading-from-a-pre-native-install).
 
 Cursor rejects filesystem marketplace sources, so local mode registers the
 published GitHub catalog too (the installer says so). Without the `agent` CLI
@@ -105,12 +106,12 @@ subagents onto Composer regardless of configuration.
 ## Remove
 
 ```bash
-./install.sh remove --target cursor --only base               # marketplace + legacy cleanup
+./install.sh remove --target cursor --only base               # the marketplace
 ./install.sh remove --target cursor --intent settings --global
 ```
 
 `remove --only base` runs `agent plugin marketplace remove ycc` when the
-marketplace is registered, then the legacy cleanup. Uninstall the packages
+marketplace is registered. Uninstall the packages
 themselves in `/plugins`. Without the `agent` CLI it warns to remove them in
 the Cursor IDE.
 
@@ -127,16 +128,14 @@ unavailable on Cursor and is not implemented. The settings-only
 Cursor User Rules live in Cursor Settings (Customize → Rules); file-based
 user-global provisioning is unsupported/unverified per
 [cursor.com/docs/rules](https://cursor.com/docs/rules). The ycc rules ship as
-the `ycc-rules` package. Older `~/.cursor/CLAUDE.md` / `AGENTS.md` links that
-point at this checkout are retired by the legacy cleanup.
+the `ycc-rules` package. Remove older `~/.cursor/CLAUDE.md` / `AGENTS.md` links
+that point at this checkout by hand.
 
 ## MCP
 
 The `ycc-mcp` package carries the managed servers (`mcp-configs/mcp.json`) with
-`${VAR}` placeholders. Older installers merged them into `~/.cursor/mcp.json`;
-the legacy cleanup takes back only the servers recorded as ycc-written, and
-your own servers stay. A `<project>/.cursor/mcp.json` an older installer wrote
-is not touched; remove its ycc servers by hand.
+`${VAR}` placeholders. Older installers merged them into `~/.cursor/mcp.json`
+or a `<project>/.cursor/mcp.json`; remove those ycc servers by hand.
 
 ## Runtime Evidence And Native Limits
 

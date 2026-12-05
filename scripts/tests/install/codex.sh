@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # install.sh tests — codex: config merge, native base/mcp through a stub Codex CLI,
-# automatic legacy cleanup, custom agents, rules and --plugins.
+# custom agents, rules and --plugins.
 #
 # Runs alone (bash scripts/tests/install/codex.sh) or from scripts/test-install-sync.sh.
 # shellcheck source=scripts/tests/install/lib.sh
@@ -338,127 +338,6 @@ for intent in base mcp; do
     if [[ "$(find "${home}" | sort)" == "${before}" ]]; then ok "codex ${intent} without the CLI writes nothing"; else ko "codex ${intent} without the CLI writes nothing"; fi
 done
 STUB_BIN="${codex_native_bin}"
-
-echo
-echo "== install.sh: codex base retires the legacy install =="
-
-# codex_legacy_fixture <home> — what the retired local-ycc-plugins installer
-# left: links, flat cache, catalog entry, enablement leaf, the managed
-# [mcp_servers] group and standalone skills; plus user state that must survive.
-codex_legacy_fixture() {
-    local h="$1"
-    mkdir -p "${h}/.codex/plugins/cache/local-ycc-plugins" "${h}/.agents/plugins" "${h}/.codex/agents"
-    ln -s "${REPO_ROOT}/.codex-plugin/ycc" "${h}/.codex/plugins/ycc"
-    ln -s "${REPO_ROOT}/.codex-plugin/ycc" "${h}/.agents/plugins/ycc"
-    cp -R "${REPO_ROOT}/.codex-plugin/ycc" "${h}/.codex/plugins/cache/local-ycc-plugins/ycc"
-    printf 'name = "mine"\n' > "${h}/.codex/agents/mine.toml"
-    cat > "${h}/.codex/config.toml" <<'TOML'
-# my settings
-[plugins."ycc@local-ycc-plugins"]
-enabled = true
-[plugins."mine@other"]
-enabled = true
-TOML
-    cat > "${h}/.agents/plugins/marketplace.json" <<'JSON'
-{
-  "name": "local-ycc-plugins",
-  "interface": { "displayName": "Local YCC Plugins" },
-  "plugins": [
-    {
-      "name": "ycc",
-      "source": { "source": "local", "path": "./.agents/plugins/ycc" },
-      "policy": { "installation": "AVAILABLE", "authentication": "ON_INSTALL" },
-      "category": "Productivity"
-    }
-  ]
-}
-JSON
-    HOME="${h}" YCC_MANAGED_CONFIG_STATE="${h}/.config/ycc/managed-config-state.json" \
-        python3 "${REPO_ROOT}/scripts/merge_managed_config.py" --profile codex-config \
-        --source "${REPO_ROOT}/.codex-plugin/config/mcp-servers.json" --destination "${h}/.codex/config.toml" --groups mcp >/dev/null \
-        || { ko "codex legacy fixture: mcp merge"; exit 1; }
-    HOME="${h}" YCC_MANAGED_CONFIG_STATE="${h}/.config/ycc/managed-config-state.json" \
-        python3 "${REPO_ROOT}/scripts/install_slices.py" install --target codex --slice skills >/dev/null \
-        || { ko "codex legacy fixture: skills slice"; exit 1; }
-}
-
-home="$(new_home)"
-codex_legacy_fixture "${home}"
-legacy="$(codex_legacy_carriers "${home}")"
-assert_contains "${legacy}" "config.toml:ycc@local-ycc-plugins" "codex legacy fixture seeds the ycc@local-ycc-plugins leaf"
-assert_contains "${legacy}" "config.toml:mcp_servers" "codex legacy fixture seeds the [mcp_servers] group"
-printf '\nedited\n' >> "${home}/.codex/skills/git-workflow/SKILL.md"
-install_must_succeed "${home}" install --target codex --only base
-config="$(cat "${home}/.codex/config.toml")"
-assert_not_contains "${config}" 'ycc@local-ycc-plugins' "codex base cleanup retires the legacy ycc@local-ycc-plugins leaf"
-assert_not_contains "${config}" '[mcp_servers.' "codex base cleanup retires the legacy [mcp_servers] group"
-assert_contains "${config}" "# my settings" "codex base cleanup keeps TOML comments"
-assert_contains "${config}" 'mine@other' "codex base cleanup keeps foreign plugin tables"
-assert_contains "${config}" '[plugins."ycc@ycc"]' "codex base cleanup keeps the native enablement"
-for f in .codex/plugins/ycc .agents/plugins/ycc .codex/plugins/cache/local-ycc-plugins .agents/plugins/marketplace.json .codex/skills/init; do
-    if [[ ! -e "${home}/${f}" && ! -L "${home}/${f}" ]]; then ok "codex base cleanup retires ${f}"; else ko "codex base cleanup retires ${f}"; fi
-done
-assert_contains "$(cat "${home}/.codex/skills/git-workflow/SKILL.md")" "edited" "codex base cleanup keeps an edited standalone skill"
-assert_contains "$(cat "${home}/.codex/agents/mine.toml" 2>/dev/null)" 'name = "mine"' "codex base cleanup keeps user agents"
-config_before="$(cat "${home}/.codex/config.toml")"
-install_must_succeed "${home}" install --target codex --only base
-if [[ "$(cat "${home}/.codex/config.toml")" == "${config_before}" ]]; then ok "codex repeated base is config-stable"; else ko "codex repeated base is config-stable"; fi
-
-# An edited catalog entry is user-owned: it stays, with the link it references.
-home="$(new_home)"
-codex_legacy_fixture "${home}"
-python3 - "${home}/.agents/plugins/marketplace.json" <<'PY'
-import json, sys
-from pathlib import Path
-p = Path(sys.argv[1]); data = json.loads(p.read_text())
-data["plugins"][0]["policy"]["installation"] = "ENABLED"
-p.write_text(json.dumps(data, indent=2) + "\n")
-PY
-install_must_succeed "${home}" install --target codex --only base
-assert_contains "$(cat "${home}/.agents/plugins/marketplace.json")" '"ENABLED"' "codex cleanup keeps an edited catalog entry"
-if [[ -L "${home}/.agents/plugins/ycc" ]]; then ok "codex cleanup keeps the link a retained entry references"; else ko "codex cleanup keeps the link a retained entry references"; fi
-
-# An exact pre-rename repo-mode entry is still the installer's own.
-home="$(new_home)"
-codex_legacy_fixture "${home}"
-python3 - "${home}/.agents/plugins/marketplace.json" <<'PY'
-import json, sys
-from pathlib import Path
-p = Path(sys.argv[1]); data = json.loads(p.read_text())
-data["plugins"][0]["source"] = {"source": "git-subdir", "url": "https://github.com/yandy-r/claude-plugins.git", "path": "./.codex-plugin/ycc", "ref": "main"}
-data["plugins"].append({"name": "other"})
-p.write_text(json.dumps(data, indent=2) + "\n")
-PY
-install_must_succeed "${home}" install --target codex --only base
-catalog="$(cat "${home}/.agents/plugins/marketplace.json")"
-assert_not_contains "${catalog}" 'yandy-r/claude-plugins' "codex cleanup retires an exact pre-rename repo entry"
-assert_contains "${catalog}" '"other"' "codex cleanup keeps other catalog plugins"
-
-# The mcp step alone retires only the legacy [mcp_servers] group.
-home="$(new_home)"
-codex_legacy_fixture "${home}"
-install_must_succeed "${home}" sync --target codex --intent mcp
-config="$(cat "${home}/.codex/config.toml")"
-assert_not_contains "${config}" '[mcp_servers.' "codex mcp cleanup retires the legacy [mcp_servers] group"
-assert_contains "${config}" 'ycc@local-ycc-plugins' "codex mcp cleanup keeps legacy ycc until ycc@ycc is installed"
-if [[ -L "${home}/.codex/plugins/ycc" ]]; then ok "codex mcp cleanup keeps the legacy plugin link"; else ko "codex mcp cleanup keeps the legacy plugin link"; fi
-
-# remove --intent base retires the legacy leftovers too (no native proof needed).
-home="$(new_home)"
-codex_legacy_fixture "${home}"
-install_must_succeed "${home}" remove --target codex --intent base
-legacy="$(codex_legacy_carriers "${home}")"
-if [[ "${legacy}" == ".codex/skills" || -z "${legacy}" ]]; then ok "codex base remove retires the legacy install"; else ko "codex base remove retires the legacy install" "${legacy}"; fi
-assert_contains "$(cat "${home}/.codex/config.toml")" 'mine@other' "codex base remove keeps foreign plugin tables"
-if [[ -f "${home}/.codex/agents/mine.toml" ]]; then ok "codex base remove keeps user agents beside the legacy cleanup"; else ko "codex base remove keeps user agents beside the legacy cleanup"; fi
-
-# A dry-run base remove previews the cleanup without touching anything.
-home="$(new_home)"
-codex_legacy_fixture "${home}"
-before="$(find "${home}" -printf '%p %s %l\n' | sort)"
-install_must_succeed "${home}" remove --target codex --intent base --dry-run
-if [[ "$(find "${home}" -printf '%p %s %l\n' | sort)" == "${before}" ]]; then ok "codex dry-run base remove changes nothing"; else ko "codex dry-run base remove changes nothing"; fi
-assert_contains "${INSTALL_OUT}" "would remove" "codex dry-run base remove previews the legacy cleanup"
 
 STUB_BIN="${codex_native_saved_stub}"
 

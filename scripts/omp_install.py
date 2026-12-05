@@ -14,9 +14,8 @@ The shell (scripts/lib/install/targets/omp.sh) owns flag and step selection. Thi
 
 It never edits omp's own registry or lock files, never calls ``enable``/``disable`` (a user's
 disabled install stays disabled), and never touches installs or marketplaces it did not create.
-``plan_migrate``/``apply_migrate`` (driven by install_migrate.py before the installer's native
-install) retire proven-ycc legacy state: ``omp plugin link`` of a ycc package and a ``ycc``
-marketplace registered at this checkout root (which falls back to the Claude catalog).
+Pre-native omp state (an ``omp plugin link`` of a ycc package, or a ``ycc`` marketplace registered
+at this checkout root) is refused with the command that removes it; nothing retires it automatically.
 """
 
 from __future__ import annotations
@@ -304,8 +303,8 @@ def coexistence_lines(plan: CoexistencePlan, pending: tuple[str, ...], hidden: s
     if plan.claude:
         lines.append(
             f"[!!] enabledProviders includes claude: {len(plan.claude)} ycc skills in ~/{CLAUDE_SKILLS} outrank the "
-            "OMP package (it shows as ycc/<name>); retire them with ./install.sh sync --target claude --intent base "
-            "(its legacy cleanup removes ycc-owned ~/.claude/skills copies), or drop claude from enabledProviders"
+            "OMP package (it shows as ycc/<name>); delete the ycc copies in ~/.claude/skills "
+            "(the native Claude plugin does not use them), or drop claude from enabledProviders"
         )
     return lines
 
@@ -565,7 +564,6 @@ def fresh_state() -> dict[str, Any]:
         "export": None,
         "export_inventory": {},
         "profiles": {},
-        "migrate_pending": {},
         "project_residue": {},
     }
 
@@ -582,15 +580,11 @@ def load_state() -> dict[str, Any]:
     state.setdefault("export", None)
     state.setdefault("export_inventory", {})
     profiles = state.setdefault("profiles", {})
-    pending = state.setdefault("migrate_pending", {})
+    # Retired with the legacy-install cleanup (YAN-2599); older records may still carry it.
+    state.pop("migrate_pending", None)
     residue = state.setdefault("project_residue", {})
     if not isinstance(profiles, dict) or not isinstance(state["export_inventory"], dict):
         raise ValueError(f"{path}: malformed profiles or export_inventory")
-    if not isinstance(pending, dict) or not all(
-        isinstance(entries, list) and all(isinstance(entry, dict) and entry.get("scope") in SCOPES for entry in entries)
-        for entries in pending.values()
-    ):
-        raise ValueError(f"{path}: malformed migrate_pending")
     if not isinstance(residue, dict) or not all(
         isinstance(paths, list) and all(isinstance(item, str) for item in paths) for paths in residue.values()
     ):
@@ -624,7 +618,7 @@ def save_state(state: dict[str, Any]) -> None:
 
 
 def write_or_delete_state(state: dict[str, Any]) -> None:
-    if state["profiles"] or state.get("export") or state.get("migrate_pending") or state.get("project_residue"):
+    if state["profiles"] or state.get("export") or state.get("project_residue"):
         save_state(state)
     else:
         guarded(state_path())
@@ -651,21 +645,6 @@ def prune_profiles(state: dict[str, Any]) -> None:
     state["profiles"] = {
         key: profile for key, profile in state["profiles"].items() if profile["marketplace"] or profile["installs"]
     }
-
-
-def drop_pending(state: dict[str, Any], profile_key: str, scope: str, root: str | None) -> bool:
-    """Forget a native install the legacy cleanup left owed (scope, project root); True if one was owed."""
-    entries = state["migrate_pending"].get(profile_key)
-    if not entries:
-        return False
-    kept = [entry for entry in entries if not (entry["scope"] == scope and entry.get("project_root") == root)]
-    if len(kept) == len(entries):
-        return False
-    if kept:
-        state["migrate_pending"][profile_key] = kept
-    else:
-        del state["migrate_pending"][profile_key]
-    return True
 
 
 # ---------------------------------------------------------------------------
@@ -791,8 +770,10 @@ def install(
     for package in packages:
         if package in linked_names(listing) | linked_names(user_listing):
             if dry_run:
-                # The installer's legacy cleanup previews retiring an owned link just before this.
-                print(f"[dry-run] {package} is linked (omp plugin link); a real run needs it gone first")
+                print(
+                    f"[dry-run] {package} is linked (omp plugin link); a real run refuses until you "
+                    f"unlink it (omp plugin uninstall {package})"
+                )
                 continue
             raise ValueError(
                 f"runtime package {package} is linked (omp plugin link); "
@@ -803,8 +784,11 @@ def install(
     registered = cli.marketplaces().get(MARKETPLACE)
     legacy_root = registered is not None and same_source(registered, str(ROOT))
     if dry_run and legacy_root and not same_source(str(registered), source):
-        # The legacy cleanup previews retiring a checkout-root marketplace just before this.
-        print(f"[dry-run] marketplace ycc at {registered} is legacy; a real run needs it gone first")
+        # A pre-native install registered the checkout root; a real run refuses it below.
+        print(
+            f"[dry-run] marketplace ycc at {registered} is legacy; a real run refuses until you "
+            "remove it (omp plugin marketplace remove ycc)"
+        )
         registered = None
     if registered is not None and not same_source(registered, source):
         raise ValueError(
@@ -931,7 +915,7 @@ def install(
             kept = [rel for rel in owned if rel not in unconfirmed or present(root / rel)]
             pruned = kept != owned
             owned[:] = kept
-        if drop_pending(state, profile_key, scope, record_root) or pruned:
+        if pruned:
             save_state(state)
         for step in steps:
             if step.disabled and step.action != "unowned":
@@ -1321,197 +1305,6 @@ def remaining_installs(
             if (package, "project", root) not in planned:
                 remaining.append(f"{item['id']} (project {root})")
     return remaining
-
-
-# ---------------------------------------------------------------------------
-# Legacy cleanup (install_migrate.py drives it before the installer's native install)
-# ---------------------------------------------------------------------------
-
-
-@dataclass
-class LegacyLink:
-    name: str
-    cwd: Path
-
-
-@dataclass
-class MigratePlan:
-    """What the legacy cleanup retires, decided read-only before any mutation."""
-
-    profile_key: str
-    links: list[LegacyLink]
-    retire_marketplace: bool
-    retire_scopes: list[tuple[str, Path, list[str]]]
-    # Native installs owed: this run's retired scopes plus any an interrupted run left behind. The
-    # installer's native install (its own mode and packages) settles them; install() drops each entry.
-    owed: list[tuple[str, Path]]
-
-
-def install_hint(scope: str, cwd: Path) -> str:
-    if scope == "user":
-        return f"{ROOT}/install.sh install --target omp"
-    return f"cd {cwd} && {ROOT}/install.sh install --target omp --project"
-
-
-def plan_migrate(project_root: Path, *, apply: bool) -> MigratePlan | None:
-    """Find proven-ycc legacy omp state; every refusal happens here. None when omp is absent.
-
-    ``project_root`` is the installer's project root (git toplevel, else the working directory),
-    the same root ``install``/``remove --project`` record, so a retired project install stays removable.
-    The cleanup only retires: the installer's native install that follows (with the run's
-    ``--mode`` and ``--package``) reinstalls, and refuses on its own before any of its mutations.
-    """
-    del apply  # The plan is the same for a preview; kept for the install_migrate.py call shape.
-    if shutil.which(omp_bin()) is None:
-        return None
-    available()
-    cli = OmpCli()
-    home = Path.home()
-    state = load_state()
-    profile_key = cli.profile_key()
-    recorded_export = state.get("export") if isinstance(state.get("export"), str) else None
-    keys = omp_package_keys()
-    packages = select_packages("")
-    root = project_root.resolve()
-    project = root if root.is_dir() and root != home.resolve() else None
-    user_listing = cli.installed(home)
-    project_listing = cli.installed(project) if project is not None else None
-
-    # Links: an npm entry named after a ycc OMP package that resolves into this checkout or the export.
-    links: list[LegacyLink] = []
-    foreign_links: set[str] = set()
-    seen: set[str] = set()
-    for listing, cwd in ((user_listing, home), (project_listing, project)):
-        if listing is None or cwd is None:
-            continue
-        for item in listing["npm"]:
-            name, path = item.get("name"), item.get("path")
-            if not isinstance(name, str) or name not in keys or name in seen:
-                continue
-            seen.add(name)
-            target = os.path.realpath(path) if isinstance(path, str) else ""
-            owned = bool(target) and (
-                within(target, str(ROOT / "packages/omp" / name))
-                or (recorded_export is not None and within(target, recorded_export))
-            )
-            if owned:
-                links.append(LegacyLink(name, cwd))
-            else:
-                foreign_links.add(name)
-                print(
-                    f"[!!] kept omp link {name} → {target or path}: foreign (not this checkout's packages/omp/{name})"
-                )
-
-    # A `ycc` marketplace at this checkout root added before the OMP catalog was listed served the
-    # Claude packages: its installs carry no .omp-plugin/plugin.json. Those legacy installs retire it;
-    # a native install, or no install while the checkout serves an OMP catalog, keeps it.
-    retire_scopes: list[tuple[str, Path, list[str]]] = []
-    retire_marketplace = False
-    # Legacy installs the native install cannot carry over as-is: disabled ones (a fresh install is
-    # enabled, and ycc never calls enable/disable) and ones with no native OMP package (they would vanish).
-    keep: list[str] = []
-    source = cli.marketplaces().get(MARKETPLACE)
-    if source is not None and same_source(source, str(ROOT)):
-        found: list[tuple[str, Path, list[str]]] = []
-        native = False
-        for scope, listing, cwd in (("user", user_listing, home), ("project", project_listing, project)):
-            if listing is None or cwd is None:
-                continue
-            ids: list[str] = []
-            for item in ycc_items(listing, scope):
-                plugin_id = str(item["id"])
-                package = plugin_id.rsplit("@", 1)[0]
-                entry = scope_entry(listing, package, scope)
-                path = entry_path(entry) if entry is not None else None
-                if path is not None and (Path(path) / ".omp-plugin/plugin.json").is_file():
-                    native = True
-                where = f"--scope {scope} {plugin_id}"
-                if package not in packages:
-                    keep.append(
-                        f"{plugin_id} ({scope}) has no native OMP package yet; "
-                        f"uninstall it yourself (omp plugin uninstall {where}) to let the legacy cleanup retire "
-                        "the marketplace"
-                    )
-                elif entry is not None and entry.get("enabled") is False:
-                    keep.append(
-                        f"{plugin_id} is disabled ({scope}) and the native install would reinstall it enabled; "
-                        f"uninstall it yourself (omp plugin uninstall {where}), re-run "
-                        f"./install.sh install --target omp, then omp plugin disable {where}"
-                    )
-                ids.append(plugin_id)
-            if ids:
-                found.append((scope, cwd, ids))
-        if native or (not found and (ROOT / ".omp-plugin/marketplace.json").is_file()):
-            print(f"[!!] kept marketplace ycc at {ROOT}: it serves native OMP packages")
-        elif keep:
-            raise ValueError(f"kept marketplace ycc at {ROOT} and its installs: " + "; ".join(keep))
-        else:
-            retire_marketplace = True
-            retire_scopes = found
-    elif source is not None and not (recorded_export is not None and same_source(source, recorded_export)):
-        print(f"[!!] kept marketplace ycc ({source}): foreign")
-
-    owed: list[tuple[str, Path]] = [(scope, cwd) for scope, cwd, _ in retire_scopes]
-    for entry in state["migrate_pending"].get(profile_key, []):
-        scope, pending_root = entry["scope"], entry.get("project_root")
-        cwd = home if scope == "user" else Path(str(pending_root))
-        if scope == "project" and not cwd.is_dir():
-            print(f"[!!] dropped the pending native install at {cwd}: the directory is gone")
-        elif (scope, cwd) not in owed:
-            owed.append((scope, cwd))
-
-    if retire_scopes:
-        # The native install would refuse a foreign link after the legacy installs are gone.
-        blocked = sorted(foreign_links & set(packages))
-        if blocked:
-            raise ValueError(
-                f"runtime package {', '.join(blocked)} is linked from a foreign source; "
-                "unlink it before retiring the checkout-root marketplace"
-            )
-
-    return MigratePlan(profile_key, links, retire_marketplace, retire_scopes, owed)
-
-
-def apply_migrate(plan: MigratePlan | None, apply: bool) -> None:
-    """Retire what ``plan`` found (dry-run unless ``apply``); foreign state is never touched.
-
-    Nothing is reinstalled here: the owed scopes are recorded first, so an interrupted run is
-    reported again, and the installer's native install that follows settles (and drops) them.
-    """
-    if plan is None:
-        print("[ok] omp: no legacy state to retire (omp not found on PATH)")
-        return
-    home = Path.home()
-    if apply:
-        state = load_state()
-        pending = [
-            {"scope": scope, "project_root": str(cwd) if scope == "project" else None} for scope, cwd in plan.owed
-        ]
-        if state["migrate_pending"].get(plan.profile_key, []) != pending:
-            if pending:
-                state["migrate_pending"][plan.profile_key] = pending
-            else:
-                del state["migrate_pending"][plan.profile_key]
-            write_or_delete_state(state)
-
-    if not plan.links and not plan.retire_marketplace and not plan.owed:
-        print("[ok] omp: no legacy state to retire")
-        return
-
-    for link in plan.links:
-        run("plugin", "uninstall", link.name, cwd=link.cwd, dry_run=not apply)
-        if not apply:
-            preview("plugin", "uninstall", "--dry-run", link.name, cwd=link.cwd)
-        print(f"[ok] {'retired' if apply else 'would retire'} the {link.name} link; the native install follows")
-    for scope, cwd, ids in plan.retire_scopes:
-        for plugin_id in ids:
-            run("plugin", "uninstall", "--scope", scope, plugin_id, cwd=cwd, dry_run=not apply)
-            if not apply:
-                preview("plugin", "uninstall", "--dry-run", "--scope", scope, plugin_id, cwd=cwd)
-    if plan.retire_marketplace:
-        run("plugin", "marketplace", "remove", MARKETPLACE, cwd=home, dry_run=not apply)
-    for scope, cwd in plan.owed:
-        print(f"[ok] native OMP install owed ({scope} scope); settled by: {install_hint(scope, cwd)}")
 
 
 # ---------------------------------------------------------------------------

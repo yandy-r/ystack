@@ -34,11 +34,11 @@ agents into `~/.codex/agents/`, registers this checkout as the Codex marketplace
 `codex plugin add`. An older installer also added `ycc-mcp@ycc` here: a
 base-only run now prints a `DEPRECATED` warning and removes that ycc-owned
 `ycc-mcp@ycc` unless you opted in with `--mcp` (see
-[Base Install](README.md#base-install---all-and-per-target-mcp)). It then runs the
-[legacy cleanup](README.md#automatic-legacy-cleanup), which retires what older
-installers wrote (the `ycc@local-ycc-plugins` install, its links, cache and
-catalog entry, `~/.codex/skills` copies, and merged `[mcp_servers.*]` tables)
-and always keeps `~/.codex/agents/`.
+[Base Install](README.md#base-install---all-and-per-target-mcp)). It does not
+remove what pre-native installers wrote (the `ycc@local-ycc-plugins` install,
+its links, cache and catalog entry, `~/.codex/skills` copies, and merged
+`[mcp_servers.*]` tables); see
+[Upgrading From A Pre-Native Install](README.md#upgrading-from-a-pre-native-install).
 
 The Codex CLI 0.160 or later is required. A missing or older `codex` CLI is an
 error; the installer never copies plugin snapshots itself. Codex snapshots each
@@ -67,7 +67,7 @@ Step behavior:
 
 | Step       | Effect                                                                                                                                                                                                                                                                                                |
 | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `base`     | Generates and validates the Codex bundle, syncs custom agents from `.codex-plugin/agents/` into `~/.codex/agents/` (local mode; your own agents stay), registers the Codex marketplace `ycc`, installs + enables `ycc@ycc`, then runs the legacy cleanup. The `skills` intent maps here.              |
+| `base`     | Generates and validates the Codex bundle, syncs custom agents from `.codex-plugin/agents/` into `~/.codex/agents/` (local mode; your own agents stay), registers the Codex marketplace `ycc`, installs + enables `ycc@ycc`. The `skills` intent maps here.                                            |
 | `agents`   | Generates the custom agents and installs each into `~/.codex/agents/<name>.toml`, leaving your own agents alone. Always the full set.                                                                                                                                                                 |
 | `mcp`      | Opt-in. `codex plugin add ycc-mcp@ycc` (user scope only; `--project` is an error).                                                                                                                                                                                                                    |
 | `settings` | Default (project): merges the preference keys from `.codex-plugin/config/config.toml` into `<project>/.codex/config.toml`. With `--global`: merges every managed key into `~/.codex/config.toml`. Plugin enablement lives in the same file, so the `plugins` intent also maps here (`--global` only). |

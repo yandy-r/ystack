@@ -49,9 +49,9 @@ It needs Claude Code 2.1.300 or later. Claude Code then invokes the hook wheneve
 would otherwise create a worktree, placing it under `<repo>/.claude/worktrees/`, the
 harness-managed root. A failing hook fails worktree creation, with no fallback to
 default creation. After editing the script, run `./scripts/sync.sh --only claude` and
-`/reload-plugins`. The install also retires the `~/.claude/hooks` link and
-settings hook older installers wrote (see
-[Automatic Legacy Cleanup](docs/install/README.md#automatic-legacy-cleanup)).
+`/reload-plugins`. Remove a `~/.claude/hooks` link and settings hook an older
+installer wrote by hand (see
+[Upgrading From A Pre-Native Install](docs/install/README.md#upgrading-from-a-pre-native-install)).
 See the Worktrees section of `ycc/settings/rules/CLAUDE.md` for placement policy.
 
 ## Repository Model
@@ -132,11 +132,6 @@ those edits. It touches only the hand-maintained source files listed in
 filesystem paths, worktrees, or plugin identities — and it does not rename the
 hosting repos, update remotes, or run sync. Regenerate bundles with
 `./scripts/sync.sh` after applying a reference flip.
-
-The automatic Codex legacy cleanup recognizes the exact pre-rename repo-mode
-catalog entry as installer-owned alongside the current entry. Its historical URL
-in `scripts/install_migrate.py` is intentionally outside the rename allowlist;
-edited and foreign catalog entries remain preserved.
 
 ## Structure Requirements
 

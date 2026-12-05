@@ -3,13 +3,8 @@
 
 from __future__ import annotations
 
-import contextlib
 import copy
-import io
 import json
-import os
-import shutil
-import subprocess
 import tempfile
 import unittest
 from dataclasses import replace
@@ -19,10 +14,7 @@ from unittest.mock import patch
 
 import codex_marketplace as marketplace
 import generate_codex_plugin as generator
-import install_migrate as migrate
-import install_slices as slices
 import validate_codex_native as validator
-from generate_codex_skills import write_tree
 from package_model import PackageModel, load_package_model
 
 
@@ -244,7 +236,7 @@ class CodexMarketplaceSchemaTests(unittest.TestCase):
         )
         return replace(model, packages=packages)
 
-    def test_repository_validator_and_migration_gate_follow_listing_state(self) -> None:
+    def test_repository_validator_follows_listing_state(self) -> None:
         for listed in (("ycc", "ycc-mcp"),):
             with self.subTest(listed=listed), tempfile.TemporaryDirectory() as tmp:
                 repo = Path(tmp) / "repo"
@@ -252,12 +244,10 @@ class CodexMarketplaceSchemaTests(unittest.TestCase):
                 with (
                     patch.object(generator, "load_package_model", return_value=model),
                     patch.object(validator, "load_package_model", return_value=model),
-                    patch.object(migrate, "load_package_model", return_value=model),
                 ):
                     generator.write_all(repo, dry_run=False)
                     self.assertEqual(generator.run_check(repo), 0)
                     validator.validate(repo, native=False)
-                    migrate.codex_eligible(repo)
 
     def test_partial_listing_is_rejected_and_never_flips_the_repository(self) -> None:
         for listed in (("ycc",), ("ycc-mcp",)):
@@ -267,7 +257,6 @@ class CodexMarketplaceSchemaTests(unittest.TestCase):
                 with (
                     patch.object(generator, "load_package_model", return_value=model),
                     patch.object(validator, "load_package_model", return_value=model),
-                    patch.object(migrate, "load_package_model", return_value=model),
                 ):
                     generator.write_all(repo, dry_run=False)
                     # Legacy output survives, including the combined ycc payload with MCP.
@@ -277,360 +266,15 @@ class CodexMarketplaceSchemaTests(unittest.TestCase):
                     self.assertTrue((repo / ".codex-plugin/ycc/.mcp.json").is_file())
                     with self.assertRaisesRegex(ValueError, "partial Codex listing is not allowed"):
                         validator.validate(repo, native=False)
-                    with self.assertRaisesRegex(ValueError, "native catalog not listed"):
-                        migrate.codex_eligible(repo)
         with tempfile.TemporaryDirectory() as tmp:
             repo = Path(tmp) / "repo"
             unlisted = self.model_with_listed()
             with (
                 patch.object(generator, "load_package_model", return_value=unlisted),
                 patch.object(validator, "load_package_model", return_value=unlisted),
-                patch.object(migrate, "load_package_model", return_value=unlisted),
             ):
                 generator.write_all(repo, dry_run=False)
                 validator.validate(repo, native=False)
-                with self.assertRaisesRegex(ValueError, "native catalog not listed"):
-                    migrate.codex_eligible(repo)
-
-
-class CodexListedMigrationTransitionTests(unittest.TestCase):
-    """Preflip combined artifacts must be retired against a listed, skills-only canonical tree."""
-
-    def setUp(self) -> None:
-        temporary = tempfile.TemporaryDirectory()
-        self.addCleanup(temporary.cleanup)
-        base = Path(temporary.name)
-        self.home, self.legacy_repo, self.repo = base / "home", base / "legacy", base / "repo"
-        self.home.mkdir()
-        real_root = migrate.ROOT
-        unlisted = CodexMarketplaceSchemaTests.model_with_listed()
-        self.listed = CodexMarketplaceSchemaTests.model_with_listed(*migrate.PACKAGES)
-        # Exact preflip bytes: combined manifest, MCP payload, legacy-path skills.
-        with patch.object(generator, "load_package_model", return_value=unlisted):
-            generator.write_all(self.legacy_repo, dry_run=False)
-        write_tree(self.legacy_repo / ".codex-plugin/ycc", False, native_paths=False)
-        self.legacy = self.legacy_repo / ".codex-plugin/ycc"
-        self.canonical = self.repo / ".codex-plugin/ycc"
-        self.canonical.parent.mkdir(parents=True)
-        shutil.copytree(self.legacy, self.canonical, symlinks=True)
-        (self.repo / "ycc").symlink_to(real_root / "ycc")
-        self.flipped = False
-
-        stack = contextlib.ExitStack()
-        self.addCleanup(stack.close)
-        stack.enter_context(patch.object(migrate, "ROOT", self.repo))
-        stack.enter_context(patch.object(slices, "REPO_ROOT", self.repo))
-        git_env = {
-            "HOME": str(self.home),
-            "GIT_CONFIG_GLOBAL": os.devnull,
-            "GIT_CONFIG_NOSYSTEM": "1",
-            "GIT_AUTHOR_NAME": "fixture",
-            "GIT_AUTHOR_EMAIL": "fixture@example.invalid",
-            "GIT_COMMITTER_NAME": "fixture",
-            "GIT_COMMITTER_EMAIL": "fixture@example.invalid",
-        }
-        # Drop inherited GIT_DIR/GIT_WORK_TREE/GIT_INDEX_FILE/... (exported by hooks) so
-        # fixture git commands can never reach an outer repository; restored on exit.
-        isolated = {key: value for key, value in os.environ.items() if not key.startswith("GIT_")}
-        stack.enter_context(patch.dict(os.environ, {**isolated, **git_env}, clear=True))
-        stack.enter_context(patch.object(migrate, "load_package_model", return_value=self.listed))
-        stack.enter_context(patch.object(migrate.Migration, "merge_remove"))
-
-    @property
-    def skills(self) -> Path:
-        return self.home / ".codex/skills"
-
-    @property
-    def cache(self) -> Path:
-        return self.home / ".codex/plugins/cache/local-ycc-plugins/ycc"
-
-    def install_standalone(self) -> list[str]:
-        """Install every skill as a preflip installer would, in all recognized forms."""
-        self.flip_listing()
-        historical = [
-            ("~/.codex/plugins/ycc/skills/", "~/.codex/skills/"),
-            ("~/.codex/plugins/ycc/shared/", "~/.codex/skills/_shared/"),
-            ("../../../shared/", "../../_shared/"),
-            ("../../shared/references/", "../_shared/references/"),
-            ("<installed ycc plugin root>/shared/references/", f"{self.home}/.codex/skills/_shared/references/"),
-        ]
-        pattern = slices.namespace_pattern("codex")
-        self.skills.mkdir(parents=True)
-        names = sorted(path.name for path in (self.legacy / "skills").iterdir())
-        raw_canonical, raw_legacy = names[0], names[1]
-        shutil.copytree(self.canonical / "skills" / raw_canonical, self.skills / raw_canonical, symlinks=True)
-        shutil.copytree(self.legacy / "skills" / raw_legacy, self.skills / raw_legacy, symlinks=True)
-        for name in names[2:]:
-            slices.stage(name, self.legacy / "skills" / name, self.skills, historical, pattern)
-        slices.stage("_shared", self.legacy / "shared", self.skills, historical, pattern)
-        return names
-
-    def install_legacy_plugin(self) -> None:
-        for relative in (".codex/plugins/ycc", ".agents/plugins/ycc"):
-            link = self.home / relative
-            link.parent.mkdir(parents=True, exist_ok=True)
-            link.symlink_to(self.canonical)
-
-    @staticmethod
-    def snapshot(root: Path) -> dict[str, bytes | str]:
-        return {
-            str(path.relative_to(root)): os.readlink(path) if path.is_symlink() else path.read_bytes()
-            for path in sorted(root.rglob("*"))
-            if path.is_symlink() or path.is_file()
-        }
-
-    def flip_listing(self) -> None:
-        if self.flipped:
-            return
-        with patch.object(generator, "load_package_model", return_value=self.listed):
-            generator.write_all(self.repo, dry_run=False)
-        self.flipped = True
-        self.assertTrue((self.legacy / ".mcp.json").is_file())
-        self.assertFalse((self.canonical / ".mcp.json").exists())
-        self.assertNotEqual(
-            (self.legacy / ".codex-plugin/plugin.json").read_bytes(),
-            (self.canonical / ".codex-plugin/plugin.json").read_bytes(),
-        )
-
-    def migrate_codex(self, *, apply: bool = True) -> str:
-        out = io.StringIO()
-        with contextlib.redirect_stdout(out):
-            self.flip_listing()
-            migrate.Migration(apply).codex(removing=True)
-        return out.getvalue()
-
-    def install_native(self, *packages: str) -> None:
-        """Leave ``<package>@ycc`` enabled with a Codex-written snapshot, as a native install does."""
-        config = self.home / ".codex/config.toml"
-        config.parent.mkdir(parents=True, exist_ok=True)
-        config.write_text("".join(f'[plugins."{package}@ycc"]\nenabled = true\n' for package in packages))
-        for package in packages:
-            manifest = self.home / ".codex/plugins/cache/ycc" / package / "1.0.0/.codex-plugin/plugin.json"
-            manifest.parent.mkdir(parents=True)
-            manifest.write_text(json.dumps({"name": package, "version": "1.0.0"}), encoding="utf-8")
-
-    def test_install_cleanup_retires_legacy_only_once_its_native_replacement_is_enabled(self) -> None:
-        self.install_legacy_plugin()
-        self.flip_listing()
-        # The legacy [mcp_servers] group retires on every run: MCP is opt-in now,
-        # so a base-only install must not keep the old bundled servers either.
-        cases = (((), True, True), (("ycc-mcp",), True, True), (migrate.PACKAGES, False, True))
-        for installed, legacy_kept, mcp_retired in cases:
-            with self.subTest(installed=installed):
-                migrate.Migration.merge_remove.reset_mock()  # type: ignore[attr-defined]
-                if installed:
-                    shutil.rmtree(self.home / ".codex/plugins/cache/ycc", ignore_errors=True)
-                    self.install_native(*installed)
-                out = io.StringIO()
-                with contextlib.redirect_stdout(out):
-                    migrate.Migration(True).codex()
-                calls = migrate.Migration.merge_remove.call_args_list  # type: ignore[attr-defined]
-                groups = [call.args[3] for call in calls]
-                self.assertEqual("mcp" in groups, mcp_retired)
-                self.assertEqual("plugins" in groups, not legacy_kept)
-                self.assertEqual((self.home / ".agents/plugins/ycc").is_symlink(), legacy_kept)
-                if legacy_kept:
-                    self.assertIn("legacy ycc@local-ycc-plugins retained", out.getvalue())
-
-    def older_release(self, version: str = "5.3.0") -> Path:
-        """Return a preflip tree from an older release the current checkout can no longer render."""
-        old = self.home.parent / f"release-{version}"
-        shutil.copytree(self.legacy, old, symlinks=True)
-        manifest = old / ".codex-plugin/plugin.json"
-        data = json.loads(manifest.read_text(encoding="utf-8"))
-        data["version"] = version
-        manifest.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
-        skill = sorted((old / "skills").iterdir())[0] / "SKILL.md"
-        with skill.open("a", encoding="utf-8") as handle:
-            handle.write(f"\nrelease {version} wording\n")
-        return old
-
-    def git(self, *args: str) -> str:
-        return subprocess.run(["git", "-C", str(self.repo), *args], check=True, capture_output=True, text=True).stdout
-
-    def commit_release(self, *trees: Path) -> None:
-        """Record each tree, in order, as a past .codex-plugin/ycc commit, keeping the work tree."""
-        aside = self.home.parent / "aside"
-        self.canonical.rename(aside)
-        self.git("init", "-q")
-        for tree in trees:
-            shutil.copytree(tree, self.canonical, symlinks=True)
-            # An empty index forces re-hashing: copytree keeps mtimes and same-size
-            # releases may reuse inodes, so a stat-clean index could skip changes.
-            self.git("read-tree", "--empty")
-            self.git("add", "-f", ".codex-plugin/ycc")
-            self.git("commit", "-q", "-m", f"release {tree.name}")
-            committed = self.git("rev-parse", "HEAD:.codex-plugin/ycc").strip()
-            self.assertEqual(committed, migrate.git_tree_id(tree, "sha1"))
-            shutil.rmtree(self.canonical)
-        aside.rename(self.canonical)
-
-    def test_same_checkout_upgrade_retires_untouched_older_snapshot_and_rerun_is_stable(self) -> None:
-        # YAN-1216: `codex plugin add` cached 5.3.0 before the flip; the checkout has since moved on.
-        old = self.older_release()
-        self.commit_release(old)
-        self.cache.mkdir(parents=True)
-        shutil.copytree(old, self.cache / "5.3.0", symlinks=True)
-        out = self.migrate_codex()
-        self.assertNotIn("kept", out)
-        self.assertIn(f"remove {self.cache / '5.3.0'}", out)
-        self.assertIn(f"remove {self.cache}\n", out)
-        self.assertFalse(self.cache.exists())
-        before = self.snapshot(self.home)
-        rerun = self.migrate_codex()
-        self.assertNotIn("kept", rerun)
-        self.assertNotIn(str(self.cache), rerun)
-        self.assertEqual(self.snapshot(self.home), before)
-
-    def test_edited_older_snapshot_and_its_cache_are_kept_on_every_run(self) -> None:
-        old = self.older_release()
-        self.commit_release(old)
-        edited = self.cache / "5.3.0"
-        self.cache.mkdir(parents=True)
-        shutil.copytree(old, edited, symlinks=True)
-        (edited / "skills/mine.md").write_text("mine\n", encoding="utf-8")
-        before = self.snapshot(self.home)
-        for _ in range(2):
-            out = self.migrate_codex()
-            self.assertIn(f"kept {edited}: edited or ownership uncertain", out)
-            self.assertNotIn(f"remove {self.cache}\n", out)
-            self.assertEqual(self.snapshot(self.home), before)
-
-    def test_older_snapshot_is_kept_when_git_history_is_unavailable(self) -> None:
-        old = self.older_release()
-        self.cache.mkdir(parents=True)
-        shutil.copytree(old, self.cache / "5.3.0", symlinks=True)
-        out = self.migrate_codex()
-        self.assertTrue((self.cache / "5.3.0/.codex-plugin/plugin.json").is_file())
-        self.assertIn("git history unavailable", out)
-        self.assertIn(f"kept {self.cache / '5.3.0'}", out)
-
-    def test_pre_boundary_snapshot_in_shallow_checkout_is_kept_with_unshallow_hint(self) -> None:
-        # Only the newest release is inside a depth-1 clone; the older one is beyond its boundary.
-        older, newer = self.older_release("5.3.0"), self.older_release("5.4.0")
-        self.commit_release(older, newer)
-        clone = self.home.parent / "shallow"
-        self.git("clone", "-q", "--depth", "1", f"file://{self.repo}", str(clone))
-        real_released = migrate.released_codex_trees
-        self.assertTrue(real_released(clone).shallow)
-        self.cache.mkdir(parents=True)
-        shutil.copytree(older, self.cache / "5.3.0", symlinks=True)
-        shutil.copytree(newer, self.cache / "5.4.0", symlinks=True)
-        with patch.object(migrate, "released_codex_trees", lambda _root: real_released(clone)):
-            out = self.migrate_codex()
-        self.assertIn(
-            f"kept {self.cache / '5.3.0'}: not in this shallow checkout's history; "
-            "run 'git fetch --unshallow' and rerun the install",
-            out,
-        )
-        self.assertTrue((self.cache / "5.3.0/.codex-plugin/plugin.json").is_file())
-        self.assertIn(f"remove {self.cache / '5.4.0'}", out)
-        self.assertFalse((self.cache / "5.4.0").exists())
-        self.assertNotIn(f"remove {self.cache}\n", out)
-
-    def test_exact_preflip_flat_cache_links_and_standalone_skills_retire(self) -> None:
-        names = self.install_standalone()
-        self.install_legacy_plugin()
-        self.cache.parent.mkdir(parents=True)
-        shutil.copytree(self.legacy, self.cache, symlinks=True)
-        self.assertEqual(sorted(path.name for path in self.skills.iterdir()), sorted([*names, "_shared"]))
-        before = self.snapshot(self.home)
-        self.migrate_codex(apply=False)
-        self.assertEqual(self.snapshot(self.home), before)
-        out = self.migrate_codex()
-        self.assertNotIn("kept", out)
-        self.assertEqual(list(self.skills.iterdir()), [])
-        self.assertFalse(self.cache.exists())
-        for relative in (".codex/plugins/ycc", ".agents/plugins/ycc"):
-            self.assertFalse((self.home / relative).is_symlink())
-        self.assertTrue(migrate.Migration.merge_remove.called)
-
-    def test_versioned_cache_retires_exact_snapshots_and_keeps_edited_or_foreign(self) -> None:
-        exact, edited = self.cache / "exact", self.cache / "edited"
-        self.cache.mkdir(parents=True)
-        shutil.copytree(self.legacy, exact, symlinks=True)
-        shutil.copytree(self.legacy, edited, symlinks=True)
-        (edited / ".mcp.json").write_text('{"mcpServers": {"mine": {}}}\n', encoding="utf-8")
-        (self.cache / "foreign").mkdir()
-        (self.cache / "foreign/README").write_text("mine\n", encoding="utf-8")
-        out = self.migrate_codex()
-        self.assertFalse(exact.exists())
-        self.assertTrue((edited / ".mcp.json").is_file())
-        self.assertTrue((self.cache / "foreign/README").is_file())
-        self.assertIn(f"kept {edited}", out)
-        self.assertIn(f"kept {self.cache / 'foreign'}", out)
-
-    def test_canonical_skills_only_cache_retires_and_combined_snapshot_missing_mcp_is_kept(self) -> None:
-        # The canonical skills-only tree stays recognized (post-flip caches), and a
-        # combined tree missing .mcp.json is a user edit that must be kept.
-        trimmed = self.cache / "trimmed"
-        current = self.cache / "current"
-        self.cache.mkdir(parents=True)
-        shutil.copytree(self.legacy, trimmed, symlinks=True)
-        (trimmed / ".mcp.json").unlink()
-        self.flip_listing()
-        shutil.copytree(self.canonical, current, symlinks=True)
-        self.migrate_codex()
-        self.assertTrue(trimmed.is_dir())
-        self.assertFalse(current.exists())
-
-    def test_pre_fix_legacy_installs_retire_with_current_fixture(self) -> None:
-        # Releases before the SC2088 quoted-home fix installed the expand_home=False
-        # render (quoted "~/.codex/" fallbacks). Those standalone copies and the flat
-        # cache must still be recognized and retired by migrate.
-        pre_fix = self.home.parent / "pre-fix"
-        write_tree(pre_fix, False, native_paths=False, expand_home=False)
-        (pre_fix / ".codex-plugin").mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(self.legacy / ".codex-plugin/plugin.json", pre_fix / ".codex-plugin/plugin.json")
-        shutil.copyfile(self.legacy / ".mcp.json", pre_fix / ".mcp.json")
-        names = sorted(path.name for path in (pre_fix / "skills").iterdir())
-        self.skills.mkdir(parents=True)
-        # Older installers projected the plugin paths: alternate the current and the
-        # historical rewrite sets, as install_standalone does.
-        rewrite_sets = migrate.codex_rewrite_sets(self.home)
-        pattern = slices.namespace_pattern("codex")
-        for index, name in enumerate(names):
-            slices.stage(name, pre_fix / "skills" / name, self.skills, rewrite_sets[index % 2], pattern)
-        slices.stage("_shared", pre_fix / "shared", self.skills, rewrite_sets[0], pattern)
-        projected = (self.skills / "git-workflow/scripts/create-pr.sh").read_text(encoding="utf-8")
-        self.assertIn('"~/.codex/skills/_shared/scripts/lib/forge.sh"', projected)
-        self.cache.parent.mkdir(parents=True)
-        shutil.copytree(pre_fix, self.cache, symlinks=True)
-        out = self.migrate_codex()
-        self.assertNotIn("kept", out)
-        self.assertEqual(list(self.skills.iterdir()), [])
-        self.assertFalse(self.cache.exists())
-
-    def test_edited_and_foreign_standalone_skills_are_kept_with_shared_helpers(self) -> None:
-        names = self.install_standalone()
-        edited = names[2]
-        with (self.skills / edited / "SKILL.md").open("a", encoding="utf-8") as handle:
-            handle.write("\nlocal edit\n")
-        (self.skills / "mine").mkdir()
-        (self.skills / "mine/SKILL.md").write_text("mine\n", encoding="utf-8")
-        out = self.migrate_codex()
-        self.assertIn("local edit", (self.skills / edited / "SKILL.md").read_text(encoding="utf-8"))
-        self.assertTrue((self.skills / "mine/SKILL.md").is_file())
-        self.assertTrue((self.skills / "_shared").is_dir())
-        self.assertIn(f"kept {self.skills / edited}", out)
-        self.assertIn("retained entries may depend on it", out)
-        self.assertEqual(sorted(path.name for path in self.skills.iterdir()), sorted([edited, "mine", "_shared"]))
-
-    def test_symlinked_skills_parent_and_foreign_links_are_never_traversed(self) -> None:
-        self.install_legacy_plugin()
-        (self.home / ".codex/plugins/ycc").unlink()
-        (self.home / ".codex/plugins/ycc").symlink_to(self.home / "foreign")
-        real = self.home / "real-skills"
-        real.mkdir()
-        shutil.copytree(self.legacy / "skills", real / "all", symlinks=True)
-        (self.home / ".codex").mkdir(exist_ok=True)
-        self.skills.symlink_to(real)
-        before = self.snapshot(real)
-        out = self.migrate_codex()
-        self.assertEqual(self.snapshot(real), before)
-        self.assertTrue((self.home / ".codex/plugins/ycc").is_symlink())
-        self.assertIn("kept", out)
-        self.assertFalse((self.home / ".agents/plugins/ycc").is_symlink())
 
 
 if __name__ == "__main__":

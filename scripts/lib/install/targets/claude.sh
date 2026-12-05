@@ -549,29 +549,18 @@ register_claude_marketplace() {
 }
 
 # claude_user_install_plugin <plugin> — register the ycc marketplace at user
-# scope, install <plugin>@ycc there, then retire the legacy installer state
-# that plugin replaces.
+# scope and install <plugin>@ycc there.
 claude_user_install_plugin() {
     local plugin="$1"
     if [[ "${DRY_RUN:-0}" == "1" ]]; then
         dry_run_note "run:" "claude plugin marketplace add $(claude_marketplace_source "${MODE:-local}") --scope user"
         dry_run_note "run:" "claude plugin install ${plugin}@ycc --scope user"
-        claude_legacy_cleanup
         return 0
     fi
     register_claude_marketplace "${MODE:-local}"
     info "Running: claude plugin install ${plugin}@ycc --scope user"
-    if claude plugin install "${plugin}@ycc" --scope user; then
-        claude_legacy_cleanup
-    else
-        warn "plugin install returned non-zero — check 'claude plugin list'"
-    fi
-}
-
-# claude_legacy_cleanup — retire legacy installer state; a refusal is
-# reported, never fatal: the native install already succeeded.
-claude_legacy_cleanup() {
-    run_legacy_cleanup claude || warn "legacy cleanup skipped: see above; rerun after resolving"
+    claude plugin install "${plugin}@ycc" --scope user \
+        || warn "plugin install returned non-zero — check 'claude plugin list'"
 }
 
 # claude_plugin_step <step> — install or remove the native plugin behind
@@ -790,7 +779,6 @@ remove_claude_target() {
         require_claude_cli
         run_claude_cli plugin uninstall ycc@ycc --scope user
         run_claude_cli plugin marketplace remove ycc --scope user
-        claude_legacy_cleanup
     fi
     printf '\n%sClaude remove complete.%s\n' "${BOLD}" "${NC}"
 }

@@ -85,7 +85,7 @@ opencode has three steps:
 
 | Step       | Effect                                                                                                                                                                                                                               |
 | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `base`     | Local mode: generates and validates the package. Then merges the `@yandy-r/ycc-opencode` entry into `~/.config/opencode/opencode.json` and runs the [legacy cleanup](#legacy-cleanup).                                               |
+| `base`     | Local mode: generates and validates the package. Then merges the `@yandy-r/ycc-opencode` entry into `~/.config/opencode/opencode.json` and confirms the package is loadable.                                                         |
 | `settings` | Merges managed keys from `.opencode-plugin/opencode.json` into `<project>/opencode.json` (default) or `~/.config/opencode/opencode.json` (`--global`), plus any [catalog plugins](#third-party-plugins) you select with `--plugins`. |
 | `rules`    | Symlinks `.opencode-plugin/AGENTS.md` into `~/.config/opencode/AGENTS.md`.                                                                                                                                                           |
 
@@ -111,41 +111,22 @@ package without its MCP servers; the next `install` prints a one-time
 [Project Vs Global Scope](README.md#project-vs-global-scope) and
 [Removing Installed Config](README.md#removing-installed-config).
 
-## Legacy Cleanup
+## Legacy Installs
 
 Earlier releases copied `.opencode-plugin/` units into `~/.config/opencode/`
 and merged MCP servers and a `./ycc-sensitive-guard` plugins item into
 `opencode.json`. Those copies would shadow the package: opencode applies config
 skills, agents and commands after user plugins, so a same-ID file copy wins.
-
-The `base` step retires them automatically after it writes the entry, and
-`remove --intent base` runs the same cleanup. There is no command to run by
-hand. On install it runs only once `~/.config/opencode/opencode.json` actually
-loads the package; otherwise it prints
-`opencode file-copy install retained: … does not load @yandy-r/ycc-opencode`
-and removes nothing.
-
-| Legacy state                                                        | Removed only when                                                                                    |
-| ------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| Entries under `~/.config/opencode/{skills,agents,commands,shared}`  | Byte-identical to the current `.opencode-plugin/` copy, or to any version in this checkout's history |
-| `~/.config/opencode/ycc-sensitive-guard`                            | Byte-identical as above, and `opencode.json` no longer loads `./ycc-sensitive-guard`                 |
-| Managed `mcp.servers` entries in `~/.config/opencode/opencode.json` | The managed-config state records ycc writing them, and you have not edited them                      |
-| The `./ycc-sensitive-guard` item in `plugins`                       | The managed-config state records ycc appending it                                                    |
-
-- Edited and foreign entries stay and are reported with a
-  `[!!] kept <path>: <reason>` line.
-- `shared/` stays while a retained skill may still need it.
-- A symlinked `~/.config/opencode` or unit directory is skipped.
-- The cleanup touches the user files only; project `opencode.json` files stay.
-- `--dry-run` previews it. A refusal only warns, so a kept leftover never fails
-  the run; resolve it and re-run the same command.
-
-See [Automatic Legacy Cleanup](README.md#automatic-legacy-cleanup).
+The installer no longer removes them. Delete the ycc entries under
+`~/.config/opencode/{skills,agents,commands,shared,ycc-sensitive-guard}` and
+the `./ycc-sensitive-guard` `plugins` item and ycc `mcp.servers` entries in
+`opencode.json` by hand, or see
+[Upgrading From A Pre-Native Install](README.md#upgrading-from-a-pre-native-install).
 
 ## Removing
 
 ```bash
-./install.sh remove --target opencode --intent base                 # the plugins entry + legacy cleanup
+./install.sh remove --target opencode --intent base                 # the plugins entry
 ./install.sh remove --target opencode --intent settings,rules --global
 ```
 
@@ -474,7 +455,7 @@ commands; skill logic stays in `SKILL.md`.
 A same-ID skill, agent or command in your own `~/.config/opencode` or a
 project's `.opencode/` replaces the package definition (agents field-blend over
 it), and a config MCP server with the same name wins. Remove stale copies by
-hand if the legacy cleanup kept them as edited.
+hand (see [Legacy Installs](#legacy-installs)).
 
 ## Model Configuration
 

@@ -15,9 +15,8 @@
 # registers the skills, agents, ycc:<skill> commands, shared helpers, MCP
 # servers (opt-in: only when the entry sets options.mcp), the sensitive-file
 # guard and the AGENTS.md instructions. The base step writes that one `plugins` entry into ~/.config/opencode/opencode.json
-# (scripts/opencode_package.py), then retires the installer-owned file-copy
-# leftovers (run_legacy_cleanup opencode). settings, rules and the opt-in
-# catalog stay on the installer.
+# (scripts/opencode_package.py). settings, rules and the opt-in catalog stay
+# on the installer.
 
 # shellcheck source=scripts/lib/install/targets/opencode-catalog.sh
 source "${SCRIPT_DIR}/scripts/lib/install/targets/opencode-catalog.sh"
@@ -115,20 +114,10 @@ opencode_build_package() {
     run_repo_style_format_modified
 }
 
-# opencode_legacy_cleanup — retire the installer-owned file-copy leftovers. A
-# refusal is reported and never fatal: the package route does not depend on it.
-opencode_legacy_cleanup() {
-    printf '\n%sopencode: retire installer-owned legacy copies%s\n' "${BOLD}" "${NC}"
-    if ! run_legacy_cleanup opencode; then
-        warn "opencode legacy cleanup kept every file-copy leftover (see above); resolve it, then re-run: ${CLI_NAME:-./install.sh} ${COMMAND} --target opencode"
-    fi
-}
-
 # opencode_base_step — build (local mode), merge the plugins entry, then
-# retire the file-copy leftovers once the package is confirmed loadable
-# (opencode_package.py check). A refused (symlinked) config, a user-owned
-# ycc-opencode entry, or an unconfirmed package keeps the legacy copy and
-# warns; only a real error aborts.
+# confirm the package is loadable (opencode_package.py check). A refused
+# (symlinked) config, a user-owned ycc-opencode entry, or an unconfirmed
+# package warns; only a real error aborts.
 opencode_base_step() {
     opencode_build_package
     local dest rc=0
@@ -144,7 +133,7 @@ opencode_base_step() {
     case "${rc}" in
         0) step_enabled mcp && optin_record_step opencode mcp ;;
         2|4)
-            warn "opencode: ${OPENCODE_PACKAGE_NAME} not registered (see above); file-copy install retained"
+            warn "opencode: ${OPENCODE_PACKAGE_NAME} not registered (see above)"
             return 0
             ;;
         *)
@@ -152,13 +141,8 @@ opencode_base_step() {
             exit 1
             ;;
     esac
-    rc=0
-    python3 "${OPENCODE_PACKAGE_HELPER}" check --mode "${MODE:-local}" || rc=$?
-    if [[ ${rc} -eq 0 ]]; then
-        opencode_legacy_cleanup
-    else
-        warn "opencode: legacy cleanup skipped until ${OPENCODE_PACKAGE_NAME} is confirmed loadable (see above)"
-    fi
+    python3 "${OPENCODE_PACKAGE_HELPER}" check --mode "${MODE:-local}" \
+        || warn "opencode: ${OPENCODE_PACKAGE_NAME} is not confirmed loadable yet (see above)"
     info "Restart opencode (>= 2.0.30) to load ${OPENCODE_PACKAGE_NAME}; its commands are /ycc:<skill>."
 }
 
@@ -207,7 +191,7 @@ opencode_rules_step() {
 }
 
 # ---------------------------------------------------------------------------
-# opencode sync (base: the npm plugin entry + legacy cleanup; settings; rules)
+# opencode sync (base: the npm plugin entry; settings; rules)
 # ---------------------------------------------------------------------------
 sync_opencode_target() {
     validate_only_steps "opencode"
@@ -222,7 +206,7 @@ sync_opencode_target() {
 }
 
 # ---------------------------------------------------------------------------
-# opencode remove (base: take the entry back + legacy cleanup; settings; rules)
+# opencode remove (base: take the entry back; settings; rules)
 # ---------------------------------------------------------------------------
 remove_opencode_target() {
     validate_only_steps "opencode"
@@ -254,13 +238,12 @@ remove_opencode_target() {
         [[ "${FORCE:-0}" == "1" ]] && force=(--force)
         opencode_package remove --destination "${dest}" "${force[@]}" || rc=$?
         if [[ ${rc} -eq 2 ]]; then
-            warn "opencode: ${dest} left unchanged (see above); legacy cleanup skipped"
+            warn "opencode: ${dest} left unchanged (see above)"
         elif [[ ${rc} -ne 0 ]]; then
             err "could not remove the ${OPENCODE_PACKAGE_NAME} plugins entry from ${dest}"
             exit 1
         else
             [[ "${DRY_RUN:-0}" == "1" ]] || optin_drop_step opencode mcp
-            opencode_legacy_cleanup
         fi
         ran=1
     fi

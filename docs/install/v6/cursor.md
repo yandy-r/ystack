@@ -63,9 +63,8 @@ From a checkout, `install.sh` registers the same marketplace and prints the
 `base` runs `agent plugin marketplace add https://github.com/yandy-r/ystack`
 (skipped when already registered; local mode registers the same URL because
 Cursor rejects filesystem marketplaces), prints the `/plugins` hint naming the
-packages the requested intents need, and retires the proven installer-owned
-copies v6.0–v6.2 wrote (see
-[Automatic Legacy Cleanup](../README.md#automatic-legacy-cleanup)). The
+packages the requested intents need. It does not remove the copies v6.0–v6.2
+wrote (see [Upgrading From A Pre-Native Install](../README.md#upgrading-from-a-pre-native-install)). The
 `settings` step merges `packages/cursor/installer-fallback/config/cli-config.json`
 into `~/.cursor/cli-config.json` only with `--global`. `install --package` maps
 every package to `base` (the hint names it) plus `settings`. Neither route
@@ -98,33 +97,16 @@ naming unknown events silenced the whole file in the spike. `ycc-hooks@ycc`
 ships `sessionStart` only. `WorktreeCreate` is unavailable — not implemented
 anywhere for Cursor. The settings-only `cli-config.json` registers no hooks.
 
-## Duplicates and legacy cleanup
+## Duplicates and legacy installs
 
 `~/.cursor/skills/<name>` file copies and plugin skills
 (`~/.cursor/plugins/.../skills/<name>`) do **not** share a dedupe key — both
-stay, and the runtime will not collapse them. The installer's `base` step
-therefore retires the copies v6.0–v6.2 wrote, in this order:
-
-1. recorded installer-owned command wrappers in `~/.cursor/commands/`, the
-   `sessionStart` registration in `~/.cursor/hooks.json`, and its script,
-   through their ownership-checked removers (every decision is preflighted
-   first; an edited, unproven, malformed, or symlinked carrier stops the
-   Cursor cleanup before skills, agents, or rules change, so no active wrapper
-   ever references a deleted skill);
-2. entries under `~/.cursor/{skills,agents,rules}` only when byte-identical to
-   the canonical packaged source or the staged installer projection, or when
-   they are exactly owned symlinks (the projection covers installer-specific
-   skill paths, `init`, and `_shared` helpers; shared helpers stay while any
-   skills remain);
-3. the managed servers recorded as ycc-written in `~/.cursor/mcp.json`, and
-   `~/.cursor/CLAUDE.md` / `AGENTS.md` links to this checkout.
-
-Recorded names alone never authorize deletion. Edited, differing, or unknown
-entries and foreign links stay and are reported. Project
-`<project>/.cursor/mcp.json` files are not touched. The cleanup preserves user
-data, is safe to repeat, and does **not** install the Cursor plugins or verify
-a native installed plugin at runtime: select the packages in `/plugins` as
-described under [Install](#install).
+stay, and the runtime will not collapse them. Through v6.6.x, the installer's
+`base` step retired the copies v6.0–v6.2 wrote; from v6.7.0 it does not.
+Remove the ycc command wrappers, `sessionStart` hook, `~/.cursor/{skills,agents,rules}`
+copies, managed `~/.cursor/mcp.json` servers, and `~/.cursor/CLAUDE.md` /
+`AGENTS.md` links by hand; see
+[Upgrading From A Pre-Native Install](../README.md#upgrading-from-a-pre-native-install).
 
 ## Secrets
 
@@ -138,5 +120,4 @@ package or this document.
 - `docs/internal/cursor-native-packages.md` (YAN-1132 generator + gates)
 - `docs/internal/adr/0001-package-model-and-versioning.md` (package matrix)
 - `scripts/lib/install/targets/cursor.sh` (intent mapping; marketplace registration and `/plugins` hint)
-- `scripts/install_migrate.py` (`Migration.cursor`, `retire_cursor_carriers`: the proven legacy cleanup)
 - `packages/cursor/installer-fallback/config/cli-config.json` (settings only; no registered hooks)

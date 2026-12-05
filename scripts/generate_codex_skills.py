@@ -288,18 +288,14 @@ def write_tree(
     dry_run: bool,
     *,
     native_paths: bool = False,
-    expand_home: bool = True,
 ) -> set[Path]:
     """Render the Codex skill tree under dest_root; return the relative paths written.
 
     ``native_paths=False`` is the pre-listing legacy render. It now expands
     quoted ``"~/.codex/`` helper fallbacks to ``"${HOME}/.codex/`` (SC2088),
-    so the shell-path validator now covers it like every other render.
-    ``expand_home=False`` reproduces the pre-fix legacy bytes — the exact form
-    older releases installed — and exists only for install_migrate.py's
-    ownership proofs; that render is never committed.
-    The flag applies to the native render too; it emits no quoted ``"~/.codex/``
-    paths, so its output is byte-identical either way.
+    so the shell-path validator now covers it like every other render. The
+    native render emits no quoted ``"~/.codex/`` paths, so the expansion leaves
+    it unchanged.
     """
     aliases = load_agent_aliases()
     written: set[Path] = set()
@@ -372,10 +368,9 @@ def write_tree(
                         transformed = rewrite_native_paths(transformed, out.relative_to(dest_root))
                     else:
                         transformed = rewrite_shared_reference_paths(transformed, out.relative_to(dest_root))
-                if expand_home:
-                    # SC2088: a quoted "~/.codex/" never expands in shell code
-                    # or in Markdown shell snippets; native output has none left.
-                    transformed = expand_quoted_home(transformed, ".codex/", out.suffix)
+                # SC2088: a quoted "~/.codex/" never expands in shell code
+                # or in Markdown shell snippets; native output has none left.
+                transformed = expand_quoted_home(transformed, ".codex/", out.suffix)
                 if rel.parts and rel.parts[0] == "bundle-release":
                     transformed = restore_bundle_release_source_paths(transformed)
                 transformed = transformed.replace("\x00RELEASE_MODEL_CLAUDE_FILE\x00", "CLAUDE.md")

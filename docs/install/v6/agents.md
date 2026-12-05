@@ -2,7 +2,7 @@
 
 The `agents` target stays **file-copy only** in v6: there is no native
 package and no marketplace. `install.sh install --package` does not apply to
-it, and `install.sh` runs no legacy cleanup for it. The install how-to is
+it. The install how-to is
 [agents Install](../agents.md); this page records the `npx skills` evidence.
 
 ## Install (skills-only file copy)

@@ -36,10 +36,6 @@ MANIFEST = Path(".claude-plugin/plugin.json")
 PLUGIN_HOOK_COMMAND = 'bash "${CLAUDE_PLUGIN_ROOT}/hooks/worktree-create.sh"'
 
 
-def serialized(payload: object) -> bytes:
-    return (json.dumps(payload, indent=2, ensure_ascii=False) + "\n").encode("utf-8")
-
-
 def with_claude_runtime(model: PackageModel, key: str, **changes: Any) -> PackageModel:
     """Return a model whose Claude runtime entry for ``key`` has ``changes`` applied."""
 
@@ -73,12 +69,6 @@ class ClaudeNativePackageTests(unittest.TestCase):
         patcher = patch.object(generator, name, value)
         patcher.start()
         self.addCleanup(patcher.stop)
-
-    def patch_settings(self, hooks: object) -> None:
-        """Point the generator at a temp settings file with the given hook registrations."""
-        source = self.tmp / "settings.json"
-        source.write_text(json.dumps({"hooks": hooks}), encoding="utf-8")
-        self.patch_generator("SOURCE_SETTINGS_PATH", source)
 
     def assert_all_modes_raise(self, dest: Path, pattern: str) -> None:
         actions: tuple[Callable[[], object], ...] = (
@@ -149,7 +139,6 @@ class ClaudeNativePackageTests(unittest.TestCase):
             registrations,
             {"hooks": {"WorktreeCreate": [{"hooks": [{"type": "command", "command": PLUGIN_HOOK_COMMAND}]}]}},
         )
-        self.assertNotIn(generator.INSTALLER_HOOK_COMMAND, (self.dest / HOOKS_ROOT / HOOK_REGISTRATIONS).read_text())
         script = self.dest / HOOKS_ROOT / HOOK_SCRIPT
         self.assertEqual(script.read_bytes(), (REPO_ROOT / generator.SOURCE_HOOK_PATH).read_bytes())
         self.assertTrue(script.stat().st_mode & 0o100)
@@ -157,43 +146,15 @@ class ClaudeNativePackageTests(unittest.TestCase):
         self.assertEqual(set(self.snapshot(self.dest / HOOKS_ROOT)), {MANIFEST, HOOK_REGISTRATIONS, HOOK_SCRIPT})
         self.assertFalse((self.dest / HOOKS_ROOT / UNREGISTERED_HOOK).exists())
 
-    def test_hook_copy_mode_follows_source_and_registration_options_survive(self) -> None:
+    def test_hook_copy_mode_follows_source(self) -> None:
         script = self.tmp / "worktree-create.sh"
         script.write_bytes((REPO_ROOT / generator.SOURCE_HOOK_PATH).read_bytes())
         script.chmod(0o644)
         self.patch_generator("SOURCE_HOOK_PATH", script)
-        installer = {"type": "command", "command": generator.INSTALLER_HOOK_COMMAND, "timeout": 300}
-        self.patch_settings({"WorktreeCreate": [{"matcher": "*", "hooks": [installer]}]})
         generator.write_all(self.dest)
-        expected = {
-            "hooks": {
-                "WorktreeCreate": [
-                    {
-                        "matcher": "*",
-                        "hooks": [{"type": "command", "command": PLUGIN_HOOK_COMMAND, "timeout": 300}],
-                    }
-                ]
-            }
-        }
-        self.assertEqual((self.dest / HOOKS_ROOT / HOOK_REGISTRATIONS).read_bytes(), serialized(expected))
         copied = self.dest / HOOKS_ROOT / HOOK_SCRIPT
         self.assertEqual(copied.read_bytes(), script.read_bytes())
         self.assertFalse(copied.stat().st_mode & 0o100)
-
-    def test_unsupported_hook_registrations_fail_before_writes(self) -> None:
-        installer = {"type": "command", "command": generator.INSTALLER_HOOK_COMMAND}
-        cases = {
-            "event": {"SessionStart": [{"hooks": [installer]}]},
-            "command": {"WorktreeCreate": [{"hooks": [{"type": "command", "command": "bash no/such.sh"}]}]},
-            "type": {"WorktreeCreate": [{"hooks": [{**installer, "type": "script"}]}]},
-            "shape": {"WorktreeCreate": [{"matcher": "*"}]},
-            "not-array": {"WorktreeCreate": {"hooks": [installer]}},
-        }
-        for label, hooks in cases.items():
-            with self.subTest(label=label):
-                self.patch_settings(hooks)
-                self.assert_all_modes_raise(self.dest, "unsupported|must contain|must be an array")
-                self.assertFalse(self.dest.exists())
 
     def test_unsupported_components_fail_before_writes(self) -> None:
         model = load_package_model()

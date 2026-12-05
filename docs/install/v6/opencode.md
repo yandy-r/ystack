@@ -80,31 +80,17 @@ runs the generator in `--check` mode to catch committed drift.
 OpenCode applies config skills, agents and commands (`~/.config/opencode`, a
 project's `.opencode/`) after user plugins. A same-ID file therefore replaces
 the package definition (agents field-blend over it), and a config MCP server
-with the same name wins. That is why `install.sh` retires the file copies older
-releases wrote (see below). A copy you edited stays and keeps shadowing the
-package until you remove it.
+with the same name wins, so remove the file copies older releases wrote (see
+below); a leftover copy keeps shadowing the package until you do.
 
-## Legacy cleanup
+## Legacy installs
 
 Before YAN-1973, `install.sh --target opencode` copied
 `.opencode-plugin/{skills,agents,commands,shared,ycc-sensitive-guard}` into
 `~/.config/opencode/`, merged `mcp.servers` into `opencode.json`, and merged a
-`./ycc-sensitive-guard` `plugins` item. The `base` step now retires that state
-automatically, after it writes the package entry (and only once
-`opencode.json` loads the package), and `remove --intent base` runs the same
-cleanup:
-
-- A unit entry goes only when it is byte-identical to the current
-  `.opencode-plugin/` copy or to any version committed in this checkout's
-  history. Edited and foreign entries are kept and reported.
-- `shared/` stays while a retained skill may need it; the guard directory stays
-  while `opencode.json` still loads `./ycc-sensitive-guard`.
-- The `mcp.servers` entries and the `./ycc-sensitive-guard` item go only with
-  merge-state ownership proof, and only when unedited.
-- Symlinked config or unit directories are skipped. A refusal warns and never
-  fails the run.
-
-See [Legacy Cleanup](../opencode.md#legacy-cleanup) for the full table.
+`./ycc-sensitive-guard` `plugins` item. Through v6.6.x the `base` step retired
+that state automatically; from v6.7.0 it does not. See
+[Legacy Installs](../opencode.md#legacy-installs).
 
 ## Publication
 
@@ -155,7 +141,6 @@ default definition with an id and an effect or setup function.`). The config
 - `scripts/generate_opencode_package.py` (generator, engine floor, package paths)
 - `scripts/opencode_package.py` (the `plugins` entry: local and repo specs,
   in-place replacement, ownership)
-- `scripts/install_migrate.py` (`Migration.opencode`, the legacy cleanup)
 - `packages/opencode/ycc-opencode/{package.json,index.js,registration.json,README.md}`
   (generated version, V2 registrations, command namespace, coexistence behavior)
 - `.github/workflows/release.yml` and `scripts/opencode_npm_release.py`

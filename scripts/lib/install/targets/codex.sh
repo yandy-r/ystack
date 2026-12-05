@@ -210,8 +210,6 @@ sync_codex_target() {
         step=$((step + 1))
         printf '\n%s[%d/%d] Install native Codex package (ycc)%s\n' "${BOLD}" "$step" "$total" "${NC}"
         codex_native_packages install ycc
-        # The packages are installed: a refused cleanup leaves only legacy leftovers behind.
-        run_legacy_cleanup codex || warn "legacy cleanup skipped: legacy ycc@local-ycc-plugins files were retained (see the message above); rerun this base step to retry"
         retire_default_mcp codex
     fi
 
@@ -220,7 +218,6 @@ sync_codex_target() {
         printf '\n%s[%d/%d] Install native Codex MCP package (ycc-mcp)%s\n' "${BOLD}" "$step" "$total" "${NC}"
         codex_native_packages install ycc-mcp
         optin_record_step codex mcp
-        run_legacy_cleanup codex || warn "legacy cleanup skipped: the legacy Codex [mcp_servers] tables were retained (see the message above); rerun this step to retry"
     fi
 
     if [[ $do_settings -eq 1 ]]; then
@@ -307,10 +304,6 @@ remove_codex_target() {
             codex_native_settings --remove
         fi
         settings_legacy_hint codex codex-config "$(codex_settings_global_dest)"
-    fi
-    if step_enabled base; then
-        # Retire whatever the retired legacy installer left behind as well.
-        run_legacy_cleanup codex || warn "legacy cleanup skipped: legacy ycc@local-ycc-plugins files were retained (see the message above)"
     fi
     printf '\n%sCodex remove complete.%s\n' "${BOLD}" "${NC}"
 }

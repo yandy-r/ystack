@@ -110,52 +110,31 @@ to project scope. Cursor and OMP settings, Codex MCP and the opencode package
 entry are global only. See [Project Vs Global Scope](#project-vs-global-scope).
 To undo any of it, see [Removing Installed Config](#removing-installed-config).
 
-### Automatic Legacy Cleanup
+### Upgrading From A Pre-Native Install
 
-Older ycc releases installed Claude, Codex, Cursor, OMP and opencode through
-copied files, merged MCP and hook config, and links. A successful native install
-on those targets retires that legacy state automatically, in the same `install`
-or `sync` run; `remove` of the `base` step runs the same cleanup on Claude,
-Codex, Cursor and opencode. There is no separate command to run.
+Releases before v6.3.0 installed Claude, Codex, Cursor, OMP and opencode through
+copied files, merged MCP and hook config, and links. Through v6.6.x, the
+installer retired that legacy state automatically. From v6.7.0 it no longer
+does: `install`, `sync` and `remove` touch only the native packages and the
+config they manage today.
 
-The cleanup removes only entries it can prove the installer wrote: a recorded
-ownership hash, an entry recorded in `~/.config/ycc/installed-units.json`, a
-byte-identical copy of the shipped source, or a symlink that points at this
-checkout. It never deletes user data. Edited, foreign or uncertain entries stay
-and are reported with a `[!!] kept <path>: <reason>` line. Symlinked config files
-are kept rather than written through. The cleanup installs nothing, is safe to
-repeat, and `--dry-run` previews it.
+If a machine still carries a pre-native install, run one `sync` from a v6.6.x
+checkout first (`git checkout v6.6.0`, then
+`./install.sh sync --target <targets> --intent base`), then return to `main`.
+That run retires only what it can prove ycc wrote and keeps edited or foreign
+entries. Alternatively, remove the leftovers by hand:
 
-| Target | What the cleanup retires                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| claude | Standalone copies in `~/.claude/skills` and `~/.claude/agents`, and the legacy `~/.claude/commands` wrappers ycc recorded. The installer-written `WorktreeCreate` hook commands in `~/.claude/settings.json` and the `~/.claude/hooks` link, once `ycc-hooks@ycc` is enabled there. The managed MCP servers in `~/.claude.json`, once `ycc-mcp@ycc` is enabled there. Old `local-ycc-plugins` entries. Global files only; project files stay. |
-| codex  | The `ycc@local-ycc-plugins` enablement and the managed `[mcp_servers.*]` in `~/.codex/config.toml`, the `~/.codex/plugins/ycc` and `~/.agents/plugins/ycc` links, the `~/.codex/plugins/cache/local-ycc-plugins/ycc` snapshot (also when it matches an older release in this checkout's git history), the legacy catalog entry, and installer copies in `~/.codex/skills`. Everything under `~/.codex/agents` is kept.                        |
-| cursor | Recorded command wrappers in `~/.cursor/commands`, the owned `sessionStart` hook (script and `~/.cursor/hooks.json` entry), byte-identical copies in `~/.cursor/{skills,agents,rules}`, the managed servers in `~/.cursor/mcp.json`, and `~/.cursor/CLAUDE.md` / `AGENTS.md` links to this checkout. Project `<project>/.cursor/mcp.json` files are not touched.                                                                              |
-| omp    | An `omp plugin link` of a ycc package from this checkout and a `ycc` marketplace registered at the checkout root. They are retired before the native install, which reinstalls the packages in the same scopes. See [omp.md](omp.md#legacy-cleanup).                                                                                                                                                                                          |
+| Target   | Legacy leftovers to remove                                                                                                                                                                                                                                                                             |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| claude   | ycc copies in `~/.claude/skills`, `~/.claude/agents` and `~/.claude/commands`; the `WorktreeCreate` entry running `bash ~/.claude/hooks/worktree-create.sh` in `~/.claude/settings.json` and the `~/.claude/hooks` link; ycc MCP servers in `~/.claude.json`.                                          |
+| codex    | The `ycc@local-ycc-plugins` table and ycc `[mcp_servers.*]` tables in `~/.codex/config.toml`, the `~/.codex/plugins/ycc` and `~/.agents/plugins/ycc` links, `~/.codex/plugins/cache/local-ycc-plugins/`, the `ycc` entry in `~/.agents/plugins/marketplace.json`, and ycc copies in `~/.codex/skills`. |
+| cursor   | ycc copies in `~/.cursor/{skills,agents,rules,commands}`, the ycc `sessionStart` entry in `~/.cursor/hooks.json` and its script, ycc servers in `~/.cursor/mcp.json`, and `~/.cursor/CLAUDE.md` / `AGENTS.md` links to this checkout.                                                                  |
+| omp      | An `omp plugin link` of a ycc package from this checkout, and a `ycc` marketplace registered at the checkout root. The native install refuses both until they are gone; see [omp.md](omp.md#legacy-installs).                                                                                          |
+| opencode | ycc copies in `~/.config/opencode/{skills,agents,commands,shared,ycc-sensitive-guard}`, the `./ycc-sensitive-guard` `plugins` item and ycc `mcp.servers` entries in `~/.config/opencode/opencode.json`.                                                                                                |
 
-On opencode, the cleanup retires byte-identical copies in
-`~/.config/opencode/{skills,agents,commands,shared,ycc-sensitive-guard}` (the
-current bundle or any version in this checkout's history), plus the managed
-`mcp.servers` and the `./ycc-sensitive-guard` `plugins` item in
-`~/.config/opencode/opencode.json` when ycc's state records writing them. After
-an install it runs only once that file loads `@yandy-r/ycc-opencode`. See
-[opencode.md](opencode.md#legacy-cleanup).
-
-On Claude, the hook and MCP cleanup needs explicit proof that the native
-package replaced them: `ycc-hooks@ycc` or `ycc-mcp@ycc` set to `true` in
-`enabledPlugins` of `~/.claude/settings.json`. Enabling `ycc-all@ycc` alone is
-not that proof. Until then the cleanup prints
-`Claude hooks retained: ycc-hooks@ycc is not explicitly enabled` (or the MCP
-equivalent) and leaves those entries. User hook commands in the same event
-stay. A plugin hook and a leftover settings hook for the same event both run,
-so install `ycc-hooks@ycc` at user scope (`--global`) to retire the legacy
-global hook.
-
-On Codex, the cleanup runs only when this checkout carries an eligible native
-`ycc` catalog; otherwise it prints `Codex native gate failed: …`, leaves the
-legacy files intact, and the installer warns `legacy cleanup skipped` without
-failing the run. A shallow clone that lacks the commit of an older snapshot
-keeps that snapshot and prints `git fetch --unshallow`.
+A leftover Claude settings hook and the `ycc-hooks@ycc` plugin hook for the same
+event both run, and a leftover MCP server with the same name as a package's
+server wins over it, so remove those first.
 
 ### `ycc` Command On PATH
 
@@ -485,10 +464,9 @@ accounts or credentials.
 
 Older opencode installs merged the GitHub server into `opencode.json` as
 `github-mcp-server stdio`, `npx @modelcontextprotocol/server-github`, or the
-bare `https://api.githubcopilot.com/mcp` URL. The opencode legacy cleanup takes
-back those `mcp.servers` entries only when ycc's state records writing them and
-you have not edited them; a server with the same name in your config still
-wins over the package's, so remove an edited leftover by hand.
+bare `https://api.githubcopilot.com/mcp` URL. A server with the same name in
+your config wins over the package's, so remove such a leftover by hand (see
+[Upgrading From A Pre-Native Install](#upgrading-from-a-pre-native-install)).
 
 ### Selecting Plugins
 
@@ -569,7 +547,7 @@ per-event selection.
 ./install.sh remove --target codex --intent settings,rules      # project settings + global rules
 ./install.sh remove --target codex --intent settings,plugins,rules --global
 ./install.sh remove --target all --intent base,settings,rules,hooks,plugins,mods
-./install.sh remove --target opencode --intent base                # the plugins entry + legacy cleanup
+./install.sh remove --target opencode --intent base                # the plugins entry
 ./install.sh remove --target opencode --intent plugins --plugins oh-my-opencode-slim --purge-cache --global
 ```
 
@@ -598,9 +576,6 @@ taken back:
 | `skills`, `agents`, `commands` | agents and Codex custom agents: the standalone entries ycc recorded (or that are still identical to the bundle). Never your own entries without `--force`. opencode: nothing (a notice).                                                                                                                                                                                                                                          |
 | `mods` (claude)                | Uninstalls each mod and the `ycc-mods` marketplace. With `--mods`, only the named mods; the marketplace stays while another ycc mod is still listed in `enabledPlugins`.                                                                                                                                                                                                                                                          |
 
-- `remove` on the `base` step of claude, codex, cursor and opencode also runs
-  the [legacy cleanup](#automatic-legacy-cleanup) for that target (omp retires
-  its legacy state on install, before the native packages go in).
 - opencode `remove --intent base` keeps a ycc-opencode entry it did not write
   (another version or checkout you added by hand) unless `--force`.
 - A managed value you edited is kept with a warning; `--force` removes it.

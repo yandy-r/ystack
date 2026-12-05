@@ -6,7 +6,6 @@ registration (``codex plugin marketplace add``), ``codex plugin add`` of the
 requested packages, scoped plugin enablement, and the ownership record that
 makes removal safe. The Codex CLI (>= 0.160, ``codex plugin``) is required to
 install; removal still retires owned snapshots and config without it.
-Legacy links, caches and config are retired separately by install_migrate.py.
 Settings and removal accept ``--dry-run`` to report ownership-aware changes
 without updating config, native caches, backups, or ownership state.
 """

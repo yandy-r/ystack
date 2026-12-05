@@ -128,32 +128,14 @@ Spike test versions are data points, not claimed minimums:
   `installer-fallback` in `packages.json` is an internal modeling key, never
   an installable ID.
 
-## Legacy Cleanup
+## Legacy Installs
 
 Releases before v6.3.0 merged the `WorktreeCreate` hook into
 `~/.claude/settings.json` (with a `~/.claude/hooks` link), merged MCP servers
 into `~/.claude.json`, and copied standalone skills and agents into
-`~/.claude/`. A successful `install.sh` native install retires that state
-automatically; see
-[Automatic Legacy Cleanup](../README.md#automatic-legacy-cleanup).
-
-Hook cleanup requires `ycc-hooks@ycc` to be explicitly enabled in
-`~/.claude/settings.json`, and MCP cleanup requires `ycc-mcp@ycc` to be
-explicitly enabled there. `ycc-all@ycc` enablement alone is not evidence that
-either dependency is installed and enabled. Without that enablement the
-cleanup prints `Claude hooks retained: ycc-hooks@ycc is not explicitly enabled`
-and `Claude MCP retained: ycc-mcp@ycc is not explicitly enabled`, and leaves
-those entries alone.
-
-The cleanup prunes only proven installer-owned hook commands (legacy
-managed-state or source-hash proof), preserving user commands even within the
-same event group; this uses command-level pruning in
-`scripts/merge_managed_config.py`, not whole-event removal. Managed global MCP
-entries are removed only with ownership proof; project MCP files are not
-touched. The `~/.claude/hooks` link goes only while it points at this
-checkout and no remaining hook command uses it. Symlinked configuration files
-are retained with a notice. Repeating the cleanup is safe. It is not a Claude
-session, MCP execution, or hook-dispatch check.
+`~/.claude/`. Through v6.6.x, `install.sh` retired that state automatically;
+from v6.7.0 it does not. See
+[Upgrading From A Pre-Native Install](../README.md#upgrading-from-a-pre-native-install).
 
 ## Duplicates And Coexistence
 

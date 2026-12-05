@@ -135,9 +135,7 @@ The recommendation in `docs/research/ystack/recommendation.md` is qualified by
 Claude Code has no separate ycc command-wrapper layer. Public skills are native slash
 invocations (`/ycc:<name>`); `user-invocable: false` hides a skill from the slash menu.
 Claude `skills`, `agents` and `commands` intents map to the `ycc@ycc` plugin; the
-installer writes no standalone copies. Its legacy cleanup retires only wrappers and
-copies recorded in installer ownership state (or identical to the bundle). Foreign
-wrappers are never touched.
+installer writes no standalone copies.
 
 **INVOCATION POLICY**
 `disable-model-invocation: true` is source frontmatter for manual-only skills; it is
