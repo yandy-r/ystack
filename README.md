@@ -9,7 +9,7 @@ A single Claude Code plugin (`ycc`) bundling workflow orchestration, parallel pl
 
 <!-- BEGIN:GENERATED-COUNTS -->
 
-The source plugin ships **51 skills**, **50 slash-invocable skills**, and **56 agents**.
+The source plugin ships **51 skills**, **50 slash-invocable skills**, and **54 agents**.
 
 <!-- END:GENERATED-COUNTS -->
 
@@ -83,15 +83,15 @@ single-plugin parity rather than because scripts import them.
 
 <!-- BEGIN:GENERATED-AGENTS -->
 
-The plugin bundles **56** specialized agents covering codebase analysis, language experts (Go, Rust, Python, TypeScript), reviewers, planners, documenters, and infrastructure architects.
+The plugin bundles **54** specialized agents covering codebase analysis, language experts (Go, Rust, Python, TypeScript), reviewers, planners, documenters, and infrastructure architects.
 
 <details>
-<summary>Full agent list (56 agents, grouped by role)</summary>
+<summary>Full agent list (54 agents, grouped by role)</summary>
 
 - **Language experts & implementors** (12): `frontend-ui-developer`, `go-api-architect`, `go-expert-architect`, `nextjs-ux-ui-expert`, `nodejs-backend-architect`, `nodejs-backend-developer`, `python-developer`, `python-expert-architect`, `rust-build-resolver`, `rust-expert-architect`, `typescript-developer`, `typescript-expert-architect`
-- **Code review & quality** (7): `backport-conflict-resolver`, `code-reviewer`, `code-simplifier`, `pr-comment-fixer`, `release-fix-applier`, `review-fixer`, `rust-reviewer`
+- **Code review & quality** (6): `backport-conflict-resolver`, `code-reviewer`, `pr-comment-fixer`, `release-fix-applier`, `review-fixer`, `rust-reviewer`
 - **Research & discovery** (10): `code-explorer`, `code-finder`, `code-researcher`, `codebase-advisor`, `feature-researcher`, `library-docs-writer`, `practices-researcher`, `prp-researcher`, `research-specialist`, `root-cause-analyzer`
-- **Architecture & planning** (5): `architect`, `architecture-analyst`, `code-architect`, `planner`, `test-strategy-planner`
+- **Architecture & planning** (4): `architect`, `architecture-analyst`, `planner`, `test-strategy-planner`
 - **Documentation** (7): `api-docs-expert`, `api-documenter`, `code-documenter`, `docs-git-committer`, `documentation-writer`, `feature-writer`, `readme-generator`
 - **Infrastructure & DevOps** (7): `ansible-automation-expert`, `cloudflare-architect`, `cloudflare-developer`, `reverse-proxy-architect`, `systems-engineering-expert`, `terraform-architect`, `terraform-developer`
 - **Databases** (3): `database-architect`, `db-modifier`, `sql-database-developer`

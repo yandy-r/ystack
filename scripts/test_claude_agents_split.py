@@ -274,7 +274,7 @@ class RealTreeTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             report = build_and_validate(REPO_ROOT / "ycc", Path(tmp))
         self.assertEqual(report.errors, [])
-        self.assertEqual(report.agents, 56)
+        self.assertEqual(report.agents, 54)
         for skill in ("feature-research", "plan-workflow", "git-workflow", "clean", "implement-plan", "releaser"):
             self.assertIn(skill, report.dispatching_skills)
         self.assertIn("agent:release-fix-applier", report.dispatching_skills["releaser"])

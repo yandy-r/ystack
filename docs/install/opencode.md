@@ -466,11 +466,11 @@ Beyond that root model, every agent under `ycc/agents/` (plus the built-in
 in the generated `agents` block — not just `general`/`explore` on the
 `#subagent` variant. Assignments are tiered by intended capability:
 
-| Tier                          | Sample Model           | Intended Roles                                                                                                           |
-| ----------------------------- | ---------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| Deep architecture / high-risk | `openai/gpt-6-astra`   | e.g. `architect`, `code-architect`, `root-cause-analyzer`, `db-modifier`, `go-expert-architect`, `rust-expert-architect` |
-| Docs / lookup / routine       | `openai/gpt-5.6-terra` | e.g. `docs-git-committer`, `code-finder`, `api-documenter`, `documentation-writer`, `readme-generator`                   |
-| Everything else               | `openai/gpt-5.6-sol`   | General implementation, review, and specialty agents                                                                     |
+| Tier                          | Sample Model           | Intended Roles                                                                                         |
+| ----------------------------- | ---------------------- | ------------------------------------------------------------------------------------------------------ |
+| Deep architecture / high-risk | `openai/gpt-6-astra`   | e.g. `architect`, `root-cause-analyzer`, `db-modifier`, `go-expert-architect`, `rust-expert-architect` |
+| Docs / lookup / routine       | `openai/gpt-5.6-terra` | e.g. `docs-git-committer`, `code-finder`, `api-documenter`, `documentation-writer`, `readme-generator` |
+| Everything else               | `openai/gpt-5.6-sol`   | General implementation, review, and specialty agents                                                   |
 
 **These values are placeholders.** Unlike Claude and Codex, opencode's usable
 catalog depends on which provider subscriptions and models you have configured,
