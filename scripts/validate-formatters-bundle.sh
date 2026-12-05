@@ -64,24 +64,6 @@ if git -C "$tmp_root" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
   exit 1
 fi
 
-python3 - "${REPO_ROOT}/scripts/style.sh" "${BUNDLE_ROOT}/style.sh" <<'PY'
-import re, sys
-
-def extract(path: str) -> list[str]:
-    text = open(path, encoding="utf-8").read()
-    match = re.search(r'BUNDLE_MANAGED_FILES=\(\n(.*?)\n\)', text, re.S)
-    if not match:
-        raise SystemExit(f"validate-formatters-bundle: could not parse BUNDLE_MANAGED_FILES from {path}")
-    return re.findall(r'"([^"]+)"', match.group(1))
-
-root_files = extract(sys.argv[1])
-bundle_files = extract(sys.argv[2])
-if root_files != bundle_files:
-    raise SystemExit(
-        "validate-formatters-bundle: root scripts/style.sh managed files are out of sync with source-of-truth bundle"
-    )
-PY
-
 ts_auto_dir="${tmp_root}/ts-auto"
 mkdir -p "${ts_auto_dir}/src"
 cat > "${ts_auto_dir}/package.json" <<'EOF'
@@ -285,6 +267,44 @@ if grep -Fq 'skipping symlink link.md' "${git_link_stderr}"; then
   echo "validate-formatters-bundle: tracked-and-linted symlink target should skip silently" >&2
   exit 1
 fi
+
+# --- In-place use: this repo calls the bundle instead of vendoring a copy. ---
+# Without a vendored scripts/lib/shellcheck-version.sh, the resolver falls back
+# to the pin next to itself.
+inplace_dir="${tmp_root}/inplace"
+mkdir -p "$inplace_dir"
+inplace_pin="$(
+  # shellcheck source=../ycc/skills/formatters/scripts/bundle/lib/shellcheck-resolve.sh
+  source "${BUNDLE_ROOT}/lib/shellcheck-resolve.sh"
+  read_shellcheck_pinned_version "$inplace_dir"
+)"
+bundle_pin="$(
+  # shellcheck source=../ycc/skills/formatters/scripts/bundle/lib/shellcheck-version.sh
+  source "${BUNDLE_ROOT}/lib/shellcheck-version.sh"
+  shellcheck_pinned_version
+)"
+assert_eq "$inplace_pin" "$bundle_pin" "in-place shellcheck pin falls back to the bundle helper"
+
+# SHELLCHECK_INSTALL_ROOT points the installer at the calling project's tools/.
+# A fake binary at the pinned version keeps this offline (the installer exits early).
+mkdir -p "${inplace_dir}/tools"
+printf '#!/usr/bin/env bash\necho "version: %s"\n' "$bundle_pin" > "${inplace_dir}/tools/shellcheck"
+chmod +x "${inplace_dir}/tools/shellcheck"
+install_out="$(SHELLCHECK_INSTALL_ROOT="$inplace_dir" bash "${BUNDLE_ROOT}/install-shellcheck.sh")"
+assert_eq "$install_out" "shellcheck ${bundle_pin} already installed at ${inplace_dir}/tools/shellcheck" \
+  "SHELLCHECK_INSTALL_ROOT selects the install root"
+
+# The repo's own extra excludes live in .style-excludes as configuration.
+repo_excluded="$(
+  # shellcheck source=../ycc/skills/formatters/scripts/bundle/lib/excludes.sh
+  source "${BUNDLE_ROOT}/lib/excludes.sh"
+  style_load_extra_excludes "$REPO_ROOT"
+  for rel in .omp-plugin/x packages/opencode/x packages/omp/x packages/pi/x scripts/sync.sh; do
+    if path_is_excluded "$rel"; then printf '%s ' "$rel"; fi
+  done
+)"
+assert_eq "$repo_excluded" ".omp-plugin/x packages/opencode/x packages/omp/x packages/pi/x " \
+  "repo .style-excludes drops the generated trees and nothing else"
 
 # --- CI template contract: lint-autofix.yml keeps PR code away from the App token. ---
 "${SCRIPT_DIR}/test-formatters-autofix-template.sh" >/dev/null || {
