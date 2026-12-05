@@ -441,10 +441,6 @@
       "description": "Implement Cloudflare Workers, Pages, D1, R2, KV, Durable Objects, and wrangler.toml configurations. Writes Worker code, creates configs, and verifies deployments."
     },
     {
-      "name": "code-architect",
-      "description": "Designs feature architectures by analyzing existing codebase patterns and conventions, then providing implementation blueprints with concrete files, interfaces, data flow, and build order."
-    },
-    {
       "name": "code-documenter",
       "description": "Generate and maintain code documentation including inline comments, module-level docs, and architectural documentation."
     },
@@ -463,10 +459,6 @@
     {
       "name": "code-reviewer",
       "description": "Expert code reviewer for quality, security, and maintainability. Use proactively after writing or modifying code."
-    },
-    {
-      "name": "code-simplifier",
-      "description": "Simplifies and refines code for clarity, consistency, and maintainability while preserving behavior. Focus on recently modified code unless instructed otherwise."
     },
     {
       "name": "codebase-advisor",
@@ -636,6 +628,6 @@
   "counts": {
     "skills": 51,
     "commands": 50,
-    "agents": 56
+    "agents": 54
   }
 }

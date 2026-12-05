@@ -59,10 +59,6 @@
       "bash": null,
       "mcp": []
     },
-    "code-architect": {
-      "bash": [],
-      "mcp": []
-    },
     "code-documenter": {
       "bash": [
         "ls",
@@ -95,10 +91,6 @@
     },
     "code-reviewer": {
       "bash": [],
-      "mcp": []
-    },
-    "code-simplifier": {
-      "bash": null,
       "mcp": []
     },
     "codebase-advisor": {

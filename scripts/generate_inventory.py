@@ -84,7 +84,6 @@ AGENT_CATEGORIES: list[tuple[str, list[str]]] = [
         [
             "backport-conflict-resolver",
             "code-reviewer",
-            "code-simplifier",
             "pr-comment-fixer",
             "release-fix-applier",
             "review-fixer",
@@ -111,7 +110,6 @@ AGENT_CATEGORIES: list[tuple[str, list[str]]] = [
         [
             "architect",
             "architecture-analyst",
-            "code-architect",
             "planner",
             "test-strategy-planner",
         ],
