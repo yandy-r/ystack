@@ -3,7 +3,7 @@
 - **Date:** 2026-10-15
 - **Issue:** `YAN-1121`
 - **Target CLIs:** `@anthropic-ai/claude-code` floor `2.1.143` (`2.1.143 (Claude Code)`) and `latest` (`2.1.300 (Claude Code)`)
-- **Harness:** [`scripts/test-claude-namespace-spike.sh`](../../../scripts/test-claude-namespace-spike.sh) + [`scripts/claude_namespace_fake_api.py`](../../../scripts/claude_namespace_fake_api.py) + typed assertions in [`scripts/claude_namespace_checks.py`](../../../scripts/claude_namespace_checks.py)
+- **Harness:** `scripts/test-claude-namespace-spike.sh` (removed in YAN-2600; recover with `git show ea293a236:<path>`) + [`scripts/claude_namespace_fake_api.py`](../../../scripts/claude_namespace_fake_api.py) + typed assertions in [`scripts/claude_namespace_checks.py`](../../../scripts/claude_namespace_checks.py)
 
 ## Executive Decisions (Post-6.0 `ycc-agents` Split)
 

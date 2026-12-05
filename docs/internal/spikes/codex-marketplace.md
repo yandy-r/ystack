@@ -3,7 +3,7 @@
 - **Date:** 2026-10-15
 - **Issue:** `YAN-1123`
 - **Target CLI:** `codex-cli 0.161.0`
-- **Harness:** [`scripts/test-codex-marketplace-spike.sh`](../../../scripts/test-codex-marketplace-spike.sh)
+- **Harness:** `scripts/test-codex-marketplace-spike.sh` — removed in YAN-2600; recover with `git show ea293a236:<path>`
 
 ## Executive Decisions
 
