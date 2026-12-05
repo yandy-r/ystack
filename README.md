@@ -94,7 +94,7 @@ The plugin bundles **56** specialized agents covering codebase analysis, languag
 - **Architecture & planning** (5): `architect`, `architecture-analyst`, `code-architect`, `planner`, `test-strategy-planner`
 - **Documentation** (7): `api-docs-expert`, `api-documenter`, `code-documenter`, `docs-git-committer`, `documentation-writer`, `feature-writer`, `readme-generator`
 - **Infrastructure & DevOps** (7): `ansible-automation-expert`, `cloudflare-architect`, `cloudflare-developer`, `reverse-proxy-architect`, `systems-engineering-expert`, `terraform-architect`, `terraform-developer`
-- **Databases** (3): `db-modifier`, `sql-database-developer`, `turso-database-architect`
+- **Databases** (3): `database-architect`, `db-modifier`, `sql-database-developer`
 - **Workflow utilities** (4): `git-cleanup`, `implementor`, `project-file-cleaner`, `releaser`
 - **Other** (1): `pr-evidence-collector`
 

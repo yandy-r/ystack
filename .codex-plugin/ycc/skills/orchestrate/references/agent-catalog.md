@@ -55,7 +55,7 @@ Complete reference of all available agents for orchestration.
 
 ---
 
-#### codebase-research-analyst
+#### code-researcher
 
 **Best For**: Comprehensive codebase analysis, architecture understanding
 
@@ -214,7 +214,7 @@ Complete reference of all available agents for orchestration.
 
 ---
 
-#### sql-database-architect
+#### database-architect
 
 **Best For**: Database design, query optimization, Turso/SQLite/SQL
 
@@ -545,16 +545,16 @@ Complete reference of all available agents for orchestration.
 
 ## Selection Matrix
 
-| Task Type        | Primary Agent                               | Supporting Agents                             |
-| ---------------- | ------------------------------------------- | --------------------------------------------- |
-| New Feature      | Implementation agent (frontend/backend)     | test-strategy-planner, documentation-writer   |
-| Bug Fix          | root-cause-analyzer                         | Implementation agent, test-strategy-planner   |
-| Refactoring      | codebase-research-analyst                   | Implementation agents, documentation-writer   |
-| Documentation    | documentation-writer or api-docs-expert     | codebase-research-analyst                     |
-| Database Work    | db-modifier or sql-database-architect       | documentation-writer                          |
-| Infrastructure   | terraform-architect or cloudflare-architect | documentation-writer                          |
-| Testing          | test-strategy-planner                       | Implementation agent for test code            |
-| Code Exploration | explore or code-finder                      | codebase-research-analyst for deeper analysis |
+| Task Type        | Primary Agent                               | Supporting Agents                           |
+| ---------------- | ------------------------------------------- | ------------------------------------------- |
+| New Feature      | Implementation agent (frontend/backend)     | test-strategy-planner, documentation-writer |
+| Bug Fix          | root-cause-analyzer                         | Implementation agent, test-strategy-planner |
+| Refactoring      | code-researcher                             | Implementation agents, documentation-writer |
+| Documentation    | documentation-writer or api-docs-expert     | code-researcher                             |
+| Database Work    | db-modifier or database-architect           | documentation-writer                        |
+| Infrastructure   | terraform-architect or cloudflare-architect | documentation-writer                        |
+| Testing          | test-strategy-planner                       | Implementation agent for test code          |
+| Code Exploration | explore or code-finder                      | code-researcher for deeper analysis         |
 
 ## Agent Selection Guidelines
 
@@ -565,13 +565,13 @@ Complete reference of all available agents for orchestration.
 5. **Consider depth needed**:
    - Quick searches -> explore
    - Find specific code -> code-finder
-   - Deep analysis -> codebase-research-analyst
+   - Deep analysis -> code-researcher
 
 ## Common Orchestration Patterns
 
 ### Pattern: Feature Implementation
 
-1. codebase-research-analyst (understand existing patterns)
+1. code-researcher (understand existing patterns)
 2. frontend-ui-developer + nodejs-backend-architect (parallel implementation)
 3. test-strategy-planner (test planning)
 4. documentation-writer (document feature)
@@ -585,14 +585,14 @@ Complete reference of all available agents for orchestration.
 
 ### Pattern: Refactoring
 
-1. codebase-research-analyst (analyze current architecture)
+1. code-researcher (analyze current architecture)
 2. Multiple implementation agents (refactor different components in parallel)
 3. test-strategy-planner (ensure tests still pass)
 4. documentation-writer (update architecture docs)
 
 ### Pattern: Documentation Update
 
-1. codebase-research-analyst (understand code)
+1. code-researcher (understand code)
 2. api-docs-expert (API documentation)
 3. documentation-writer (feature and usage docs)
 

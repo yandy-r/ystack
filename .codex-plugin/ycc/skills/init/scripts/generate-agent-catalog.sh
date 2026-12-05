@@ -13,7 +13,6 @@ declare -A CATEGORIES=(
     # Code Discovery & Research
     ["code-finder"]="Code Discovery"
     ["code-researcher"]="Code Discovery"
-    ["codebase-research-analyst"]="Code Discovery"
     ["feature-researcher"]="Code Discovery"
 
     # Backend Development
@@ -23,7 +22,7 @@ declare -A CATEGORIES=(
 
     # Database
     ["db-modifier"]="Database"
-    ["turso-database-architect"]="Database"
+    ["database-architect"]="Database"
 
     # Frontend Development
     ["frontend-ui-developer"]="Frontend Development"

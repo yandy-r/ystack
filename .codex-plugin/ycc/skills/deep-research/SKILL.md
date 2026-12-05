@@ -184,10 +184,10 @@ In `--team` mode, use multiple `Agent` calls in one message instead, following t
 Pass the `references/analysis-prompts.md` resolved path and the named mandate,
 subject, output directory, and input artifact paths. Agents read their own section.
 
-| Agent / teammate name                         | Subagent type               | Output                               |
-| --------------------------------------------- | --------------------------- | ------------------------------------ |
-| ACH Analyst / `ach-analyst`                   | `general-purpose`           | `synthesis/crucible-analysis.md`     |
-| Contradiction Mapper / `contradiction-mapper` | `codebase-research-analyst` | `synthesis/contradiction-mapping.md` |
+| Agent / teammate name                         | Subagent type     | Output                               |
+| --------------------------------------------- | ----------------- | ------------------------------------ |
+| ACH Analyst / `ach-analyst`                   | `general-purpose` | `synthesis/crucible-analysis.md`     |
+| Contradiction Mapper / `contradiction-mapper` | `code-researcher` | `synthesis/contradiction-mapping.md` |
 
 ACH: generate 5+ mutually exclusive hypotheses; weigh disconfirming evidence.
 Contradiction Mapper: preserve disagreements, assess sources, identify patterns.
@@ -210,12 +210,12 @@ Give each the resolved `references/analysis-prompts.md`
 path, named mandate, objective, all persona findings, both crucible outputs, and
 verification log. Require the following artifacts:
 
-| Agent / teammate name                             | Subagent type               | Output                             |
-| ------------------------------------------------- | --------------------------- | ---------------------------------- |
-| Tension Mapper / `tension-mapper`                 | `codebase-research-analyst` | `synthesis/tension-mapping.md`     |
-| Pattern Recognizer / `pattern-recognizer`         | `general-purpose`           | `synthesis/pattern-recognition.md` |
-| Negative Space Analyst / `negative-space-analyst` | `codebase-research-analyst` | `synthesis/negative-space.md`      |
-| Innovation Agent / `innovation-agent`             | `general-purpose`           | `synthesis/innovation.md`          |
+| Agent / teammate name                             | Subagent type     | Output                             |
+| ------------------------------------------------- | ----------------- | ---------------------------------- |
+| Tension Mapper / `tension-mapper`                 | `code-researcher` | `synthesis/tension-mapping.md`     |
+| Pattern Recognizer / `pattern-recognizer`         | `general-purpose` | `synthesis/pattern-recognition.md` |
+| Negative Space Analyst / `negative-space-analyst` | `code-researcher` | `synthesis/negative-space.md`      |
+| Innovation Agent / `innovation-agent`             | `general-purpose` | `synthesis/innovation.md`          |
 
 Keep `negative-space-analyst` distinct from Phase 1's `negative-space-explorer`.
 Consume all four results (or gap records).

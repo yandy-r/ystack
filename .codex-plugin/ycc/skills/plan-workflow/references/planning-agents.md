@@ -32,7 +32,7 @@ Apply this contract to every teammate prompt in this file:
 
 **Teammate Name**: `context-synthesizer`
 
-**Subagent Type**: `codebase-research-analyst`
+**Subagent Type**: `code-researcher`
 
 **Task Description**: Synthesize planning context
 
@@ -169,7 +169,7 @@ You MUST complete ALL of these steps in order:
 
 **Teammate Name**: `code-analyzer`
 
-**Subagent Type**: `codebase-research-analyst`
+**Subagent Type**: `code-researcher`
 
 **Task Description**: Analyze relevant code files
 
@@ -348,7 +348,7 @@ You MUST complete ALL of these steps in order:
 
 **Teammate Name**: `task-structurer`
 
-**Subagent Type**: `codebase-research-analyst`
+**Subagent Type**: `code-researcher`
 
 **Task Description**: Suggest task structure
 
@@ -560,11 +560,11 @@ When spawning analysis teammates:
 
 ## Teammate Configuration
 
-| Teammate            | Type                        | Output File         | Model  |
-| ------------------- | --------------------------- | ------------------- | ------ |
-| context-synthesizer | `codebase-research-analyst` | analysis-context.md | sonnet |
-| code-analyzer       | `codebase-research-analyst` | analysis-code.md    | sonnet |
-| task-structurer     | `codebase-research-analyst` | analysis-tasks.md   | sonnet |
+| Teammate            | Type              | Output File         | Model  |
+| ------------------- | ----------------- | ------------------- | ------ |
+| context-synthesizer | `code-researcher` | analysis-context.md | sonnet |
+| code-analyzer       | `code-researcher` | analysis-code.md    | sonnet |
+| task-structurer     | `code-researcher` | analysis-tasks.md   | sonnet |
 
 ## Expected Output Size
 

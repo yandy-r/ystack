@@ -80,6 +80,19 @@
       "bash": [],
       "mcp": []
     },
+    "code-researcher": {
+      "bash": null,
+      "mcp": [
+        {
+          "server": "context7",
+          "tool": "resolve-library-id"
+        },
+        {
+          "server": "context7",
+          "tool": "query-docs"
+        }
+      ]
+    },
     "code-reviewer": {
       "bash": [],
       "mcp": []
@@ -92,18 +105,9 @@
       "bash": [],
       "mcp": []
     },
-    "codebase-research-analyst": {
-      "bash": null,
-      "mcp": [
-        {
-          "server": "context7",
-          "tool": "resolve-library-id"
-        },
-        {
-          "server": "context7",
-          "tool": "query-docs"
-        }
-      ]
+    "database-architect": {
+      "bash": [],
+      "mcp": []
     },
     "db-modifier": {
       "bash": [
@@ -325,10 +329,6 @@
       "mcp": []
     },
     "rust-reviewer": {
-      "bash": [],
-      "mcp": []
-    },
-    "sql-database-architect": {
       "bash": [],
       "mcp": []
     },

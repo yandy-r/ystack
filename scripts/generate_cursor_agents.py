@@ -20,12 +20,6 @@ DST_DIR = REPO_ROOT / "packages/cursor/ycc/agents"
 FAST_ALLOWLIST_PATH = REPO_ROOT / "scripts" / "cursor_fast_agents.json"
 MODEL_SETTINGS_PATH = REPO_ROOT / "ycc" / "settings" / "models.json"
 
-# Frontmatter `name:` must match filename stem for Cursor discovery where we fix drift.
-NAME_OVERRIDES: dict[str, str] = {
-    "turso-database-architect": "turso-database-architect",
-    "code-researcher": "code-researcher",
-}
-
 
 def strip_preamble_before_frontmatter(text: str) -> str:
     """Remove stray lines before the first YAML frontmatter opener."""
@@ -165,25 +159,9 @@ def normalize_frontmatter_model(text: str, stem: str, fast_allowlist: set[str], 
     return "\n".join(rebuilt)
 
 
-def fix_frontmatter_name(text: str, stem: str) -> str:
-    """Ensure name: matches filename stem when listed in NAME_OVERRIDES."""
-    if stem not in NAME_OVERRIDES:
-        return text
-    new_name = NAME_OVERRIDES[stem]
-    # First `name:` after opening ---
-    return re.sub(
-        r"(^---\s*\n)(name:\s*)([^\n]+)",
-        lambda m: f"{m.group(1)}{m.group(2)}{new_name}",
-        text,
-        count=1,
-        flags=re.MULTILINE,
-    )
-
-
 def transform_file(stem: str, content: str, fast_allowlist: set[str], subagent_model: str) -> str:
     text = strip_preamble_before_frontmatter(content)
     text = apply_text_transforms(text)
-    text = fix_frontmatter_name(text, stem)
     text = normalize_frontmatter_model(text, stem, fast_allowlist, subagent_model)
     # Normalize trailing newline
     if text and not text.endswith("\n"):

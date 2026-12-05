@@ -66,7 +66,7 @@ Structure with: Executive Summary, Primary APIs (with docs URLs, auth, endpoints
 
 **Sub-agent Role**: `business-analyzer`
 
-**Subagent Type**: `codebase-research-analyst`
+**Subagent Type**: `code-researcher`
 
 **Task Description**: Analyze business requirements and logic
 
@@ -112,7 +112,7 @@ Structure with: Executive Summary, User Stories, Business Rules (core rules + ed
 
 **Sub-agent Role**: `tech-designer`
 
-**Subagent Type**: `codebase-research-analyst`
+**Subagent Type**: `code-researcher`
 
 **Task Description**: Design technical specifications
 
@@ -360,7 +360,7 @@ Structure with:
 
 **Sub-agent Role**: `practices-researcher`
 
-**Subagent Type**: `codebase-research-analyst`
+**Subagent Type**: `code-researcher`
 
 **Task Description**: Evaluate modularity, code reuse, and engineering best practices
 
@@ -492,7 +492,7 @@ Structure with:
 
 **Sub-agent Role**: `recommendations-agent`
 
-**Subagent Type**: `codebase-research-analyst`
+**Subagent Type**: `code-researcher`
 
 **Task Description**: Generate recommendations and ideas
 

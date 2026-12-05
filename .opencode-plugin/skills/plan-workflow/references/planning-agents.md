@@ -28,7 +28,7 @@ Apply this contract to every sub-agent prompt in this file:
 
 **Sub-agent Role**: `context-synthesizer`
 
-**Subagent Type**: `codebase-research-analyst`
+**Subagent Type**: `code-researcher`
 
 **Task Description**: Synthesize planning context
 
@@ -148,7 +148,7 @@ You MUST complete ALL of these steps in order:
 
 **Sub-agent Role**: `code-analyzer`
 
-**Subagent Type**: `codebase-research-analyst`
+**Subagent Type**: `code-researcher`
 
 **Task Description**: Analyze relevant code files
 
@@ -310,7 +310,7 @@ You MUST complete ALL of these steps in order:
 
 **Sub-agent Role**: `task-structurer`
 
-**Subagent Type**: `codebase-research-analyst`
+**Subagent Type**: `code-researcher`
 
 **Task Description**: Suggest task structure
 

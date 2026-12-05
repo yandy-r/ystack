@@ -178,7 +178,7 @@ Potential additional parallel tasks: [count]
 
 **Sub-agent Role**: `completeness-validator`
 
-**Subagent Type**: `codebase-research-analyst`
+**Subagent Type**: `code-researcher`
 
 **Task Description**: Evaluate task quality
 
@@ -312,7 +312,7 @@ File Path Validation summary, Dependency Graph, Combined Issues, Recommendations
 
 **Sub-agent Role**: `completeness-validator`
 
-**Subagent Type**: `codebase-research-analyst`
+**Subagent Type**: `code-researcher`
 
 **Task Description**: Evaluate task completeness
 

@@ -211,7 +211,7 @@ Potential additional parallel tasks: [count]
 
 **Teammate Name**: `completeness-validator`
 
-**Subagent Type**: `codebase-research-analyst`
+**Subagent Type**: `code-researcher`
 
 **Task Description**: Evaluate task quality
 
@@ -371,7 +371,7 @@ File Path Validation summary, Dependency Graph, Combined Issues, Recommendations
 
 **Teammate Name**: `completeness-validator`
 
-**Subagent Type**: `codebase-research-analyst`
+**Subagent Type**: `code-researcher`
 
 **Task Description**: Evaluate task completeness
 
@@ -437,15 +437,15 @@ Common to both paths:
 
 ### Standard Mode
 
-| Teammate               | Type                        | Focus             | Model  |
-| ---------------------- | --------------------------- | ----------------- | ------ |
-| path-validator         | `explore`                   | Path verification | haiku  |
-| dependency-validator   | `explore`                   | Dependency graph  | haiku  |
-| completeness-validator | `codebase-research-analyst` | Task quality      | sonnet |
+| Teammate               | Type              | Focus             | Model  |
+| ---------------------- | ----------------- | ----------------- | ------ |
+| path-validator         | `explore`         | Path verification | haiku  |
+| dependency-validator   | `explore`         | Dependency graph  | haiku  |
+| completeness-validator | `code-researcher` | Task quality      | sonnet |
 
 ### Optimized Mode
 
-| Teammate               | Type                        | Focus                  | Model  |
-| ---------------------- | --------------------------- | ---------------------- | ------ |
-| path-dep-validator     | `explore`                   | Paths and dependencies | haiku  |
-| completeness-validator | `codebase-research-analyst` | Completeness           | sonnet |
+| Teammate               | Type              | Focus                  | Model  |
+| ---------------------- | ----------------- | ---------------------- | ------ |
+| path-dep-validator     | `explore`         | Paths and dependencies | haiku  |
+| completeness-validator | `code-researcher` | Completeness           | sonnet |

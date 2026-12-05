@@ -98,7 +98,7 @@ Otherwise, estimate source file count with the single scoped helper (no pipeline
 ~/.local/share/ycc/muse/ycc/skills/init/scripts/count-source-files.sh --repo .
 ```
 
-It prints `count=<n>`, `capped=true|false`, `cap=50`. If `capped=true` (i.e., >50 files), dispatch `subagent_type: "ycc/codebase-research-analyst"` with a prompt requesting:
+It prints `count=<n>`, `capped=true|false`, `cap=50`. If `capped=true` (i.e., >50 files), dispatch `subagent_type: "ycc/code-researcher"` with a prompt requesting:
 
 - Key architectural patterns and conventions to encode in `AGENTS.md`
 - Critical commands (test, lint, build, deploy) to embed
@@ -304,7 +304,7 @@ Produce a summary using `~/.local/share/ycc/muse/ycc/skills/init/templates/works
 - Default behavior never destroys existing files; always diff-and-ask before overwriting.
 - `--update` enables structured merge/migrate semantics and is the recommended flag when re-running `init` in a project that already has docs/templates.
 - `--force` is opt-in and always logs every path it overwrote. `--update --force` applies merge semantics but overwrites on conflict instead of skipping.
-- No new agents are registered. `ycc/codebase-research-analyst` is called only once, conditionally, for large existing repos (>50 source files) when `--docs-only` is not set.
+- No new agents are registered. `ycc/code-researcher` is called only once, conditionally, for large existing repos (>50 source files) when `--docs-only` is not set.
 - The MCP and agent selection flow is preserved unchanged behind `--docs-only`.
 - A missing `RELEASING.md` never blocks init. Phase 5.5 only offers `ycc:release-model`; `--release-model` runs it and `--no-release-model` silences the offer.
 - A missing artifact-store pointer never blocks init. `linear` is the default store without one; Phase 5.6 only offers to commit a Linear pointer with workspace/team hints (interactive, Linear MCP available), `--artifact-store[=linear|local]` runs it without asking, and `--no-artifact-store` silences it.

@@ -17,7 +17,7 @@ When `--optimized` flag is used, deploy these 5 unified teammates instead. Each 
 
 **Teammate Name**: `arch-analyst`
 
-**Subagent Type**: `codebase-research-analyst`
+**Subagent Type**: `code-researcher`
 
 **Prompt Template**:
 
@@ -93,7 +93,7 @@ Be concise. Each bullet should be information-dense.
 
 **Teammate Name**: `pattern-analyst`
 
-**Subagent Type**: `codebase-research-analyst`
+**Subagent Type**: `code-researcher`
 
 **Prompt Template**:
 
@@ -167,7 +167,7 @@ Extract actual code patterns with file paths, not just file listings.
 
 **Teammate Name**: `integration-analyst`
 
-**Subagent Type**: `codebase-research-analyst`
+**Subagent Type**: `code-researcher`
 
 **Prompt Template**:
 
@@ -239,7 +239,7 @@ Be specific with route paths, table names, and file references.
 
 **Teammate Name**: `docs-analyst`
 
-**Subagent Type**: `codebase-research-analyst`
+**Subagent Type**: `code-researcher`
 
 **Prompt Template**:
 
@@ -311,7 +311,7 @@ Identify which documents are REQUIRED reading vs nice-to-have.
 
 **Teammate Name**: `task-planner`
 
-**Subagent Type**: `codebase-research-analyst`
+**Subagent Type**: `code-researcher`
 
 **Prompt Template**:
 
@@ -382,10 +382,10 @@ Focus on actionable structure. The goal is to help organize the parallel plan, n
 
 ## Optimized Mode Teammate Configuration
 
-| Teammate            | Type                        | Output File              | Model  |
-| ------------------- | --------------------------- | ------------------------ | ------ |
-| arch-analyst        | `codebase-research-analyst` | analysis-architecture.md | sonnet |
-| pattern-analyst     | `codebase-research-analyst` | analysis-patterns.md     | sonnet |
-| integration-analyst | `codebase-research-analyst` | analysis-integration.md  | sonnet |
-| docs-analyst        | `codebase-research-analyst` | analysis-docs.md         | sonnet |
-| task-planner        | `codebase-research-analyst` | analysis-tasks.md        | sonnet |
+| Teammate            | Type              | Output File              | Model  |
+| ------------------- | ----------------- | ------------------------ | ------ |
+| arch-analyst        | `code-researcher` | analysis-architecture.md | sonnet |
+| pattern-analyst     | `code-researcher` | analysis-patterns.md     | sonnet |
+| integration-analyst | `code-researcher` | analysis-integration.md  | sonnet |
+| docs-analyst        | `code-researcher` | analysis-docs.md         | sonnet |
+| task-planner        | `code-researcher` | analysis-tasks.md        | sonnet |

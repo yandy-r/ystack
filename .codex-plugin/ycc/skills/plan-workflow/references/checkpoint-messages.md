@@ -41,10 +41,10 @@ Use this template when `--dry-run` flag is present:
 
 Agents to deploy:
 
-1. Architecture Researcher (codebase-research-analyst) -> research-architecture.md
-2. Pattern Researcher (codebase-research-analyst) -> research-patterns.md
-3. Integration Researcher (codebase-research-analyst) -> research-integration.md
-4. Documentation Researcher (codebase-research-analyst) -> research-docs.md
+1. Architecture Researcher (code-researcher) -> research-architecture.md
+2. Pattern Researcher (code-researcher) -> research-patterns.md
+3. Integration Researcher (code-researcher) -> research-integration.md
+4. Documentation Researcher (code-researcher) -> research-docs.md
 
 Output: shared.md
 
@@ -56,9 +56,9 @@ Output: shared.md
 
 Agents to deploy:
 
-1. Context Synthesizer (codebase-research-analyst) -> analysis-context.md
-2. Code Analyzer (codebase-research-analyst) -> analysis-code.md
-3. Task Structure Agent (codebase-research-analyst) -> analysis-tasks.md
+1. Context Synthesizer (code-researcher) -> analysis-context.md
+2. Code Analyzer (code-researcher) -> analysis-code.md
+3. Task Structure Agent (code-researcher) -> analysis-tasks.md
 
 ### Phase 4: Plan Generation
 
@@ -70,7 +70,7 @@ Agents to deploy:
 
 1. File Path Validator (explore)
 2. Dependency Graph Validator (explore)
-3. Task Completeness Validator (codebase-research-analyst)
+3. Task Completeness Validator (code-researcher)
 
 ## Files That Would Be Created
 

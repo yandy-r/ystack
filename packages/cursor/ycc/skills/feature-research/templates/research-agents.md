@@ -86,7 +86,7 @@ Structure with: Executive Summary, Primary APIs (with docs URLs, auth, endpoints
 
 **Teammate Name**: `business-analyzer`
 
-**Subagent Type**: `codebase-research-analyst`
+**Subagent Type**: `code-researcher`
 
 **Task Description**: Analyze business requirements and logic
 
@@ -153,7 +153,7 @@ Structure with: Executive Summary, User Stories, Business Rules (core rules + ed
 
 **Teammate Name**: `tech-designer`
 
-**Subagent Type**: `codebase-research-analyst`
+**Subagent Type**: `code-researcher`
 
 **Task Description**: Design technical specifications
 
@@ -466,7 +466,7 @@ Structure with:
 
 **Teammate Name**: `practices-researcher`
 
-**Subagent Type**: `codebase-research-analyst`
+**Subagent Type**: `code-researcher`
 
 **Task Description**: Evaluate modularity, code reuse, and engineering best practices
 
@@ -618,7 +618,7 @@ Structure with:
 
 **Teammate Name**: `recommendations-agent`
 
-**Subagent Type**: `codebase-research-analyst`
+**Subagent Type**: `code-researcher`
 
 **Task Description**: Generate recommendations and ideas
 
@@ -712,15 +712,15 @@ When spawning research teammates:
 
 ## Teammate Configuration
 
-| Teammate              | Type                        | Can Write | Output File                 | Model   |
-| --------------------- | --------------------------- | --------- | --------------------------- | ------- |
-| api-researcher        | `research-specialist`       | Yes       | research-external.md        | sonnet  |
-| business-analyzer     | `codebase-research-analyst` | Yes       | research-business.md        | sonnet  |
-| tech-designer         | `codebase-research-analyst` | Yes       | research-technical.md       | Default |
-| ux-researcher         | `research-specialist`       | Yes       | research-ux.md              | sonnet  |
-| security-researcher   | `research-specialist`       | Yes       | research-security.md        | sonnet  |
-| practices-researcher  | `codebase-research-analyst` | Yes       | research-practices.md       | sonnet  |
-| recommendations-agent | `codebase-research-analyst` | Yes       | research-recommendations.md | Default |
+| Teammate              | Type                  | Can Write | Output File                 | Model   |
+| --------------------- | --------------------- | --------- | --------------------------- | ------- |
+| api-researcher        | `research-specialist` | Yes       | research-external.md        | sonnet  |
+| business-analyzer     | `code-researcher`     | Yes       | research-business.md        | sonnet  |
+| tech-designer         | `code-researcher`     | Yes       | research-technical.md       | Default |
+| ux-researcher         | `research-specialist` | Yes       | research-ux.md              | sonnet  |
+| security-researcher   | `research-specialist` | Yes       | research-security.md        | sonnet  |
+| practices-researcher  | `code-researcher`     | Yes       | research-practices.md       | sonnet  |
+| recommendations-agent | `code-researcher`     | Yes       | research-recommendations.md | Default |
 
 ## Expected Output
 

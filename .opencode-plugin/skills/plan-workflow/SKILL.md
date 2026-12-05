@@ -169,12 +169,12 @@ Substitute `{{FEATURE_NAME}}` (feature directory name), `{{FEATURE_DIR}}` (`${fe
 
 Read `references/research-agents.md`. Deploy all 4 research agents in one message with 4 native `subagent` calls so they run in parallel. Every call sets `background=false`, uses the configured agent model, and follows the shared result policy below.
 
-| Name                      | Subagent Type               | Output File                | Model  | Focus                                    |
-| ------------------------- | --------------------------- | -------------------------- | ------ | ---------------------------------------- |
-| `architecture-researcher` | `codebase-research-analyst` | `research-architecture.md` | configured | System structure, components, data flow  |
-| `patterns-researcher`     | `codebase-research-analyst` | `research-patterns.md`     | configured | Existing patterns, conventions, examples |
-| `integration-researcher`  | `codebase-research-analyst` | `research-integration.md`  | configured | APIs, databases, external systems        |
-| `docs-researcher`         | `codebase-research-analyst` | `research-docs.md`         | configured | Relevant documentation files             |
+| Name                      | Subagent Type     | Output File                | Model  | Focus                                    |
+| ------------------------- | ----------------- | -------------------------- | ------ | ---------------------------------------- |
+| `architecture-researcher` | `code-researcher` | `research-architecture.md` | configured | System structure, components, data flow  |
+| `patterns-researcher`     | `code-researcher` | `research-patterns.md`     | configured | Existing patterns, conventions, examples |
+| `integration-researcher`  | `code-researcher` | `research-integration.md`  | configured | APIs, databases, external systems        |
+| `docs-researcher`         | `code-researcher` | `research-docs.md`         | configured | Relevant documentation files             |
 
 
 
@@ -258,11 +258,11 @@ Read `~/.config/opencode/skills/plan-workflow/references/planning-agents.md` —
 Deploy all 3 analysis agents in one message with 3 native `subagent` calls so they run in parallel. Every call sets `background=false`, uses the configured agent model, and follows the shared result policy below.
 
 
-| Name                  | Subagent Type               | Output File           | Model  | Focus                  |
-| --------------------- | --------------------------- | --------------------- | ------ | ---------------------- |
-| `context-synthesizer` | `codebase-research-analyst` | `analysis-context.md` | configured | Condense planning docs |
-| `code-analyzer`       | `codebase-research-analyst` | `analysis-code.md`    | configured | Extract code patterns  |
-| `task-structurer`     | `codebase-research-analyst` | `analysis-tasks.md`   | configured | Suggest task breakdown |
+| Name                  | Subagent Type     | Output File           | Model  | Focus                  |
+| --------------------- | ----------------- | --------------------- | ------ | ---------------------- |
+| `context-synthesizer` | `code-researcher` | `analysis-context.md` | configured | Condense planning docs |
+| `code-analyzer`       | `code-researcher` | `analysis-code.md`    | configured | Extract code patterns  |
+| `task-structurer`     | `code-researcher` | `analysis-tasks.md`   | configured | Suggest task breakdown |
 
 
 
@@ -332,18 +332,18 @@ Read `~/.config/opencode/skills/plan-workflow/references/validation-agents.md` �
 
 **Standard mode** — 3 agents:
 
-| Name / Sub-agent role   | Subagent Type               | Model  | Focus                                   |
-| ------------------------ | --------------------------- | ------ | --------------------------------------- |
-| `path-validator`         | `explore`                   | configured | Verify all referenced files exist       |
-| `dependency-validator`   | `explore`                   | configured | Check for circular/invalid dependencies |
-| `completeness-validator` | `codebase-research-analyst` | configured | Ensure tasks are actionable             |
+| Name / Sub-agent role   | Subagent Type     | Model  | Focus                                   |
+| ------------------------ | ----------------- | ------ | --------------------------------------- |
+| `path-validator`         | `explore`         | configured | Verify all referenced files exist       |
+| `dependency-validator`   | `explore`         | configured | Check for circular/invalid dependencies |
+| `completeness-validator` | `code-researcher` | configured | Ensure tasks are actionable             |
 
 **Optimized mode** — 2 agents:
 
-| Name / Sub-agent role   | Subagent Type               | Model  | Focus                           |
-| ------------------------ | --------------------------- | ------ | ------------------------------- |
-| `path-dep-validator`     | `explore`                   | configured | Verify paths + dependency graph |
-| `completeness-validator` | `codebase-research-analyst` | configured | Task quality + completeness     |
+| Name / Sub-agent role   | Subagent Type     | Model  | Focus                           |
+| ------------------------ | ----------------- | ------ | ------------------------------- |
+| `path-dep-validator`     | `explore`         | configured | Verify paths + dependency graph |
+| `completeness-validator` | `code-researcher` | configured | Task quality + completeness     |
 
 Deploy all validation agents (3 in standard, 2 in optimized) in one message with one native `subagent` call per validator so they run in parallel. Every call sets `background=false`, uses the configured agent model, and follows the shared result policy below.
 

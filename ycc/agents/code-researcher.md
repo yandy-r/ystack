@@ -1,5 +1,5 @@
 ---
-name: codebase-research-analyst
+name: code-researcher
 description: "Comprehensive analysis of a codebase's architecture, patterns, and implementation details to inform feature development or architectural decisions."
 tools:
   - Bash

@@ -19,8 +19,8 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 # Fixture agents: file stem -> frontmatter name, as load_agent_aliases returns them.
 ALIASES = {
     "implementor": "implementor",
-    "code-researcher": "codebase-research-analyst",
-    "codebase-research-analyst": "codebase-research-analyst",
+    "helper-file": "helper-agent",
+    "helper-agent": "helper-agent",
     "releaser": "releaser",
 }
 
@@ -41,7 +41,7 @@ Run `${CLAUDE_PLUGIN_ROOT}/skills/demo/scripts/run.sh --x`.
 Pattern `${CLAUDE_PLUGIN_ROOT}/skills/demo/scripts/<name>.sh` stays a pattern.
 See [guide](../_shared/references/guide.md) and [deep](../../_shared/references/guide.md#top).
 Run /ycc:releaser to cut, or ycc:demo for the demo.
-Delegate to the `ycc:releaser` agent; dispatch `subagent_type: "ycc:code-researcher"`.
+Delegate to the `ycc:releaser` agent; dispatch `subagent_type: "ycc:helper-file"`.
 Use `subagent_type=ycc:implementor` and ycc:implementor directly.
 Ask with `AskUserQuestion`, track with `TaskCreate`, `TaskUpdate`, and `TaskList`.
 Use the Agent tool for one agent, or a single message with multiple `Agent` calls.
@@ -199,7 +199,7 @@ class NamespaceTest(FixtureTestCase):
         # `releaser` is both a skill and an agent: agent context wins.
         self.assertIn("Delegate to the `releaser` agent", body)
         # Agent references resolve through frontmatter names, not file stems.
-        self.assertIn('`agent: "codebase-research-analyst"`', body)
+        self.assertIn('`agent: "helper-agent"`', body)
         self.assertIn("`agent=implementor` and implementor directly.", body)
 
     def test_protected_block_untouched_and_marker_stripped(self) -> None:

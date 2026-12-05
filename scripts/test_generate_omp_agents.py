@@ -70,7 +70,7 @@ class FixtureTestCase(unittest.TestCase):
         self.mcp = self.root / "mcp.json"
         self.dest = self.root / "out"
         write(self.agents / "demo-agent.md", DEMO_AGENT)
-        # File stem differs from the frontmatter name, like turso-database-architect.
+        # File stem differs from the frontmatter name; generators must use the name.
         write(self.agents / "helper-file.md", HELPER_AGENT)
         write(self.skills / "demo/SKILL.md", "---\nname: demo\ndescription: Demo.\n---\n")
         write(self.mcp, json.dumps({"mcpServers": {"context7": {"command": "npx"}}}))

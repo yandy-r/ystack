@@ -26,7 +26,7 @@ If something is ambiguous, return the options and your recommendation; do not as
 
 ## 1. Surface inventory
 
-Agent type: `ycc/codebase-research-analyst`.
+Agent type: `ycc/code-researcher`.
 
 ```text
 Goal: list every capability a client can invoke in this app, so an MCP server can

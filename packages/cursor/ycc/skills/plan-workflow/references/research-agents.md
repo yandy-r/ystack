@@ -30,7 +30,7 @@ Apply this contract to every teammate prompt in this file:
 
 **Teammate Name**: `architecture-researcher`
 
-**Subagent Type**: `codebase-research-analyst`
+**Subagent Type**: `code-researcher`
 
 **Task Description**: Analyze system architecture
 
@@ -138,7 +138,7 @@ Focus on areas directly relevant to {{FEATURE_NAME}}. Be specific with file path
 
 **Teammate Name**: `patterns-researcher`
 
-**Subagent Type**: `codebase-research-analyst`
+**Subagent Type**: `code-researcher`
 
 **Task Description**: Identify coding patterns
 
@@ -253,7 +253,7 @@ Find concrete examples for each pattern. Include file paths.
 
 **Teammate Name**: `integration-researcher`
 
-**Subagent Type**: `codebase-research-analyst`
+**Subagent Type**: `code-researcher`
 
 **Task Description**: Research APIs and data sources
 
@@ -376,7 +376,7 @@ Be thorough with database schema - this informs data modeling decisions.
 
 **Teammate Name**: `docs-researcher`
 
-**Subagent Type**: `codebase-research-analyst`
+**Subagent Type**: `code-researcher`
 
 **Task Description**: Find relevant documentation
 
@@ -512,9 +512,9 @@ When spawning research teammates:
 
 ## Teammate Configuration
 
-| Teammate                | Type                        | Output File              | Model  |
-| ----------------------- | --------------------------- | ------------------------ | ------ |
-| architecture-researcher | `codebase-research-analyst` | research-architecture.md | sonnet |
-| patterns-researcher     | `codebase-research-analyst` | research-patterns.md     | sonnet |
-| integration-researcher  | `codebase-research-analyst` | research-integration.md  | sonnet |
-| docs-researcher         | `codebase-research-analyst` | research-docs.md         | sonnet |
+| Teammate                | Type              | Output File              | Model  |
+| ----------------------- | ----------------- | ------------------------ | ------ |
+| architecture-researcher | `code-researcher` | research-architecture.md | sonnet |
+| patterns-researcher     | `code-researcher` | research-patterns.md     | sonnet |
+| integration-researcher  | `code-researcher` | research-integration.md  | sonnet |
+| docs-researcher         | `code-researcher` | research-docs.md         | sonnet |

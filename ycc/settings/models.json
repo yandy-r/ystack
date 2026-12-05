@@ -65,7 +65,7 @@
         "nodejs-backend-architect": "openai/gpt-5.6-sol",
         "cloudflare-architect": "openai/gpt-5.6-sol",
         "terraform-architect": "openai/gpt-5.6-sol",
-        "turso-database-architect": "openai/gpt-5.6-sol",
+        "database-architect": "openai/gpt-5.6-sol",
         "reverse-proxy-architect": "openai/gpt-5.6-sol",
         "systems-engineering-expert": "openai/gpt-5.6-sol",
         "nextjs-ux-ui-expert": "openai/gpt-5.6-sol",
