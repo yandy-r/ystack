@@ -39,14 +39,6 @@ Parse `$ARGUMENTS` for:
 
 **Questions:** class `confirm-destructive` (both deletion prompts); headless (no question tool or chat turn): behave as `--report-only`. See `${CLAUDE_PLUGIN_ROOT}/skills/_shared/references/question-policy.md`.
 
-### Deprecated: `--include-git`
-
-If `$ARGUMENTS` contains `--include-git`: ignore the flag, keep every other argument unchanged, and display this notice exactly once, before Phase 0 (including before any `--dry-run` stop):
-
-> `--include-git` is deprecated and ignored. This skill cleans project-directory files only — it performs no Git audit and no Git cleanup. For branches, worktrees, remotes, stashes, tags, PRs, or issues, run `/ycc:git-cleanup` separately. Never invoked automatically on your behalf.
-
-Never auto-chain `/ycc:git-cleanup`, and never treat `--include-git` as consent to run it.
-
 ### Scope and Git-only requests
 
 This skill cleans files present in the project directory only. It never audits or changes Git refs, history, or submodules, and `.git` metadata stays protected.
