@@ -3,8 +3,8 @@
 Target: v6.0.0. These generated packages are listed by the root
 `.cursor-plugin/marketplace.json`. Since v6.3.0 they are the only Cursor install route:
 `install.sh` registers the marketplace and prints the `/plugins` step (YAN-1962).
-Install guide: [Cursor Install](../install/cursor.md); package reference:
-[Cursor native packages](../install/v6/cursor.md).
+See the [Cursor install guide](../install/cursor.md) for package IDs and
+compatibility.
 
 | Package                              | Generated payload                                                                                                            |
 | ------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------- |

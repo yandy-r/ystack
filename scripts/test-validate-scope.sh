@@ -174,8 +174,7 @@ expect_targets "standalone agent reference test selects practices" "practices" s
 expect_targets "package parity validator selects packages and types" "packages types" scripts/validate_packages.py
 expect_targets "package parity tests select packages" "packages" scripts/test_validate_packages.py
 expect_targets "live install docs select packages and omp (hook verdicts)" "omp packages" docs/install/cursor.md docs/install/omp.md
-expect_targets "v6 install drafts select packages and omp before docs catch-all" "omp packages" docs/install/v6/codex.md
-expect_targets "install doc indexes select packages and omp" "omp packages" docs/install/README.md docs/install/v6/README.md
+expect_targets "install guide index selects packages and omp before docs catch-all" "omp packages" docs/install/README.md
 expect_targets "install ID validator selects packages and types" "packages types" scripts/validate_install_doc_ids.py
 expect_targets "install ID tests select packages" "packages" scripts/test_validate_install_doc_ids.py
 expect_targets "capability matrix validator selects packages and types" "packages types" scripts/validate_capability_matrix.py

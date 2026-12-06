@@ -1,6 +1,6 @@
 # Claude native add-on packages (YAN-1130)
 
-Target: v6.0.0. These generated packages are listed in `.claude-plugin/marketplace.json` (`ycc-mcp`, `ycc-hooks`, `ycc-all`). Install guide: [Claude Install](../install/claude.md); package reference: [Claude native packages](../install/v6/claude.md).
+Target: v6.0.0. These generated packages are listed in `.claude-plugin/marketplace.json` (`ycc-mcp`, `ycc-hooks`, `ycc-all`). See the [Claude install guide](../install/claude.md) for package IDs and compatibility.
 
 | Package                     | Generated payload                                                          |
 | --------------------------- | -------------------------------------------------------------------------- |

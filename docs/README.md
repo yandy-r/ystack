@@ -24,7 +24,8 @@ Claude-only notes, and path-specific Claude rules live under
 
 ## Install Guides
 
-Runtime-specific install instructions live under [`install/`](install/):
+Runtime-specific install instructions, package IDs, and version requirements
+live under [`install/`](install/):
 
 - [`install/README.md`](install/README.md) — the installer reference: intents, scope, upgrading from a pre-native install, removal.
 - [`install/claude.md`](install/claude.md) — Claude Code native plugins plus Claude Desktop MCP setup.
@@ -35,7 +36,6 @@ Runtime-specific install instructions live under [`install/`](install/):
 - [`install/omp.md`](install/omp.md) — OMP (oh-my-pi) native packages, `install.sh install --target omp`, and platform limits.
 - [`install/antigravity.md`](install/antigravity.md) — Google Antigravity install via `install.sh install --target antigravity`.
 - [`install/muse.md`](install/muse.md) — Muse Code install via `install.sh install --target muse`.
-- [`install/v6/README.md`](install/v6/README.md) — native package reference: package IDs, catalog shape, tested versions, evidence.
 
 ## Plans
 
