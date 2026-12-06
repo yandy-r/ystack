@@ -162,10 +162,6 @@ expect_targets "artifact store pointer validator selects inventory" "inventory" 
 expect_targets "Linear key collection test selects inventory" "inventory" scripts/test-collect-linear-keys.sh
 expect_targets "implementation plan scripts test selects inventory" "inventory" scripts/test-implement-plan-scripts.sh
 expect_targets "artifact body test selects inventory" "inventory" scripts/test-artifact-body.sh
-expect_targets "rename wrapper selects inventory" "inventory" scripts/rename-repo.sh
-expect_targets "rename engine selects inventory and types" "inventory types" scripts/rename_repo.py
-expect_targets "rename shell tests select inventory" "inventory" scripts/test-rename-repo.sh
-expect_targets "rename Python tests select inventory" "inventory" scripts/test_rename_repo.py
 expect_targets "practices baseline selects practices" "practices" scripts/practices-baseline.json
 expect_targets "claude rules select practices" "practices" .claude/rules/scripts.md
 expect_targets "non-md claude rules file selects practices" "practices" .claude/rules/sub/notes.txt

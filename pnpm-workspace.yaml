@@ -1,4 +1,0 @@
-allowBuilds:
-  lefthook: false
-overrides:
-  markdown-it: 15.0.3
