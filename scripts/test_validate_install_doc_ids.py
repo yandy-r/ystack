@@ -57,7 +57,7 @@ class InstallDocIdsTests(unittest.TestCase):
         self.addCleanup(temporary.cleanup)
         self.root = Path(temporary.name)
         self.model = fixture_model()
-        self.write("README.md", "# Live installation\n")
+        self.write("README.md", "# Install Guides\n")
 
     def write(self, relative: str, text: str) -> None:
         path = self.root / "docs/install" / relative
@@ -67,26 +67,26 @@ class InstallDocIdsTests(unittest.TestCase):
     def errors(self) -> list[str]:
         return validator.validate(self.root, self.model)
 
-    def test_live_and_draft_examples_pass_without_listing_flip(self) -> None:
-        self.write("claude.md", "Install `ycc@ycc`; mods use `status-bar@ycc-mods`.\n")
-        self.write("codex.md", "`codex plugin add ycc@local-ycc-plugins`\n")
-        self.write("v6/README.md", "`<package>@ycc`, `<pkg>@ycc`, `ycc-rules@ycc`, `@yandy-r/ycc-opencode`\n")
-        self.write("v6/claude.md", '```json\n{"enabledPlugins": {"ycc-all@ycc": true}}\n```\n')
-        self.write("v6/codex.md", '[plugins."ycc-mcp@ycc"]\nenabled = true\n')
-        self.write("v6/cursor.md", "`ycc-rules@ycc` and `ycc-hooks@ycc`\n")
-        self.write("v6/opencode.md", '```json\n{"plugins": ["@yandy-r/ycc-opencode@6.0.0"]}\n```\n')
-        self.write("v6/agents.md", "`installer-fallback` is internal; file copy only.\n")
+    def test_included_packages_pass_regardless_of_listing(self) -> None:
+        self.write("README.md", "`<package>@ycc`, `<pkg>@ycc`, `ycc-rules@ycc`, `@yandy-r/ycc-opencode`\n")
+        self.write(
+            "claude.md",
+            "Install `ycc@ycc`; mods use `status-bar@ycc-mods`.\n"
+            '```json\n{"enabledPlugins": {"ycc-all@ycc": true}}\n```\n',
+        )
+        self.write("codex.md", '[plugins."ycc-mcp@ycc"]\nenabled = true\n')
+        self.write("cursor.md", "`ycc-rules@ycc` and `ycc-hooks@ycc`\n")
+        self.write("opencode.md", '```json\n{"plugins": ["@yandy-r/ycc-opencode@6.0.0"]}\n```\n')
+        self.write("agents.md", "`installer-fallback` is internal; file copy only.\n")
         self.assertEqual(self.errors(), [])
 
-    def test_typo_and_internal_ids_are_rejected_in_live_and_draft_docs(self) -> None:
-        for relative in ("claude.md", "v6/claude.md"):
-            for identifier in ("ycc-mpc@ycc", "unmodeled@ycc", "installer-fallback@ycc", "status-bar@ycc"):
-                with self.subTest(relative=relative, identifier=identifier):
-                    self.write(relative, f"```sh\nclaude plugin install {identifier}\n```\n")
-                    self.assertEqual(len(self.errors()), 1)
-                    self.assertIn(f"docs/install/{relative}:2:", self.errors()[0])
-                    self.assertIn(identifier, self.errors()[0])
-            self.write(relative, "")
+    def test_typo_and_internal_ids_are_rejected_in_commands(self) -> None:
+        for identifier in ("ycc-mpc@ycc", "unmodeled@ycc", "installer-fallback@ycc", "status-bar@ycc"):
+            with self.subTest(identifier=identifier):
+                self.write("claude.md", f"```sh\nclaude plugin install {identifier}\n```\n")
+                self.assertEqual(len(self.errors()), 1)
+                self.assertIn("docs/install/claude.md:2:", self.errors()[0])
+                self.assertIn(identifier, self.errors()[0])
 
     def test_every_native_runtime_boundary_is_enforced_in_config_and_commands(self) -> None:
         for runtime_name, identifier in (
@@ -99,7 +99,7 @@ class InstallDocIdsTests(unittest.TestCase):
         ):
             for text in (f"plugin install {identifier}", f'{{"enabledPlugins": {{"{identifier}": true}}}}'):
                 with self.subTest(runtime=runtime_name, text=text):
-                    relative = f"v6/{runtime_name}.md"
+                    relative = f"{runtime_name}.md"
                     self.write(relative, text + "\n")
                     errors = self.errors()
                     self.assertEqual(len(errors), 1)
@@ -108,20 +108,20 @@ class InstallDocIdsTests(unittest.TestCase):
                     self.write(relative, "")
 
     def test_excluded_and_deferred_ids_fail_but_bare_negative_prose_passes(self) -> None:
-        self.write("v6/codex.md", "`ycc-hooks` is excluded. `ycc-agents` is not a Codex package.\n")
-        self.write("v6/claude.md", "`ycc-agents` is deferred to v7.\n")
+        self.write("codex.md", "`ycc-hooks` is excluded. `ycc-agents` is not a Codex package.\n")
+        self.write("claude.md", "`ycc-agents` is deferred to v7.\n")
         self.assertEqual(self.errors(), [])
-        self.write("v6/claude.md", "`ycc-agents@ycc`\n")
-        self.write("v6/codex.md", "`ycc-hooks@ycc`\n")
+        self.write("claude.md", "`ycc-agents@ycc`\n")
+        self.write("codex.md", "`ycc-hooks@ycc`\n")
         errors = self.errors()
         self.assertEqual(len(errors), 2)
         self.assertTrue(any("deferred" in error for error in errors))
         self.assertTrue(any("excluded" in error for error in errors))
 
     def test_summary_accepts_cross_runtime_ids_but_not_deferred_or_internal_ids(self) -> None:
-        self.write("v6/README.md", "`ycc-rules@ycc`, `ycc-all@ycc`, and `@yandy-r/ycc-opencode`\n")
+        self.write("README.md", "`ycc-rules@ycc`, `ycc-all@ycc`, and `@yandy-r/ycc-opencode`\n")
         self.assertEqual(self.errors(), [])
-        self.write("v6/README.md", "`ycc-agents@ycc` and `installer-fallback@ycc`\n")
+        self.write("README.md", "`ycc-agents@ycc` and `installer-fallback@ycc`\n")
         self.assertEqual(len(self.errors()), 2)
 
     def test_scoped_npm_typos_and_wrong_runtime_fail_without_matching_third_party_packages(self) -> None:
@@ -132,12 +132,12 @@ class InstallDocIdsTests(unittest.TestCase):
             "@yandy-r/other",
         ):
             with self.subTest(identifier=identifier):
-                self.write("v6/opencode.md", f'{{"plugins": ["{identifier}"]}}\n')
+                self.write("opencode.md", f'{{"plugins": ["{identifier}"]}}\n')
                 self.assertEqual(len(self.errors()), 1)
                 self.assertIn(identifier, self.errors()[0])
-        self.write("v6/opencode.md", "`@prevalentware/opencode-goal-plugin`, `@modelcontextprotocol/server-github`\n")
+        self.write("opencode.md", "`@prevalentware/opencode-goal-plugin`, `@modelcontextprotocol/server-github`\n")
         self.assertEqual(self.errors(), [])
-        self.write("v6/agents.md", "`@yandy-r/ycc-opencode`\n")
+        self.write("agents.md", "`@yandy-r/ycc-opencode`\n")
         self.assertEqual(len(self.errors()), 1)
 
     def test_marketplace_typos_do_not_escape_validation_and_legacy_is_exact(self) -> None:
@@ -146,14 +146,13 @@ class InstallDocIdsTests(unittest.TestCase):
                 self.write("codex.md", f"`codex plugin add {identifier}`\n")
                 self.assertEqual(len(self.errors()), 1)
                 self.assertIn(identifier, self.errors()[0])
-        self.write("codex.md", "`ycc@local-ycc-plugins`\n")
-        self.write("v6/codex.md", '[plugins."ycc@local-ycc-plugins"]\nenabled = true\n')
+        self.write("codex.md", '[plugins."ycc@local-ycc-plugins"]\nenabled = true\n')
         self.assertEqual(self.errors(), [])
-        self.write("v6/claude.md", "`ycc@local-ycc-plugins`\n")
+        self.write("claude.md", "`ycc@local-ycc-plugins`\n")
         self.assertEqual(len(self.errors()), 1)
 
     def test_model_status_changes_affect_consumer_without_a_hardcoded_allowlist(self) -> None:
-        self.write("v6/claude.md", "`ycc-mcp@ycc`\n")
+        self.write("claude.md", "`ycc-mcp@ycc`\n")
         self.assertEqual(self.errors(), [])
         packages = tuple(
             (
@@ -166,7 +165,7 @@ class InstallDocIdsTests(unittest.TestCase):
         self.model = replace(self.model, packages=packages)
         self.assertEqual(len(self.errors()), 1)
 
-    def test_only_live_and_v6_install_docs_are_scanned_in_stable_order(self) -> None:
+    def test_only_top_level_install_guides_are_scanned_in_stable_order(self) -> None:
         self.write("z.md", "`typo@ycc`\n")
         self.write("a.md", "`oops@ycc`\n")
         self.write("archive/old.md", "`ignored@ycc`\n")
@@ -191,7 +190,7 @@ class InstallDocIdsTests(unittest.TestCase):
         # The fixture root supplies docs, while --manifest supplies the real validated model.
         with contextlib.redirect_stderr(stderr), contextlib.redirect_stdout(stdout):
             self.assertEqual(validator.main(["--root", str(self.root)]), 0)
-            self.write("v6/claude.md", "`ycc-mpc@ycc`\n")
+            self.write("claude.md", "`ycc-mpc@ycc`\n")
             self.assertEqual(validator.main(["--root", str(self.root)]), 1)
         self.assertIn("validate_install_doc_ids:", stderr.getvalue())
         self.assertIn("ycc-mpc@ycc", stderr.getvalue())

@@ -7,8 +7,9 @@ preference in `~/.cursor/cli-config.json`.
 
 ## Quick Start
 
-The `ycc` marketplace lists `ycc` (skills, agents, commands), `ycc-rules`
-(rules), `ycc-mcp` (MCP servers) and `ycc-hooks` (the `sessionStart` hook).
+The `ycc` marketplace lists `ycc@ycc` (skills, agents, commands and shared
+helpers), `ycc-rules@ycc` (rules), `ycc-mcp@ycc` (MCP servers) and
+`ycc-hooks@ycc` (the `sessionStart` hook).
 Add it from the agent CLI, then pick the packages in `/plugins` (the Cursor IDE
 reaches the same marketplace under `/plugins` → Marketplace):
 
@@ -41,8 +42,9 @@ published GitHub catalog too (the installer says so). Without the `agent` CLI
 the step warns with the manual IDE steps (open `/plugins`, add the marketplace
 URL, install the packages) and does not fail.
 
-Package IDs, payloads and evidence are in the
-[Cursor package reference](v6/cursor.md).
+The [Cursor catalog](../../.cursor-plugin/marketplace.json) points each
+entry at its own package directory. To pin a tag or commit, pass
+`--git-ref <tag|sha>` to `marketplace add`.
 
 ## Intents And Steps
 
@@ -138,6 +140,10 @@ The `ycc-mcp` package carries the managed servers (`mcp-configs/mcp.json`) with
 or a `<project>/.cursor/mcp.json`; remove those ycc servers by hand.
 
 ## Runtime Evidence And Native Limits
+
+The generated manifests declare **Cursor 3.24.12** as the minimum. The
+[Cursor plugin spike](../internal/spikes/cursor-plugin.md) tested IDE 3.24.12
+and agent CLI 2026.10.14-941492e.
 
 The v6.0.0 maintainer verification (tracked in YAN-1141) covered the
 interactive Cursor marketplace installation of the four packages, through both

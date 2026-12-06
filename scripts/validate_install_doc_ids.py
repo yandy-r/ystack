@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Validate concrete package IDs in live and v6 install documents.
+"""Validate concrete package IDs in the install guides.
 
-Scan docs/install/*.md and docs/install/v6/*.md, including prose, tables and code
-blocks. Native IDs use <package>@ycc; scoped npm IDs use the manifest's exact key.
+Scan docs/install/*.md, including prose, tables and code blocks. Native IDs use
+<package>@ycc; scoped npm IDs use the manifest's exact key.
 Runtime guides permit only included packages for that runtime, regardless of
 catalog listing. Mention excluded/deferred packages by bare name, not an install
 ID. Generic <package>@ycc placeholders and unrelated third-party IDs are ignored.
@@ -63,7 +63,7 @@ def _token_error(match: re.Match[str], runtime: str | None, model: PackageModel)
     if market != "ycc" and not name.startswith("ycc") and name != "installer-fallback":
         return None
     if name == "ycc" and market == "local-ycc-plugins" and runtime in {None, "codex"}:
-        return None  # The live Codex catalog remains valid until the listing flip.
+        return None  # The Codex guide documents how to remove the legacy ID.
     if market != "ycc":
         return f"unknown marketplace in {match.group()!r}; native package IDs use <package>@ycc"
     if name == "installer-fallback":
@@ -72,15 +72,15 @@ def _token_error(match: re.Match[str], runtime: str | None, model: PackageModel)
 
 
 def validate(root: Path, model: PackageModel) -> list[str]:
-    """Return path:line diagnostics for concrete IDs in live and v6 install docs."""
+    """Return path:line diagnostics for concrete IDs in the install guides."""
     directory = Path(root) / INSTALL_DOCS
-    documents = sorted((*directory.glob("*.md"), *(directory / "v6").glob("*.md")))
+    documents = sorted(directory.glob("*.md"))
     if not documents:
         return [f"{INSTALL_DOCS}: no install documents found"]
     errors: list[str] = []
     for path in documents:
         relative = path.relative_to(root)
-        runtime = path.stem if path.parent == directory / "v6" and path.stem in RUNTIMES else None
+        runtime = path.stem if path.stem in RUNTIMES else None
         try:
             text = path.read_text(encoding="utf-8")
         except (OSError, UnicodeError) as exc:

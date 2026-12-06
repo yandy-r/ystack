@@ -1,26 +1,23 @@
 # Install Guides
 
-This directory has the install guides for `ycc`, one per runtime. The root
-[`README.md`](../../README.md) stays short and links here. This page is the one
-reference for the `install.sh` installer. The [`v6/`](v6/README.md) pages are
-reference material: package IDs, marketplace shape, tested versions, and
-evidence.
+Each runtime guide covers its install routes, package IDs and runtime
+requirements. This page covers the shared `install.sh` interface. The package
+model lives in [`ycc/settings/packages.json`](../../ycc/settings/packages.json).
+See [ADR 0001](../internal/adr/0001-package-model-and-versioning.md) for the
+package model and versioning decisions.
 
 ## Runtime Guides
 
-| Runtime     | Guide                              | Route                                                                                                                  | Package reference                  |
-| ----------- | ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------- | ---------------------------------- |
-| Claude      | [`claude.md`](claude.md)           | Native: `claude plugin install` of `ycc@ycc`, `ycc-mcp@ycc`, `ycc-hooks@ycc` (or `ycc-all@ycc`)                        | [`v6/claude.md`](v6/claude.md)     |
-| Codex       | [`codex.md`](codex.md)             | Native: `codex plugin add` of `ycc@ycc` (`ycc-mcp@ycc` opt-in); custom agents, settings and rules from `install.sh`    | [`v6/codex.md`](v6/codex.md)       |
-| Cursor      | [`cursor.md`](cursor.md)           | Native: `agent plugin marketplace add`, then pick the packages in `/plugins`                                           | [`v6/cursor.md`](v6/cursor.md)     |
-| OMP         | [`omp.md`](omp.md)                 | Native: `omp plugin install` of `ycc@ycc`, `ycc-rules@ycc` (`ycc-mcp@ycc` opt-in)                                      | [`omp.md`](omp.md)                 |
-| opencode    | [`opencode.md`](opencode.md)       | npm plugin: `install.sh` writes the `@yandy-r/ycc-opencode` `plugins` entry, plus settings and rules                   | [`v6/opencode.md`](v6/opencode.md) |
-| agents      | [`agents.md`](agents.md)           | File copy of skills into `~/.agents/skills` (Zed and others)                                                           | [`v6/agents.md`](v6/agents.md)     |
-| Antigravity | [`antigravity.md`](antigravity.md) | Native plugins in `~/.gemini/config/plugins`: `agy plugin install` of `ycc`, `ycc-mcp`, `ycc-rules` (or an owned copy) | [`antigravity.md`](antigravity.md) |
-| Muse Code   | [`muse.md`](muse.md)               | Native plugins `ycc`, `ycc-mcp`, `ycc-rules` from owned copies in `~/.local/share/ycc/muse` via `muse plugins install` | [`muse.md`](muse.md)               |
-
-Every native package can also be installed straight from the published
-repository with the runtime's own CLI; each runtime guide shows the commands.
+| Runtime     | Guide                              | Route                                                                                                            |
+| ----------- | ---------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| Claude      | [`claude.md`](claude.md)           | `claude plugin install` of `ycc@ycc`, `ycc-mcp@ycc`, `ycc-hooks@ycc` or the `ycc-all@ycc` bundle                 |
+| Codex       | [`codex.md`](codex.md)             | `codex plugin add` of `ycc@ycc` (`ycc-mcp@ycc` opt-in), with custom agents, settings and rules from `install.sh` |
+| Cursor      | [`cursor.md`](cursor.md)           | `agent plugin marketplace add`, then pick the packages in `/plugins`                                             |
+| OMP         | [`omp.md`](omp.md)                 | `omp plugin install` of `ycc@ycc`, `ycc-rules@ycc` (`ycc-mcp@ycc` opt-in)                                        |
+| opencode    | [`opencode.md`](opencode.md)       | npm plugin `@yandy-r/ycc-opencode`, registered in the `plugins` array                                            |
+| agents      | [`agents.md`](agents.md)           | File copy of skills into `~/.agents/skills` for Zed and other tools                                              |
+| Antigravity | [`antigravity.md`](antigravity.md) | `agy plugin install` from a checkout, with an installer-owned copy when `agy` is unavailable                     |
+| Muse Code   | [`muse.md`](muse.md)               | `muse plugins install` from installer-owned copies in `~/.local/share/ycc/muse`                                  |
 
 ## Installer Model
 
@@ -654,13 +651,15 @@ step:
 `--package <ids>` (`install` only) installs package closures from the package
 model and cannot be combined with `--intent`, `--only` or the additive flags:
 
-| Target   | Accepted ids                               | Steps                                                                                                                                    |
-| -------- | ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| claude   | `ycc`, `ycc-mcp`, `ycc-hooks`, `ycc-all`   | `ycc` → `base`, `ycc-mcp` → `mcp`, `ycc-hooks` → `hooks`, `ycc-all` → all three, at user scope; plus the `settings` and `rules` fallback |
-| codex    | `ycc`, `ycc-mcp`                           | `ycc` → `base` (`ycc@ycc`), `ycc-mcp` → `mcp`; plus the custom agents (local mode), `settings` and `rules`                               |
-| cursor   | `ycc`, `ycc-rules`, `ycc-mcp`, `ycc-hooks` | every package → `base` (the `/plugins` hint names them); plus `settings`                                                                 |
-| omp      | `ycc`, `ycc-mcp`, `ycc-rules`              | each package → one `omp plugin install`; `--settings` and `--rules` stay opt-in                                                          |
-| opencode | `@yandy-r/ycc-opencode`                    | → `base` (the `plugins` entry); `--settings` and `--rules` stay opt-in                                                                   |
+| Target      | Accepted IDs                               | Steps                                                                                                                                    |
+| ----------- | ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| claude      | `ycc`, `ycc-mcp`, `ycc-hooks`, `ycc-all`   | `ycc` → `base`, `ycc-mcp` → `mcp`, `ycc-hooks` → `hooks`, `ycc-all` → all three, at user scope; plus the `settings` and `rules` fallback |
+| codex       | `ycc`, `ycc-mcp`                           | `ycc` → `base` (`ycc@ycc`), `ycc-mcp` → `mcp`; plus the custom agents (local mode), `settings` and `rules`                               |
+| cursor      | `ycc`, `ycc-rules`, `ycc-mcp`, `ycc-hooks` | every package → `base` (the `/plugins` hint names them); plus `settings`                                                                 |
+| omp         | `ycc`, `ycc-mcp`, `ycc-rules`              | each package → one `omp plugin install`; `--settings` and `--rules` stay opt-in                                                          |
+| opencode    | `@yandy-r/ycc-opencode`                    | → `base` (the `plugins` entry); `--settings` and `--rules` stay opt-in                                                                   |
+| antigravity | `ycc`, `ycc-mcp`, `ycc-rules`              | `ycc` and `ycc-rules` → `base`, `ycc-mcp` → `mcp`. The `AGENTS.md` link is opt-in via `--rules`.                                         |
+| muse        | `ycc`, `ycc-mcp`, `ycc-rules`              | `ycc` and `ycc-rules` → `base`, `ycc-mcp` → `mcp`. The `AGENTS.md` link is opt-in via `--rules`.                                         |
 
 ```bash
 ./install.sh install --target claude --package ycc-all
