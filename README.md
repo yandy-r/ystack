@@ -257,7 +257,6 @@ Dedicated guides:
 | Google Antigravity           | [`docs/install/antigravity.md`](docs/install/antigravity.md) |
 | Muse Code                    | [`docs/install/muse.md`](docs/install/muse.md)               |
 | Shared installer concepts    | [`docs/install/README.md`](docs/install/README.md)           |
-| Native package reference     | [`docs/install/v6/README.md`](docs/install/v6/README.md)     |
 
 ## Workflow composition
 

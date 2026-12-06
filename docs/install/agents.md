@@ -22,6 +22,12 @@ The bundle is generated from `ycc/skills/` into `.agents-plugin/`
 removed; your own skills in `~/.agents/skills/` and Codex's `~/.agents/plugins/`
 are never touched.
 
+The `agents` target uses file copies and has no `--package` selection.
+The `npx skills` spike found that repository discovery picks the
+Claude source tree. Pointing it at the generated tree installs the
+selected skill but leaves out `~/.agents/ycc-shared/`. See the
+[`npx skills` spike (YAN-1126)](../internal/spikes/npx-skills.md).
+
 ## Invocation policy limit
 
 agentskills.io has no portable model-invocation flag. Skills marked
@@ -38,12 +44,9 @@ so this target ships none of them. Install those per tool (`--target opencode`,
 
 ## Duplicate skills
 
-opencode, Codex and Cursor also read `~/.agents/skills`, but their ycc skills
-come from their native packages (`@yandy-r/ycc-opencode` on opencode, `ycc@ycc`
-on Codex and Cursor). Installing this target next to them lists each skill a
-second time; skip it if you use only those tools. The installer neither copies
-opencode skills nor deduplicates against this directory any more, so there is
-no prompt and no flag for it.
+opencode, Codex and Cursor also read `~/.agents/skills` alongside the ycc
+skills from their native packages. Installing this target next to them lists
+each skill a second time. Skip it if you use only those tools.
 
 `--skills <names>` narrows this target's `skills` step (`--intent skills` or
 `--only skills`) and `--with-deps` adds the selected skills' `ycc:<name>`

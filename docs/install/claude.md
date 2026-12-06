@@ -30,8 +30,26 @@ The `base` step registers this checkout as the `ycc` marketplace
 at user scope. After the command completes, run `/reload-plugins` in Claude Code
 or start a new Claude Code session.
 
-Package IDs, the config shape and tested versions are in the
-[Claude package reference](v6/claude.md).
+## Package Compatibility
+
+The [Claude marketplace](../../.claude-plugin/marketplace.json) lists the
+source `ycc` plugin and the add-ons generated under `packages/claude/`.
+The `ycc-all` manifest uses bare dependency names, which resolve within
+the same marketplace. See [Claude native add-on packages](../internal/claude-native-packages.md).
+
+- Claude Code **2.1.300** is the minimum for the `WorktreeCreate` hook in
+  `ycc-hooks@ycc`. The plugin `WorktreeCreate` fixture ran on 2.1.300.
+  On 2.1.143 only the plugin `SessionStart` fixture ran. See the
+  [Claude hooks spike](../internal/spikes/claude-hooks.md).
+- The `ycc-all@ycc` dependency smoke test installed all three constituent
+  plugins on Claude Code **2.1.301** from a local marketplace. The v6.0.0
+  maintainer verification (YAN-1141) also covered a published install on a
+  clean host. On older clients, install the individual packages if dependency
+  installation fails.
+- Skills and agents share `ycc@ycc` through v6. The `ycc-agents` split is
+  deferred to v7 because it changes qualified agent references. The
+  [Claude namespace spike](../internal/spikes/claude-namespace.md) verified
+  dispatch with distinct manifest names on Claude Code 2.1.143 and 2.1.300.
 
 ## Add MCP, Hooks, Settings, Rules, And Plugins
 

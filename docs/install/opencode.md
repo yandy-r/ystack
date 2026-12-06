@@ -40,8 +40,10 @@ The `base` step merges one entry into the `plugins` list of
 
 In local mode the step first regenerates, validates and formats
 `packages/opencode/ycc-opencode`, so the entry always loads current sources.
-Repo mode skips that build and loads the release npm serves. Restart opencode
-after installing or updating.
+Repo mode skips that build and loads the release npm serves. Check that your
+pin is published with `npm view @yandy-r/ycc-opencode@X.Y.Z version`. The
+[release guide](../../RELEASING.md#releasing) describes how published package
+versions track ycc releases. Restart opencode after installing or updating.
 
 How the entry is merged:
 
@@ -203,11 +205,9 @@ opencode2 plugin add @prevalentware/opencode-goal-plugin
 `opencode` instead of `opencode2` when the V2 binary is installed under that name.
 
 The V2 `plugins` array is the correct key (the V1 singular `plugin` key is
-rejected). The plugin API spike ran on opencode **v2.0.29**, and the package
-declares an `engines.opencode` floor of **>=2.0.30**, the version its package
-smoke targets; other versions are unverified. See the
-[v6 opencode reference](v6/opencode.md) for the package contract and its
-publication evidence.
+rejected). The [plugin API spike](../internal/spikes/opencode-config-hook.md)
+ran on opencode **v2.0.29**. The package smoke test targets **v2.0.30**, the
+declared `engines.opencode` floor.
 
 `--plugins` selects `plugins` items by package name without the version
 (`ycc list plugins --target opencode`); only the named items are merged or

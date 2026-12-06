@@ -17,8 +17,7 @@ codex plugin add ycc-mcp@ycc
 
 Pin a commit with `--ref <sha>` on the `marketplace add` command. Codex plugins
 cannot carry custom agents, `AGENTS.md`, or `config.toml` settings; those stay
-with `install.sh`. Package IDs, the catalog shape and tested versions are in
-the [Codex package reference](v6/codex.md).
+with `install.sh`.
 
 From a checkout, one command installs `ycc@ycc` and the custom agents; add
 `--mcp` (or `--all`) for `ycc-mcp@ycc` too:
@@ -46,6 +45,22 @@ plugin into `~/.codex/plugins/cache/ycc/<package>/<version>/`, so rerun the
 base step after regenerating the bundle.
 
 Restart Codex after the install.
+
+## Package Compatibility
+
+The repository's [Codex catalog](../../.agents/plugins/marketplace.json)
+resolves its package sources from the repository root. For a sparse Git
+marketplace checkout, pass `--sparse .agents/plugins --sparse .codex-plugin/ycc`
+to `marketplace add`. Include `--sparse .codex-plugin/ycc-mcp` when installing
+`ycc-mcp@ycc`. A catalog-only checkout is missing the plugin manifests.
+
+Public HTTPS installs from full and sparse checkouts were verified on Codex
+CLI **0.160.0** and **0.163.0**. A local file-transport fixture also verified the
+package split on **0.161.0**. See the [public fork install spike](../internal/spikes/codex-public-fork-install.md)
+and the [Codex marketplace spike](../internal/spikes/codex-marketplace.md).
+
+`ycc-hooks` is excluded from the Codex marketplace pending verification of
+hook trust and dispatch (YAN-1149).
 
 ## Add Settings And Rules
 
