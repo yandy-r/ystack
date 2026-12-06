@@ -184,7 +184,6 @@ validate_scope_owned_targets() {
         scripts/test-artifact-store-pointer.sh | scripts/validate-artifact-store.sh) echo "inventory" ;;
         scripts/test-collect-linear-keys.sh | scripts/test-implement-plan-scripts.sh | scripts/test-pr-evidence.sh) echo "inventory" ;;
         scripts/test-clean-report.sh | scripts/test-grep-count-helpers.sh | scripts/test-pipefail-grep-helpers.sh) echo "inventory" ;;
-        scripts/rename-repo.sh | scripts/rename_repo.py | scripts/test-rename-repo.sh | scripts/test_rename_repo.py) echo "inventory" ;;
         scripts/validate-mods.sh) echo "mods" ;;
         scripts/validate-practices.sh | scripts/validate_practices.py) echo "practices" ;;
         .claude/rules/*) echo "practices" ;;
