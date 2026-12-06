@@ -122,17 +122,6 @@ shipped in the single `ycc` plugin (not excluded from generated targets):
 `bundle-release` backs the release flow in RELEASING.md, and the other two
 stay for single-plugin parity rather than because scripts import them.
 
-### Repository rename tooling
-
-`scripts/rename-repo.sh` rewrites repository references: run it with
-`--from <owner>/<repo> --to <owner>/<repo> --dry-run` to print the full diff of
-anchored remote references it would change; rerun without `--dry-run` to apply
-those edits. It touches only the hand-maintained source files listed in
-`scripts/rename_repo.py` (`ALLOWLIST_FILES`) — never generated bundles, local
-filesystem paths, worktrees, or plugin identities — and it does not rename the
-hosting repos, update remotes, or run sync. Regenerate bundles with
-`./scripts/sync.sh` after applying a reference flip.
-
 ## Structure Requirements
 
 - Claude source plugin manifest: `ycc/.claude-plugin/plugin.json`
