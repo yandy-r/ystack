@@ -1,0 +1,7 @@
+# Repo-specific excludes for the ycc:formatters bundle
+# (ycc/skills/formatters/scripts/bundle/). One root-relative path per line;
+# the bundle's built-in defaults already cover the other generated trees.
+.omp-plugin
+packages/opencode
+packages/omp
+packages/pi

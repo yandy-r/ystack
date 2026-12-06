@@ -10,10 +10,10 @@ pre-commit:
   parallel: true
   commands:
     lint:
-      run: ./scripts/lint.sh --staged --fix --python --shell
+      run: ./ycc/skills/formatters/scripts/bundle/lint.sh --staged --fix --python --shell
       stage_fixed: true
     format:
-      run: ./scripts/format.sh --staged --python --docs
+      run: ./ycc/skills/formatters/scripts/bundle/format.sh --staged --python --docs
       stage_fixed: true
 
 # --changed runs only the validate targets the unpushed changes affect (see

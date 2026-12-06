@@ -3,8 +3,10 @@
 # Call after PROJECT_ROOT or REPO_ROOT is set. Defines:
 #   resolve_shellcheck_bin  -> sets SHELLCHECK_BIN, returns 0 on success
 #
-# If scripts/lib/shellcheck-version.sh is missing, read_shellcheck_pinned_version
-# succeeds with no output; version comparison is skipped unless a pin is present.
+# The pin comes from <root>/scripts/lib/shellcheck-version.sh, else the helper next
+# to this file (a project that calls the bundle in place instead of vendoring it).
+# If neither exists, read_shellcheck_pinned_version succeeds with no output;
+# version comparison is skipped unless a pin is present.
 #
 # When SHELLCHECK_RESOLVE_OPTIONAL is non-empty and no shellcheck binary is found,
 # resolve_shellcheck_bin returns 1 without printing the "Missing required command" message
@@ -15,6 +17,9 @@
 read_shellcheck_pinned_version() {
   local root="$1"
   local helper="${root}/scripts/lib/shellcheck-version.sh"
+  if [[ ! -f "$helper" ]]; then
+    helper="${BASH_SOURCE[0]%/*}/shellcheck-version.sh"
+  fi
   if [[ ! -f "$helper" ]]; then
     return 0
   fi

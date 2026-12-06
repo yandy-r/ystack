@@ -391,7 +391,7 @@ run_build_script() {
 }
 
 # ---------------------------------------------------------------------------
-# Repo formatting (modified files via scripts/style.sh)
+# Repo formatting (modified files via the ycc:formatters bundle's style.sh)
 # Only stacks present in this repo: Markdown/JSON (prettier) and Python (black).
 # style.sh format has no shell formatter; Rust/TS/Go are omitted to avoid requiring
 # those toolchains or failing on unrelated stacks.
@@ -402,7 +402,7 @@ run_repo_style_format_modified() {
         return 0
     fi
 
-    local style_sh="${SCRIPT_DIR}/scripts/style.sh"
+    local style_sh="${SCRIPT_DIR}/ycc/skills/formatters/scripts/bundle/style.sh"
 
     if [[ ! -f "${style_sh}" ]]; then
         err "style script not found: ${style_sh}"
@@ -417,10 +417,10 @@ run_repo_style_format_modified() {
         exit 1
     fi
 
-    info "Running scripts/style.sh format --modified --docs --python"
+    info "Running ycc/skills/formatters/scripts/bundle/style.sh format --modified --docs --python"
     PROJECT_ROOT="${SCRIPT_DIR}" bash "${style_sh}" format --modified --docs --python
 
-    info "Running scripts/style.sh lint --modified --fix --python --shell"
+    info "Running ycc/skills/formatters/scripts/bundle/style.sh lint --modified --fix --python --shell"
     PROJECT_ROOT="${SCRIPT_DIR}" bash "${style_sh}" lint --modified --fix --python --shell
 }
 

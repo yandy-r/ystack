@@ -16,11 +16,11 @@ npm install
 
 What the hooks do:
 
-| Stage        | Command                                                                                            | Purpose                                                          |
-| ------------ | -------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
-| `pre-commit` | `scripts/lint.sh --staged --fix --python --shell` and `scripts/format.sh --staged --python --docs` | Lint staged Python and shell. Format staged Python and Markdown. |
-| `pre-push`   | `scripts/validate.sh --changed`                                                                    | Validators the unpushed changes affect                           |
-| `commit-msg` | `commitlint --edit`                                                                                | Reject non-conventional commit messages                          |
+| Stage        | Command                                                                                                   | Purpose                                                          |
+| ------------ | --------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| `pre-commit` | the formatter bundle's `lint.sh --staged --fix --python --shell` and `format.sh --staged --python --docs` | Lint staged Python and shell. Format staged Python and Markdown. |
+| `pre-push`   | `scripts/validate.sh --changed`                                                                           | Validators the unpushed changes affect                           |
+| `commit-msg` | `commitlint --edit`                                                                                       | Reject non-conventional commit messages                          |
 
 `--changed` maps the files changed since the branch's push destination to validate
 targets (rules in `scripts/lib/validate-scope.sh`; unrecognised paths run everything),

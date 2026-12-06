@@ -49,7 +49,7 @@ for target in codex opencode agents omp; do
         assert_contains "${out}" "Running validate-${target}-${pass}.sh" "${target} build runs validate-${target}-${pass}.sh"
     done
 done
-assert_contains "${out}" "Running scripts/style.sh format --modified" "build formats modified repository files"
+assert_contains "${out}" "Running ycc/skills/formatters/scripts/bundle/style.sh format --modified" "build formats modified repository files"
 assert_not_contains "${out}" "Skipping" "real build skips nothing"
 assert_not_contains "${out}" "generate-cursor-" "cursor builds no bundle"
 if [[ -f "${home}/.agents/skills/backport/SKILL.md" ]] && opencode_package_landed "${home}" \

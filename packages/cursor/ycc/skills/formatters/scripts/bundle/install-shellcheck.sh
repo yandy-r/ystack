@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 # Download pinned shellcheck from GitHub releases into repo-local tools/ (gitignored).
 # Idempotent. Version is provided by scripts/lib/shellcheck-version.sh.
+# SHELLCHECK_INSTALL_ROOT overrides the project root that receives tools/.
 set -euo pipefail
 
 SCRIPT_DIR="$(cd -P "$(dirname "${BASH_SOURCE[0]}")" >/dev/null 2>&1 && pwd)"
-ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
+ROOT="$(cd "${SHELLCHECK_INSTALL_ROOT:-$SCRIPT_DIR/..}" && pwd)"
 # shellcheck source=lib/shellcheck-version.sh
 source "$SCRIPT_DIR/lib/shellcheck-version.sh"
 

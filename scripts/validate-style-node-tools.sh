@@ -6,14 +6,11 @@
 # version that disagrees with CI. `npx` is poisoned on PATH here: any fallback to
 # it shows up in the invocation log and fails the test.
 #
-# Both the source-of-truth bundle copy and the repo-root vendored copy are
-# exercised, so a mirror that drifts back to `npx` fails here too.
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 BUNDLE_STYLE="${REPO_ROOT}/ycc/skills/formatters/scripts/bundle/style.sh"
-ROOT_STYLE="${REPO_ROOT}/scripts/style.sh"
 
 # Git hooks (pre-push) export GIT_DIR / GIT_WORK_TREE / GIT_INDEX_FILE. Every
 # fixture below is a throwaway directory that must be judged on its own — with
@@ -206,6 +203,5 @@ cleanup() {
 trap cleanup EXIT
 
 run_suite "$BUNDLE_STYLE"
-run_suite "$ROOT_STYLE"
 
 echo "OK: style.sh resolves Node CLIs from node_modules and fails loudly without them."
