@@ -26,6 +26,8 @@ if [[ -f "$RESOLVER" ]]; then
     source "$RESOLVER"
     # shellcheck source=../../../ycc-shared/scripts/artifact-body.sh
     source "${SCRIPT_DIR}/../../../ycc-shared/scripts/artifact-body.sh"
+    # shellcheck source=../../../ycc-shared/scripts/lib/artifact-headings.sh
+    source "${SCRIPT_DIR}/../../../ycc-shared/scripts/lib/artifact-headings.sh"
 fi
 
 RED='\033[0;31m'
@@ -48,29 +50,6 @@ log_warning() {
 
 log_success() {
     echo -e "${GREEN}OK:${NC} $1"
-}
-
-require_any_heading() {
-    local file="$1"
-    local label="$2"
-    shift 2
-
-    local found=false
-    local heading
-    for heading in "$@"; do
-        # Match against the body only: identity frontmatter is not content
-        # (see _shared/references/artifact-store.md, Frontmatter).
-        if grep -q "^${heading}" < <(artifact_body "$file"); then
-            found=true
-            break
-        fi
-    done
-
-    if [[ "$found" == true ]]; then
-        log_success "$(basename "$file"): found ${label}"
-    else
-        log_error "$(basename "$file"): missing ${label} (expected one of: $*)"
-    fi
 }
 
 if [[ $# -lt 1 ]]; then

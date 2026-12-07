@@ -448,6 +448,7 @@ re-cut.
 - `${CLAUDE_PLUGIN_ROOT}/skills/_shared/scripts/ci-monitor.sh` — PR-mode execution script
 - `${CLAUDE_PLUGIN_ROOT}/skills/_shared/scripts/release-ci-monitor.sh` — release-mode execution script
 - `${CLAUDE_PLUGIN_ROOT}/skills/_shared/scripts/lib/ci-classify.sh` — shared failure classification + signature lib
+- `${CLAUDE_PLUGIN_ROOT}/skills/_shared/scripts/lib/ci-log.sh` — shared audit-log, argument and log-parsing helpers
 - `${CLAUDE_PLUGIN_ROOT}/skills/git-workflow/SKILL.md` — Phase 6 (PR CI monitoring loop)
 - `${CLAUDE_PLUGIN_ROOT}/skills/prp-pr/SKILL.md` — Phase 7 (PR CI monitoring loop)
 - `${CLAUDE_PLUGIN_ROOT}/skills/pr-autofix/SKILL.md` — Phase 7 (PR CI monitoring loop)

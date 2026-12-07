@@ -37,6 +37,10 @@ VERSION="1.0.0"
 # shellcheck source=lib/ci-classify.sh
 . "$(dirname "$0")/lib/ci-classify.sh"
 
+# Audit log, argument and log-parsing helpers shared with the other monitor.
+# shellcheck source=lib/ci-log.sh
+. "$(dirname "$0")/lib/ci-log.sh"
+
 # ---------------------------------------------------------------------------
 # Forge provider detection (sourced)
 # ---------------------------------------------------------------------------
@@ -88,108 +92,6 @@ Exit codes:
   20  handoff (caller must fix, commit, push, re-invoke)
   21  rerun-pending (flake-suspected; caller must sleep ~30s, then re-invoke)
 EOF
-}
-
-# ---------------------------------------------------------------------------
-# Helpers
-# ---------------------------------------------------------------------------
-
-now_utc() {
-  date -u +%FT%TZ
-}
-
-require_arg() {
-  local flag="$1"
-  local value="$2"
-  if [[ -z "$value" ]]; then
-    printf 'ci-monitor.sh: Missing required arg: %s\n' "$flag" >&2
-    usage >&2
-    exit 1
-  fi
-}
-
-# ---------------------------------------------------------------------------
-# Audit log (JSONL)
-# ---------------------------------------------------------------------------
-
-log_jsonl() {
-  local log_file="$1"
-  local timestamp="$2"
-  local iteration="$3"
-  local pr="$4"
-  local run_id="$5"
-  local workflow="$6"
-  local conclusion="$7"
-  local classification="$8"
-  local action="$9"
-  local push_count="${10}"
-  local signature="${11}"
-  local extra="${12:-}"  # optional k:v pairs like '"dry_run":true'
-
-  local entry
-  entry="{"
-  entry+="\"timestamp\":\"${timestamp}\","
-  entry+="\"iteration\":${iteration},"
-  entry+="\"pr\":${pr},"
-  entry+="\"run_id\":${run_id},"
-  entry+="\"workflow\":\"${workflow}\","
-  entry+="\"conclusion\":\"${conclusion}\","
-  entry+="\"classification\":\"${classification}\","
-  entry+="\"action\":\"${action}\","
-  entry+="\"push_count\":${push_count},"
-  entry+="\"signature\":\"${signature}\""
-  if [[ -n "$extra" ]]; then
-    entry+=",${extra}"
-  fi
-  entry+="}"
-
-  printf '%s\n' "$entry" >> "$log_file"
-}
-
-# ---------------------------------------------------------------------------
-# Log query helpers
-# ---------------------------------------------------------------------------
-
-count_log_action() {
-  local log_file="$1"
-  local action="$2"
-  if [[ ! -f "$log_file" ]]; then
-    printf '0'
-    return
-  fi
-  local count
-  count="$(grep -c "\"action\":\"${action}\"" "$log_file" 2>/dev/null || true)"
-  printf '%s' "${count:-0}"
-}
-
-count_log_signature() {
-  local log_file="$1"
-  local sig="$2"
-  if [[ ! -f "$log_file" ]]; then
-    printf '0'
-    return
-  fi
-  local count
-  count="$(grep -c "\"signature\":\"${sig}\"" "$log_file" 2>/dev/null || true)"
-  printf '%s' "${count:-0}"
-}
-
-first_log_timestamp() {
-  local log_file="$1"
-  if [[ ! -f "$log_file" ]] || [[ ! -s "$log_file" ]]; then
-    printf ''
-    return
-  fi
-  head -n1 "$log_file" | grep -o '"timestamp":"[^"]*"' | head -n1 | sed 's/"timestamp":"//;s/"//'
-}
-
-log_line_count() {
-  local log_file="$1"
-  if [[ ! -f "$log_file" ]]; then
-    printf '0'
-    return
-  fi
-  wc -l < "$log_file" | tr -d ' '
 }
 
 # ---------------------------------------------------------------------------
@@ -265,22 +167,6 @@ wait_for_checks() {
 # ---------------------------------------------------------------------------
 # classify_failure() and compute_signature() are sourced from lib/ci-classify.sh
 # above so PR-mode and release-mode monitors stay aligned on the failure law.
-
-# ---------------------------------------------------------------------------
-# Extract first failing step name from gh run log output
-# ---------------------------------------------------------------------------
-
-extract_step_name() {
-  local log_content="$1"
-  # gh run view --log-failed output has lines like:
-  # <job-name>  <step-name>  <timestamp>  <log-line>
-  local step
-  step="$(grep -m1 '^\S' <<<"$log_content" | awk '{print $2}' | head -n1 || printf '')"
-  if [[ -z "$step" ]]; then
-    step="unknown-step"
-  fi
-  printf '%s' "$step"
-}
 
 # ---------------------------------------------------------------------------
 # Extract failing job name from run list
@@ -366,6 +252,9 @@ main() {
   require_arg "--timeout-min"    "$timeout_min"
   require_arg "--log-file"       "$log_file"
 
+  # Audit-log member naming the monitored PR (see lib/ci-log.sh log_jsonl).
+  local subject="\"pr\":${pr}"
+
   # Validate numeric args
   for pair in "max-pushes:$max_pushes" "max-same-failure:$max_same_failure" "timeout-min:$timeout_min" "pr:$pr"; do
     local flag_n="${pair%%:*}"
@@ -395,7 +284,7 @@ main() {
     ts="$(now_utc)"
     iteration="$(( $(log_line_count "$log_file") + 1 ))"
     push_count="$(count_log_action "$log_file" "handoff")"
-    log_jsonl "$log_file" "$ts" "$iteration" "$pr" "0" "" "success" "" "green" "$push_count" "" '"dry_run":true'
+    log_jsonl "$log_file" "$ts" "$iteration" "$subject" "0" "" "success" "" "green" "$push_count" "" '"dry_run":true'
     printf 'RESULT=green\n'
     exit 0
   fi
@@ -446,7 +335,7 @@ main() {
     local ts iteration
     ts="$(now_utc)"
     iteration="$(( $(log_line_count "$log_file") + 1 ))"
-    log_jsonl "$log_file" "$ts" "$iteration" "$pr" "0" "" "" "" "bail-pushes" "$push_count" ""
+    log_jsonl "$log_file" "$ts" "$iteration" "$subject" "0" "" "" "" "bail-pushes" "$push_count" ""
     printf 'RESULT=bail-pushes\n'
     exit 12
   fi
@@ -466,7 +355,7 @@ main() {
       local ts iteration
       ts="$(now_utc)"
       iteration="$(( $(log_line_count "$log_file") + 1 ))"
-      log_jsonl "$log_file" "$ts" "$iteration" "$pr" "0" "" "" "" "bail-timeout" "$push_count" ""
+      log_jsonl "$log_file" "$ts" "$iteration" "$subject" "0" "" "" "" "bail-timeout" "$push_count" ""
       printf 'RESULT=bail-timeout\n'
       exit 13
     fi
@@ -480,7 +369,7 @@ main() {
     local ts iteration
     ts="$(now_utc)"
     iteration="$(( $(log_line_count "$log_file") + 1 ))"
-    log_jsonl "$log_file" "$ts" "$iteration" "$pr" "0" "" "" "" "bail-timeout" "$push_count" ""
+    log_jsonl "$log_file" "$ts" "$iteration" "$subject" "0" "" "" "" "bail-timeout" "$push_count" ""
     printf 'ci-monitor.sh: No CI checks registered after 2 minutes.\n' >&2
     printf 'RESULT=bail-timeout\n'
     exit 13
@@ -518,7 +407,7 @@ main() {
   # -------------------------------------------------------------------------
 
   if [[ "$failed_count" -eq 0 && "$watch_result" -eq 0 ]]; then
-    log_jsonl "$log_file" "$ts" "$iteration" "$pr" "0" "" "success" "" "green" "$push_count" ""
+    log_jsonl "$log_file" "$ts" "$iteration" "$subject" "0" "" "success" "" "green" "$push_count" ""
     printf 'RESULT=green\n'
     exit 0
   fi
@@ -539,7 +428,7 @@ main() {
 
   if [[ -z "$run_id" || "$run_id" == "0" ]]; then
     # Could not identify a specific run; bail as nonfixable
-    log_jsonl "$log_file" "$ts" "$iteration" "$pr" "0" "${workflow_name:-unknown}" "failure" "unknown" "bail-nonfixable" "$push_count" ""
+    log_jsonl "$log_file" "$ts" "$iteration" "$subject" "0" "${workflow_name:-unknown}" "failure" "unknown" "bail-nonfixable" "$push_count" ""
     printf 'RESULT=bail-nonfixable\n'
     printf 'REASON=Could not identify failing run ID\n'
     exit 11
@@ -562,7 +451,7 @@ main() {
   local prior_count
   prior_count="$(count_log_signature "$log_file" "$sig")"
   if [[ $(( prior_count + 1 )) -ge "$max_same_failure" ]]; then
-    log_jsonl "$log_file" "$ts" "$iteration" "$pr" "$run_id" "$workflow_name" "failure" "" "bail-recurrence" "$push_count" "$sig"
+    log_jsonl "$log_file" "$ts" "$iteration" "$subject" "$run_id" "$workflow_name" "failure" "" "bail-recurrence" "$push_count" "$sig"
     printf 'RESULT=bail-recurrence\n'
     rm -f "$tmpfile"
     exit 10
@@ -585,7 +474,7 @@ main() {
       rerun_count="${rerun_count:-0}"
       if [[ "$rerun_count" -eq 0 ]]; then
         # One retry attempt; caller must wait for rerun to settle then re-invoke.
-        log_jsonl "$log_file" "$ts" "$iteration" "$pr" "$run_id" "$workflow_name" "failure" "$category" "rerun" "$push_count" "$sig"
+        log_jsonl "$log_file" "$ts" "$iteration" "$subject" "$run_id" "$workflow_name" "failure" "$category" "rerun" "$push_count" "$sig"
         gh run rerun --failed "$run_id" >/dev/null 2>&1 || true
         printf 'ci-monitor.sh: Flaky failure suspected; retried run %s.\n' "$run_id" >&2
         printf 'RESULT=rerun-pending\n'
@@ -598,7 +487,7 @@ main() {
         exit 21
       else
         # Already retried once; escalate
-        log_jsonl "$log_file" "$ts" "$iteration" "$pr" "$run_id" "$workflow_name" "failure" "$category" "bail-nonfixable" "$push_count" "$sig"
+        log_jsonl "$log_file" "$ts" "$iteration" "$subject" "$run_id" "$workflow_name" "failure" "$category" "bail-nonfixable" "$push_count" "$sig"
         printf 'RESULT=bail-nonfixable\n'
         printf 'REASON=flake-suspected (already retried; manual investigation required)\n'
         rm -f "$tmpfile"
@@ -612,7 +501,7 @@ main() {
   esac
 
   if [[ "$is_fixable" == "false" ]]; then
-    log_jsonl "$log_file" "$ts" "$iteration" "$pr" "$run_id" "$workflow_name" "failure" "$category" "bail-nonfixable" "$push_count" "$sig"
+    log_jsonl "$log_file" "$ts" "$iteration" "$subject" "$run_id" "$workflow_name" "failure" "$category" "bail-nonfixable" "$push_count" "$sig"
     printf 'RESULT=bail-nonfixable\n'
     printf 'REASON=%s\n' "$category"
     rm -f "$tmpfile"
@@ -625,7 +514,7 @@ main() {
 
   local new_push_count
   new_push_count="$(( push_count + 1 ))"
-  log_jsonl "$log_file" "$ts" "$iteration" "$pr" "$run_id" "$workflow_name" "failure" "$category" "handoff" "$new_push_count" "$sig"
+  log_jsonl "$log_file" "$ts" "$iteration" "$subject" "$run_id" "$workflow_name" "failure" "$category" "handoff" "$new_push_count" "$sig"
 
   printf 'RESULT=handoff\n'
   printf 'RUN_ID=%s\n' "$run_id"
