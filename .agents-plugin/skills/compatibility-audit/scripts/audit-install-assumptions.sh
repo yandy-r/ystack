@@ -42,8 +42,12 @@ for arg in "$@"; do
       ;;
   esac
 done
-case "$TARGET" in all|claude|cursor|codex|opencode|omp|pi|antigravity|muse) ;;
-  *) echo "audit-install-assumptions.sh: unknown --target: $TARGET" >&2; usage >&2; exit 2 ;; esac
+# Every audited target, in report order. The dispatch and both emitters read this list.
+ALL_TARGETS=(claude cursor codex opencode omp pi antigravity muse)
+if [[ "$TARGET" != "all" && " ${ALL_TARGETS[*]} " != *" ${TARGET} "* ]]; then
+  echo "audit-install-assumptions.sh: unknown --target: $TARGET" >&2; usage >&2; exit 2
+fi
+if [[ "$TARGET" == "all" ]]; then SELECTED_TARGETS=("${ALL_TARGETS[@]}"); else SELECTED_TARGETS=("$TARGET"); fi
 case "$FORMAT" in human|json) ;;
   *) echo "audit-install-assumptions.sh: unknown --format: $FORMAT" >&2; usage >&2; exit 2 ;; esac
 
@@ -483,17 +487,7 @@ run_muse_checks() {
 # ---------------------------------------------------------------------------
 # Dispatch
 # ---------------------------------------------------------------------------
-case "$TARGET" in
-  claude)   run_claude_checks ;;
-  cursor)   run_cursor_checks ;;
-  codex)    run_codex_checks  ;;
-  opencode) run_opencode_checks ;;
-  omp)      run_omp_checks ;;
-  pi)       run_pi_checks ;;
-  antigravity) run_antigravity_checks ;;
-  muse)     run_muse_checks ;;
-  all)      run_claude_checks; run_cursor_checks; run_codex_checks; run_opencode_checks; run_omp_checks; run_pi_checks; run_antigravity_checks; run_muse_checks ;;
-esac
+for tgt in "${SELECTED_TARGETS[@]}"; do "run_${tgt}_checks"; done
 
 OVERALL_RC=0
 for s in "${CS[@]}"; do [[ "$s" == "FAIL" ]] && { OVERALL_RC=1; break; }; done
@@ -502,9 +496,8 @@ for s in "${CS[@]}"; do [[ "$s" == "FAIL" ]] && { OVERALL_RC=1; break; }; done
 # Human output
 # ---------------------------------------------------------------------------
 emit_human() {
-  local tgts=(); [[ "$TARGET" == "all" ]] && tgts=(claude cursor codex opencode omp pi) || tgts=("$TARGET")
   local n=${#CI[@]}
-  for tgt in "${tgts[@]}"; do
+  for tgt in "${SELECTED_TARGETS[@]}"; do
     local pass=0 fail=0 i=0
     while [[ $i -lt $n ]]; do
       if [[ "${CT[$i]}" == "$tgt" ]]; then
@@ -536,17 +529,16 @@ emit_json() {
     printf '%s' "${CD[$i]}"  > "${tmp}/d_${i}"
     i=$((i+1))
   done
-  python3 - "$n" "$tmp" "$TARGET" <<'PY'
+  python3 - "$n" "$tmp" "${SELECTED_TARGETS[@]}" <<'PY'
 import json,sys,os
 from datetime import datetime,timezone
-n,tmp,tgt=int(sys.argv[1]),sys.argv[2],sys.argv[3]
+n,tmp,names=int(sys.argv[1]),sys.argv[2],sys.argv[3:]
 rd=lambda p:open(p).read() if os.path.exists(p) else ""
 ts=[rd(f"{tmp}/t_{i}") for i in range(n)]; ids=[rd(f"{tmp}/i_{i}") for i in range(n)]
 ss=[rd(f"{tmp}/s_{i}") for i in range(n)]; ds=[rd(f"{tmp}/d_{i}") for i in range(n)]
 def build(t):
     ch=[{"id":ids[i],"status":ss[i],"detail":ds[i] or None} for i in range(n) if ts[i]==t]
     return {"checks":ch,"ok":all(c["status"]!="FAIL" for c in ch)}
-names=["claude","cursor","codex","opencode","omp","pi"] if tgt=="all" else [tgt]
 out={t:build(t) for t in names}
 print(json.dumps({"as_of":datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
     "targets":out,"ok":all(v["ok"] for v in out.values())},indent=2))

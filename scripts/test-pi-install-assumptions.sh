@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # test-pi-install-assumptions.sh — PI1 fixture coverage for
-# ycc/skills/compatibility-audit/scripts/audit-install-assumptions.sh (YAN-1183).
+# ycc/skills/compatibility-audit/scripts/audit-install-assumptions.sh (YAN-1183),
+# plus --target=all coverage for every audited target (YAN-3157).
 #
 # PI1 ties the matrix `pi` column to the generated packages/pi/ tree and fails
 # closed both ways (ADR 0003): with no tree every pi verdict must be
@@ -87,6 +88,31 @@ root="$(make_root present-unsupported package)" || exit 1
 expect "installable tree, INSTALL_PATH:pi unsupported fails" 1 FAIL "${root}" "INSTALL_PATH:pi" "exists"
 root="$(make_root present-ok package INSTALL_PATH=partial)" || exit 1
 expect "installable tree, INSTALL_PATH:pi partial passes" 0 PASS "${root}"
+
+# --target=all must report every audited target in both formats (YAN-3157). The
+# fixture root has no generated packages, so antigravity and muse fail: their
+# failures must be printed, not only counted in the exit code.
+root="$(make_root all-targets no)" || exit 1
+all_targets=(claude cursor codex opencode omp pi antigravity muse)
+rc=0
+out="$(bash "${AUDIT}" --target=all "${root}" 2>&1)" || rc=$?
+missing=""
+for t in "${all_targets[@]}"; do
+    grep -q "^\[${t}\] summary: " <<<"${out}" || missing+=" ${t}"
+done
+if [[ "${rc}" -eq 1 && -z "${missing}" ]] && grep -q '^\[muse\] MU1 FAIL' <<<"${out}"; then
+    pass "--target=all prints a summary for every target"
+else
+    fail "--target=all human output (rc=${rc}, missing:${missing:- none}): ${out}"
+fi
+rc=0
+json="$(bash "${AUDIT}" --target=all --format=json "${root}" 2>/dev/null)" || rc=$?
+keys="$(python3 -c 'import json,sys; print(" ".join(json.load(sys.stdin)["targets"]))' <<<"${json}" 2>&1 || true)"
+if [[ "${rc}" -eq 1 && "${keys}" == "${all_targets[*]}" ]]; then
+    pass "--target=all JSON lists every target"
+else
+    fail "--target=all JSON targets (rc=${rc}): ${keys}"
+fi
 
 [[ "${FAILED}" -eq 0 ]] && echo "test-pi-install-assumptions: all passed"
 exit "${FAILED}"
