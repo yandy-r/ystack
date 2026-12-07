@@ -448,6 +448,7 @@ re-cut.
 - `{{package-root}}/shared/scripts/ci-monitor.sh` — PR-mode execution script
 - `{{package-root}}/shared/scripts/release-ci-monitor.sh` — release-mode execution script
 - `{{package-root}}/shared/scripts/lib/ci-classify.sh` — shared failure classification + signature lib
+- `{{package-root}}/shared/scripts/lib/ci-log.sh` — shared audit-log, argument and log-parsing helpers
 - `{{package-root}}/skills/git-workflow/SKILL.md` — Phase 6 (PR CI monitoring loop)
 - `{{package-root}}/skills/prp-pr/SKILL.md` — Phase 7 (PR CI monitoring loop)
 - `{{package-root}}/skills/pr-autofix/SKILL.md` — Phase 7 (PR CI monitoring loop)

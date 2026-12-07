@@ -448,6 +448,7 @@ re-cut.
 - `~/.agents/ycc-shared/scripts/ci-monitor.sh` — PR-mode execution script
 - `~/.agents/ycc-shared/scripts/release-ci-monitor.sh` — release-mode execution script
 - `~/.agents/ycc-shared/scripts/lib/ci-classify.sh` — shared failure classification + signature lib
+- `~/.agents/ycc-shared/scripts/lib/ci-log.sh` — shared audit-log, argument and log-parsing helpers
 - `~/.agents/skills/git-workflow/SKILL.md` — Phase 6 (PR CI monitoring loop)
 - `~/.agents/skills/prp-pr/SKILL.md` — Phase 7 (PR CI monitoring loop)
 - `~/.agents/skills/pr-autofix/SKILL.md` — Phase 7 (PR CI monitoring loop)

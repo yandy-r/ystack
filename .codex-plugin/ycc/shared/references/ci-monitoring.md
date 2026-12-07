@@ -448,6 +448,7 @@ re-cut.
 - `../scripts/ci-monitor.sh` — PR-mode execution script
 - `../scripts/release-ci-monitor.sh` — release-mode execution script
 - `../scripts/lib/ci-classify.sh` — shared failure classification + signature lib
+- `../scripts/lib/ci-log.sh` — shared audit-log, argument and log-parsing helpers
 - `../../skills/git-workflow/SKILL.md` — Phase 6 (PR CI monitoring loop)
 - `../../skills/prp-pr/SKILL.md` — Phase 7 (PR CI monitoring loop)
 - `../../skills/pr-autofix/SKILL.md` — Phase 7 (PR CI monitoring loop)

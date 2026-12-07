@@ -448,6 +448,7 @@ re-cut.
 - `~/.local/share/ycc/muse/ycc/ycc-shared/scripts/ci-monitor.sh` — PR-mode execution script
 - `~/.local/share/ycc/muse/ycc/ycc-shared/scripts/release-ci-monitor.sh` — release-mode execution script
 - `~/.local/share/ycc/muse/ycc/ycc-shared/scripts/lib/ci-classify.sh` — shared failure classification + signature lib
+- `~/.local/share/ycc/muse/ycc/ycc-shared/scripts/lib/ci-log.sh` — shared audit-log, argument and log-parsing helpers
 - `~/.local/share/ycc/muse/ycc/skills/git-workflow/SKILL.md` — Phase 6 (PR CI monitoring loop)
 - `~/.local/share/ycc/muse/ycc/skills/prp-pr/SKILL.md` — Phase 7 (PR CI monitoring loop)
 - `~/.local/share/ycc/muse/ycc/skills/pr-autofix/SKILL.md` — Phase 7 (PR CI monitoring loop)

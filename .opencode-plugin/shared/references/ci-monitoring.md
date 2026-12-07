@@ -448,6 +448,7 @@ re-cut.
 - `~/.config/opencode/shared/scripts/ci-monitor.sh` — PR-mode execution script
 - `~/.config/opencode/shared/scripts/release-ci-monitor.sh` — release-mode execution script
 - `~/.config/opencode/shared/scripts/lib/ci-classify.sh` — shared failure classification + signature lib
+- `~/.config/opencode/shared/scripts/lib/ci-log.sh` — shared audit-log, argument and log-parsing helpers
 - `~/.config/opencode/skills/git-workflow/SKILL.md` — Phase 6 (PR CI monitoring loop)
 - `~/.config/opencode/skills/prp-pr/SKILL.md` — Phase 7 (PR CI monitoring loop)
 - `~/.config/opencode/skills/pr-autofix/SKILL.md` — Phase 7 (PR CI monitoring loop)
