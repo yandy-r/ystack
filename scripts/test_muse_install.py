@@ -193,6 +193,24 @@ class InstallHelperTests(unittest.TestCase):
         self.assertIn("plugins remove ycc --json", self.log())
         self.assertFalse((self.copies / "ycc").exists())
 
+    def test_failed_project_install_keeps_the_user_scope(self) -> None:
+        # The user install stays registered when a project install fails, so
+        # remove must still treat it as user scope.
+        self.run_helper("install", "--packages", "ycc")
+        (self.home / "fail-install-once").write_text("", encoding="utf-8")
+        code, out = self.run_helper("install", "--packages", "ycc", "--scope", "project")
+        self.assertEqual(code, 1, out)
+        state = json.loads(helper.state_path().read_text(encoding="utf-8"))
+        self.assertEqual(state["packages"]["ycc"]["scope"], "user")
+        code, out = self.run_helper("remove", "--packages", "ycc", "--scope", "project")
+        self.assertEqual(code, 0, out)
+        self.assertIn("installed at user scope, not project; kept", out)
+        self.assertTrue((self.copies / "ycc").is_dir())
+        code, out = self.run_helper("install", "--packages", "ycc", "--scope", "project")
+        self.assertEqual(code, 0, out)
+        state = json.loads(helper.state_path().read_text(encoding="utf-8"))
+        self.assertEqual(state["packages"]["ycc"]["scope"], "project")
+
     def test_relocated_copies_rewrite_helper_paths(self) -> None:
         moved = self.home / "elsewhere"
         os.environ["YCC_MUSE_PACKAGE_DIR"] = str(moved)
