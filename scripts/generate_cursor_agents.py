@@ -14,6 +14,8 @@ import re
 import sys
 from pathlib import Path
 
+from generate_codex_common import fix_mcp_malformed_tokens
+
 REPO_ROOT = Path(__file__).resolve().parent.parent
 SRC_DIR = REPO_ROOT / "ycc" / "agents"
 DST_DIR = REPO_ROOT / "packages/cursor/ycc/agents"
@@ -30,20 +32,6 @@ def strip_preamble_before_frontmatter(text: str) -> str:
         if line.strip() == "---":
             return "".join(lines[i:])
     return text
-
-
-def fix_mcp_malformed_tokens(s: str) -> str:
-    """Fix mcp**server**tool-id style typos to mcp__server__tool-id."""
-    prev = None
-    out = s
-    while prev != out:
-        prev = out
-        out = re.sub(
-            r"mcp\*\*([a-zA-Z0-9]+)\*\*([a-zA-Z0-9][a-zA-Z0-9.-]*)",
-            r"mcp__\1__\2",
-            out,
-        )
-    return out
 
 
 def apply_text_transforms(s: str) -> str:

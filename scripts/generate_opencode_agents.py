@@ -39,7 +39,6 @@ Source of truth: ycc/agents/*.md.
 from __future__ import annotations
 
 import argparse
-import filecmp
 import re
 import sys
 import tempfile
@@ -59,6 +58,7 @@ from generate_opencode_dispatch import (
     project_opencode_dispatch,
     project_opencode_dispatch_description,
 )
+from generate_tree_common import compare_trees
 from opencode_sensitive_policy import (
     GUARD_DIR,
     GUARDED_SEARCH_TOOLS,
@@ -375,30 +375,12 @@ def write_all(dest: Path, dry_run: bool) -> set[Path]:
     return written
 
 
-def compare_trees(generated: Path, repo_dest: Path) -> list[str]:
-    """Return generated/committed tree drift descriptions."""
-    gen_files = {path.relative_to(generated) for path in generated.glob("*.md")}
-    repo_files = {path.relative_to(repo_dest) for path in repo_dest.glob("*.md")} if repo_dest.is_dir() else set()
-
-    diffs: list[str] = []
-    for rel in sorted(gen_files | repo_files):
-        if rel not in repo_files:
-            diffs.append(f"missing in repo: {rel}")
-            continue
-        if rel not in gen_files:
-            diffs.append(f"extra in repo: {rel}")
-            continue
-        if not filecmp.cmp(generated / rel, repo_dest / rel, shallow=False):
-            diffs.append(f"drift: {rel}")
-    return diffs
-
-
 def run_check() -> int:
     """Return nonzero when committed OpenCode agents differ from generation."""
     with tempfile.TemporaryDirectory() as tmp:
         temp_root = Path(tmp)
         write_all(temp_root, dry_run=False)
-        diffs = compare_trees(temp_root, OPENCODE_AGENTS_DIR) + guard_drift()
+        diffs = compare_trees(temp_root, OPENCODE_AGENTS_DIR, "*.md") + guard_drift()
         if diffs:
             print(
                 "opencode agents are out of date. Run: ./scripts/generate-opencode-agents.sh",
