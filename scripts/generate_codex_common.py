@@ -10,8 +10,6 @@ from functools import reduce
 from pathlib import Path
 from typing import Any
 
-import yaml
-
 REPO_ROOT = Path(__file__).resolve().parent.parent
 YCC_DIR = REPO_ROOT / "ycc"
 SRC_SKILLS_DIR = YCC_DIR / "skills"
@@ -180,6 +178,8 @@ def parse_frontmatter(text: str) -> tuple[dict[str, Any], str]:
     if not raw_frontmatter.strip():
         return {}, body
 
+    import yaml  # deferred: callers that only need text helpers stay free of PyYAML
+
     data = yaml.safe_load(raw_frontmatter)
     if not isinstance(data, dict):
         return {}, body
@@ -195,6 +195,8 @@ def model_invocation_disabled(frontmatter: dict[str, Any], skill: str) -> bool:
 
 
 def dump_frontmatter(data: dict[str, Any]) -> str:
+    import yaml  # deferred, see parse_frontmatter
+
     serialized = yaml.safe_dump(
         data,
         sort_keys=False,
