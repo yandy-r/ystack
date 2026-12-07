@@ -216,6 +216,7 @@ run_config_part() {
             python3 "${REPO_ROOT}/scripts/test_omp_install.py" || fail "test_omp_install.py"
             echo "== test: install slice selection =="
             python3 "${REPO_ROOT}/scripts/test_install_slices_select.py" || fail "test_install_slices_select.py"
+            python3 "${REPO_ROOT}/scripts/test_install_slices_legacy.py" || fail "test_install_slices_legacy.py"
             ;;
         install-sync)
             echo "== validate: install sync CLI =="
