@@ -124,8 +124,10 @@ class InstallHelperTests(unittest.TestCase):
         (self.home / "fail-install-once").write_text("", encoding="utf-8")
         code, out = self.run_helper("install", "--packages", "ycc")
         self.assertEqual(code, 1, out)
+        calls = len(self.log())
         code, out = self.run_helper("install", "--packages", "ycc")
         self.assertEqual(code, 0, out)
+        self.assertIn(f"plugins install {self.copies / 'ycc'} --scope user --json", self.log()[calls:])
         self.assertNotIn("edited since ycc placed it", out)
         self.assertIn("changed", (self.copies / "ycc/skills/demo/SKILL.md").read_text(encoding="utf-8"))
 
@@ -206,6 +208,12 @@ class InstallHelperTests(unittest.TestCase):
         self.assertEqual(code, 0, out)
         self.assertIn("installed at user scope, not project; kept", out)
         self.assertTrue((self.copies / "ycc").is_dir())
+        # A second failure still keeps the active user scope.
+        (self.home / "fail-install-once").write_text("", encoding="utf-8")
+        code, out = self.run_helper("install", "--packages", "ycc", "--scope", "project")
+        self.assertEqual(code, 1, out)
+        state = json.loads(helper.state_path().read_text(encoding="utf-8"))
+        self.assertEqual(state["packages"]["ycc"]["scope"], "user")
         code, out = self.run_helper("install", "--packages", "ycc", "--scope", "project")
         self.assertEqual(code, 0, out)
         state = json.loads(helper.state_path().read_text(encoding="utf-8"))
