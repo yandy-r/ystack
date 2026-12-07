@@ -9,7 +9,6 @@ allowed-tools:
   - Glob
   - 'Bash(${CURSOR_PLUGIN_ROOT}/skills/compatibility-audit/scripts/audit-install-assumptions.sh:*)'
   - 'Bash(${CURSOR_PLUGIN_ROOT}/skills/compatibility-audit/scripts/audit-target-features.sh:*)'
-  - 'Bash(${CURSOR_PLUGIN_ROOT}/skills/_shared/scripts/report-bundle-drift.sh:*)'
   - 'Bash(./scripts/validate.sh:*)'
 ---
 

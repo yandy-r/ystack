@@ -9,7 +9,6 @@ allowed-tools:
 - Glob
 - Bash(~/.agents/skills/compatibility-audit/scripts/audit-install-assumptions.sh:*)
 - Bash(~/.agents/skills/compatibility-audit/scripts/audit-target-features.sh:*)
-- Bash(~/.agents/ycc-shared/scripts/report-bundle-drift.sh:*)
 - Bash(./scripts/validate.sh:*)
 ---
 
