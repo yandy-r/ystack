@@ -191,14 +191,15 @@ def install_one(ctx: Context, state: dict[str, Any], name: str, installed: set[s
         # Record the new copy before calling muse, so a failed install or approval is
         # retried as ycc's own copy instead of being reported as a user edit.
         # "registered" covers this new copy, so a failed install is retried; "scope"
-        # stays that of any earlier registration until muse accepts this one,
-        # because remove decides by it.
+        # stays that of an earlier registration muse still lists until muse accepts
+        # this one, because remove decides by it.
+        live = record is not None and name in installed
         record = state["packages"][name] = {
             "digest": tree_digest(dest),
             "source": str(src.resolve()),
             "source_digest": src_digest,
             "approved": False,
-            "scope": record.get("scope", "user") if record is not None else ctx.scope,
+            "scope": record.get("scope", "user") if record is not None and live else ctx.scope,
             "registered": False,
         }
     ctx.run_muse("install", str(dest), "--scope", ctx.scope)

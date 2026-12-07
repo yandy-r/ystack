@@ -219,6 +219,16 @@ class InstallHelperTests(unittest.TestCase):
         state = json.loads(helper.state_path().read_text(encoding="utf-8"))
         self.assertEqual(state["packages"]["ycc"]["scope"], "project")
 
+    def test_failed_install_drops_a_scope_muse_no_longer_lists(self) -> None:
+        self.run_helper("install", "--packages", "ycc")
+        (self.home / "muse-installed.txt").write_text("", encoding="utf-8")  # removed outside ycc
+        (self.home / "fail-install-once").write_text("", encoding="utf-8")
+        code, out = self.run_helper("install", "--packages", "ycc", "--scope", "project")
+        self.assertEqual(code, 1, out)
+        state = json.loads(helper.state_path().read_text(encoding="utf-8"))
+        self.assertEqual(state["packages"]["ycc"]["scope"], "project")
+        self.assertFalse(state["packages"]["ycc"]["registered"])
+
     def test_relocated_copies_rewrite_helper_paths(self) -> None:
         moved = self.home / "elsewhere"
         os.environ["YCC_MUSE_PACKAGE_DIR"] = str(moved)
