@@ -22,6 +22,7 @@ _SCRIPTS_DIR = Path(__file__).resolve().parent
 if str(_SCRIPTS_DIR) not in sys.path:
     sys.path.insert(0, str(_SCRIPTS_DIR))
 from generate_cursor_skills import apply_skills_text_transforms  # noqa: E402
+from generate_tree_common import compare_trees  # noqa: E402
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 SRC_DIR = REPO_ROOT / "ycc" / "rules"
@@ -239,33 +240,6 @@ def prune_orphans(dest: Path, source_rels: set[Path]) -> None:
             next(d.iterdir())
         except StopIteration:
             d.rmdir()
-
-
-def compare_trees(generated: Path, repo_dst: Path) -> list[str]:
-    diffs: list[str] = []
-    gen_files: set[Path] = set()
-    for p in generated.rglob("*"):
-        if p.is_file():
-            gen_files.add(p.relative_to(generated))
-
-    dst_files: set[Path] = set()
-    if repo_dst.is_dir():
-        for p in repo_dst.rglob("*"):
-            if p.is_file():
-                dst_files.add(p.relative_to(repo_dst))
-
-    for rel in sorted(gen_files | dst_files):
-        g = generated / rel
-        r = repo_dst / rel
-        if rel not in dst_files:
-            diffs.append(f"missing in repo: {rel}")
-            continue
-        if rel not in gen_files:
-            diffs.append(f"extra in repo: {rel}")
-            continue
-        if g.read_bytes() != r.read_bytes():
-            diffs.append(f"drift: {rel}")
-    return diffs
 
 
 def lint_rule_policy(path: Path, data: dict[str, Any], body: str) -> int:

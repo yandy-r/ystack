@@ -16,11 +16,13 @@ from pathlib import Path
 
 from cursor_native_resources import INIT_FILES, native_text
 from generate_codex_common import (
+    fix_mcp_malformed_tokens,
     model_invocation_disabled,
     parse_frontmatter,
     protect_marked_verbatim_blocks,
     restore_marked_verbatim_blocks,
 )
+from generate_tree_common import compare_trees
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 SRC_DIR = REPO_ROOT / "ycc" / "skills"
@@ -76,19 +78,6 @@ def should_transform_text(path: Path) -> bool:
     if path.name in TEXT_NAMES:
         return True
     return path.suffix.lower() in TEXT_SUFFIXES
-
-
-def fix_mcp_malformed_tokens(s: str) -> str:
-    prev = None
-    out = s
-    while prev != out:
-        prev = out
-        out = re.sub(
-            r"mcp\*\*([a-zA-Z0-9]+)\*\*([a-zA-Z0-9][a-zA-Z0-9.-]*)",
-            r"mcp__\1__\2",
-            out,
-        )
-    return out
 
 
 def apply_skills_text_transforms(s: str) -> str:
@@ -325,34 +314,6 @@ def prune_orphans(dest: Path, source_rels: set[Path]) -> None:
             next(d.iterdir())
         except StopIteration:
             d.rmdir()
-
-
-def compare_trees(generated: Path, repo_dst: Path) -> list[str]:
-    """Compare file-by-file; returns human-readable diff lines."""
-    diffs: list[str] = []
-    gen_files: set[Path] = set()
-    for p in generated.rglob("*"):
-        if p.is_file():
-            gen_files.add(p.relative_to(generated))
-
-    dst_files: set[Path] = set()
-    if repo_dst.is_dir():
-        for p in repo_dst.rglob("*"):
-            if p.is_file():
-                dst_files.add(p.relative_to(repo_dst))
-
-    for rel in sorted(gen_files | dst_files):
-        g = generated / rel
-        r = repo_dst / rel
-        if rel not in dst_files:
-            diffs.append(f"missing in repo: {rel}")
-            continue
-        if rel not in gen_files:
-            diffs.append(f"extra in repo: {rel}")
-            continue
-        if g.read_bytes() != r.read_bytes():
-            diffs.append(f"drift: {rel}")
-    return diffs
 
 
 def run_check() -> int:

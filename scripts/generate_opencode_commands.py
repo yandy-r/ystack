@@ -10,7 +10,6 @@ in the source skill; opencode command frontmatter has no argument-hint field.
 from __future__ import annotations
 
 import argparse
-import filecmp
 import sys
 import tempfile
 from pathlib import Path
@@ -28,6 +27,7 @@ from generate_opencode_common import (
     parse_frontmatter,
 )
 from generate_opencode_dispatch import project_opencode_dispatch_description
+from generate_tree_common import compare_trees
 
 
 def description_budget_errors(commands_dir: Path) -> list[str]:
@@ -148,28 +148,11 @@ def write_all(dest: Path, dry_run: bool) -> set[Path]:
     return written
 
 
-def compare_trees(generated: Path, repo_dest: Path) -> list[str]:
-    gen_files = {path.relative_to(generated) for path in generated.glob("*.md")}
-    repo_files = {path.relative_to(repo_dest) for path in repo_dest.glob("*.md")} if repo_dest.is_dir() else set()
-
-    diffs: list[str] = []
-    for rel in sorted(gen_files | repo_files):
-        if rel not in repo_files:
-            diffs.append(f"missing in repo: {rel}")
-            continue
-        if rel not in gen_files:
-            diffs.append(f"extra in repo: {rel}")
-            continue
-        if not filecmp.cmp(generated / rel, repo_dest / rel, shallow=False):
-            diffs.append(f"drift: {rel}")
-    return diffs
-
-
 def run_check() -> int:
     with tempfile.TemporaryDirectory() as tmp:
         temp_root = Path(tmp)
         write_all(temp_root, dry_run=False)
-        diffs = compare_trees(temp_root, OPENCODE_COMMANDS_DIR)
+        diffs = compare_trees(temp_root, OPENCODE_COMMANDS_DIR, "*.md")
         if diffs:
             print(
                 "opencode commands are out of date. Run: ./scripts/generate-opencode-commands.sh",

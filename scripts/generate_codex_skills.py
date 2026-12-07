@@ -30,6 +30,7 @@ from generate_codex_common import (
     model_invocation_disabled,
     parse_frontmatter,
 )
+from generate_tree_common import prune_orphans
 from package_model import load_package_model
 
 TEXT_SUFFIXES = frozenset(
@@ -247,40 +248,12 @@ def iter_source_files() -> list[Path]:
     return sorted(path for path in SRC_SKILLS_DIR.rglob("*") if path.is_file())
 
 
+# Other files (e.g. .codex-plugin/plugin.json, .mcp.json) belong to
+# generate_codex_plugin.py and must be left alone by prune_orphans.
 OWNED_SUBDIRS = (
     PLUGIN_SKILLS_DIR.relative_to(PLUGIN_ROOT),
     PLUGIN_SHARED_DIR.relative_to(PLUGIN_ROOT),
 )
-
-
-def prune_orphans(dest_root: Path, expected_files: set[Path]) -> None:
-    # Only prune files under subdirectories this generator owns. Other files
-    # (e.g. .codex-plugin/plugin.json, .mcp.json) belong to generate_codex_plugin.py
-    # and must be left alone.
-    owned_roots = [dest_root / sub for sub in OWNED_SUBDIRS if (dest_root / sub).is_dir()]
-
-    existing_files = sorted(
-        (path for root in owned_roots for path in root.rglob("*") if path.is_file()),
-        key=lambda path: len(path.parts),
-        reverse=True,
-    )
-    for path in existing_files:
-        rel = path.relative_to(dest_root)
-        if rel not in expected_files:
-            path.unlink()
-
-    existing_dirs = sorted(
-        (path for root in owned_roots for path in root.rglob("*") if path.is_dir()),
-        key=lambda path: len(path.parts),
-        reverse=True,
-    )
-    for path in existing_dirs:
-        if path in owned_roots:
-            continue
-        try:
-            next(path.iterdir())
-        except StopIteration:
-            path.rmdir()
 
 
 def write_tree(
@@ -381,7 +354,7 @@ def write_tree(
         copy_mode(src, out)
 
     if not dry_run:
-        prune_orphans(dest_root, written)
+        prune_orphans(dest_root, written, OWNED_SUBDIRS)
     return written
 
 

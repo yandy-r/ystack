@@ -38,6 +38,7 @@ from generate_agents_common import (
     rewrite_agents_plugin_paths,
     transform_skill_markdown,
 )
+from generate_tree_common import compare_expected_files, prune_orphans
 
 
 @dataclass(frozen=True)
@@ -108,34 +109,6 @@ OWNED_SUBDIRS = (
     AGENTS_SKILLS_DST.relative_to(AGENTS_PLUGIN_ROOT),
     AGENTS_SHARED_DST.relative_to(AGENTS_PLUGIN_ROOT),
 )
-
-
-def prune_orphans(dest_root: Path, expected_files: set[Path]) -> None:
-    # Only prune files under subdirectories this generator owns.
-    owned_roots = [dest_root / sub for sub in OWNED_SUBDIRS if (dest_root / sub).is_dir()]
-
-    existing_files = sorted(
-        (path for root in owned_roots for path in root.rglob("*") if path.is_file()),
-        key=lambda path: len(path.parts),
-        reverse=True,
-    )
-    for path in existing_files:
-        rel = path.relative_to(dest_root)
-        if rel not in expected_files:
-            path.unlink()
-
-    existing_dirs = sorted(
-        (path for root in owned_roots for path in root.rglob("*") if path.is_dir()),
-        key=lambda path: len(path.parts),
-        reverse=True,
-    )
-    for path in existing_dirs:
-        if path in owned_roots:
-            continue
-        try:
-            next(path.iterdir())
-        except StopIteration:
-            path.rmdir()
 
 
 BUNDLE_RELEASE_RESTORE = (
@@ -217,28 +190,15 @@ def write_tree(dest_root: Path, dry_run: bool, layout: SkillLayout = AGENTS_LAYO
         copy_mode(src, out)
 
     if not dry_run:
-        prune_orphans(dest_root, written)
+        prune_orphans(dest_root, written, OWNED_SUBDIRS)
     return written
-
-
-def compare_trees(generated: Path, repo_dest: Path, expected_files: set[Path]) -> list[str]:
-    diffs: list[str] = []
-    for rel in sorted(expected_files):
-        left = generated / rel
-        right = repo_dest / rel
-        if not right.exists():
-            diffs.append(f"missing in repo: {rel}")
-            continue
-        if left.read_bytes() != right.read_bytes():
-            diffs.append(f"drift: {rel}")
-    return diffs
 
 
 def run_check() -> int:
     with tempfile.TemporaryDirectory() as tmp:
         temp_root = Path(tmp)
         written = write_tree(temp_root, dry_run=False)
-        diffs = compare_trees(temp_root, AGENTS_PLUGIN_ROOT, written)
+        diffs = compare_expected_files(temp_root, AGENTS_PLUGIN_ROOT, written)
         if diffs:
             print(
                 "agents plugin skills are out of date. Run: ./scripts/generate-agents-skills.sh",
