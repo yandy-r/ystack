@@ -67,6 +67,16 @@ out="$(classify "$repo")"
 expect_line "ui+perf: kind" "kind=ui+perf" "$out"
 expect_line "ui+perf: bench files" "perf_reasons=bench-files" "$out"
 
+repo="$SCRATCH/deleted"
+new_repo "$repo"
+mkdir -p "$repo/src" && echo "a{}" >"$repo/src/banner.css"
+git -C "$repo" switch -q main && git -C "$repo" add -A && git -C "$repo" commit -qm "feat: banner"
+git -C "$repo" switch -q feature && git -C "$repo" rebase -q main
+git -C "$repo" rm -q src/banner.css && git -C "$repo" commit -qm "fix: drop banner"
+out="$(classify "$repo")"
+expect_line "deleted UI file: kind" "kind=ui" "$out"
+expect_line "deleted UI file: counted" "ui_files=1" "$out"
+
 repo="$SCRATCH/none"
 new_repo "$repo"
 commit_file "$repo" docs/guide.md "docs: perfect the guide"
