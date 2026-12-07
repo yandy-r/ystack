@@ -67,7 +67,7 @@ git rev-parse --verify --quiet "${BASE}^{commit}" >/dev/null || _die "unknown ba
 
 MERGE_BASE="$(git merge-base "$BASE" "$HEAD_REF")" || _die "no merge base between ${BASE} and ${HEAD_REF}"
 
-FILES="$(git diff --name-only --diff-filter=ACMR "$MERGE_BASE" "$HEAD_REF")"
+FILES="$(git diff --name-only --diff-filter=ACDMR "$MERGE_BASE" "$HEAD_REF")"
 SUBJECTS="$(git log --format='%s%n%b' "${MERGE_BASE}..${HEAD_REF}")"
 BRANCH="$(git rev-parse --abbrev-ref "$HEAD_REF" 2>/dev/null || true)"
 
