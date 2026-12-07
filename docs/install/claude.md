@@ -227,7 +227,7 @@ Once installed, Claude's plugin browser lists `ycc` as installed and leaves it
 out of search, so the search may show only `ycc-all`, `ycc-mcp`, and
 `ycc-hooks`.
 
-Chat runs skills only. Agents and hooks run in Cowork and Claude Code, and
+Chat runs skills and remote connectors only. Agents and hooks run in Cowork and Claude Code, and
 skills that call the bundled shell helpers need Cowork's or Claude Code's shell.
 In `ycc-mcp`, the remote (HTTP) servers such as Linear, Stripe and Context7 work
 as connectors in Chat too, once you connect them on the plugin's page. The local
