@@ -29,7 +29,8 @@ come first; the current project's rules override these defaults.
   one-line change, when the task needs its current state, or when creation is blocked.
 - Create skill-managed worktrees inside the repository: Claude uses
   `.claude/worktrees/`, opencode `.opencode/worktrees/`, Codex `.codex/worktrees/`,
-  Cursor `.cursor/worktrees/`, and OMP `.omp/worktrees/`. Portable cross-agent installs
+  Cursor `.cursor/worktrees/`, OMP `.omp/worktrees/`, Antigravity
+  `.antigravity/worktrees/`, and Muse `.muse/worktrees/`. Portable cross-agent installs
   detect the runtime conservatively and fall back to `.agents/worktrees/`. Name each
   `<repo>-<branch>/`.
   `YCC_WORKTREE_ROOT` is the explicit override. Native harness features may use
