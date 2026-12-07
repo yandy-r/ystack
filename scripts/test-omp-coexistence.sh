@@ -444,11 +444,10 @@ log 'PASS C3 Claude registry ycc@ycc (enabledProviders [claude]): no duplicate; 
 rm -rf -- "$home/.claude/plugins"
 
 # --- C4. enabledProviders ["*"] with every other runtime's files ---------------------------------
-for slice in claude:skills claude:agents codex:skills codex:agents cursor:skills cursor:agents cursor:commands; do
-  run "c4-slice-${slice/:/-}" "$home" "$python" "$repo/scripts/install_slices.py" install \
-    --target "${slice%%:*}" --slice "${slice##*:}"
-  assert_rc 0 "install_slices $slice"
-done
+# Old standalone Claude/Codex/Cursor slice copies (those targets now ship native
+# packages): seed the files and their ledger rows, as an upgraded machine has them.
+run c4-seed-slices "$home" "$python" "$repo/scripts/tests/install/seed_slice_copies.py" "$repo"
+assert_rc 0 'seed standalone slice copies'
 # Legacy opencode file copies (the installer now ships the npm plugin): seed the
 # old ~/.config/opencode units and their ledger rows so dedupe still sees them.
 run c4-seed-opencode "$home" "$python" "$repo/scripts/tests/install/seed_opencode_legacy.py" "$repo/.opencode-plugin"

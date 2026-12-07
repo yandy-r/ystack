@@ -182,9 +182,9 @@ Claude Code has no separate command layer for ycc. Public skills are native
 `user-invocable: false` stay hidden from the slash menu.
 
 Older ycc releases also installed standalone copies into `~/.claude/skills` and
-`~/.claude/agents`, and wrappers into `~/.claude/commands`. The `base` step
-retires the ones ycc recorded in `~/.config/ycc/installed-units.json` (or that
-are identical to the bundle); foreign or edited files stay.
+`~/.claude/agents`, and wrappers into `~/.claude/commands`. The installer no
+longer touches them; see
+[Upgrading From A Pre-Native Install](README.md#upgrading-from-a-pre-native-install).
 
 ## Live Iteration
 

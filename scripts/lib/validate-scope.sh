@@ -168,7 +168,7 @@ validate_scope_owned_targets() {
         # agents and opencode targets parse the per-target install libs.
         scripts/lib/install/*) echo "opencode agents config" ;;
         install.sh | scripts/tests/install/* | scripts/test-install-sync.sh | scripts/completions/*) echo "config" ;;
-        scripts/install_slices.py | scripts/slice_selection.py | scripts/slice_deps.py | scripts/slice_carriers.py | scripts/test_install_slices_legacy.py) echo "config" ;;
+        scripts/install_slices.py | scripts/slice_selection.py | scripts/slice_deps.py) echo "config" ;;
         # In the [tool.mypy] file list, so it also selects types.
         scripts/test_install_slices_select.py) echo "config types" ;;
         scripts/package_install_plan.py | scripts/test_package_install_plan.py) echo "config" ;;

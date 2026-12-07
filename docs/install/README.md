@@ -230,8 +230,9 @@ agents use the same mechanism, because Codex plugins cannot carry them:
 | agents | `~/.agents/skills/<name>` (+ `~/.agents/ycc-shared/`)                   |
 | codex  | `~/.codex/agents/<name>.toml` (custom agents only; always the full set) |
 
-- Entries are copied with plugin-root paths re-pointed at the new location and
-  `ycc:` prefixes dropped, so each works without the plugin.
+- Codex agents are copied with plugin-root paths re-pointed at the new location
+  and `ycc:` prefixes dropped, so each works without the plugin. The agents
+  target's skills are already generated for `~/.agents` and are copied as-is.
 - What ycc installed is recorded in `~/.config/ycc/installed-units.json`. An
   existing entry is replaced only when ycc installed it or it is identical;
   your own skills or agents with the same name need `--force`. Entries the

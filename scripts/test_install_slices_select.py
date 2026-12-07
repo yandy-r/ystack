@@ -49,28 +49,43 @@ class SelectionTest(unittest.TestCase):
         self.assertIn("implementor", codex_agents)
         self.assertFalse(any(name.endswith((".toml", ".md")) for name in codex_agents))
         self.assertEqual(codex_agents, sorted(codex_agents))
-        self.assertIn("implementor", self.listed("claude", "agents"))
-        for target in ("claude", "cursor", "codex", "agents"):
-            skills = self.listed(target, "skills")
-            self.assertIn("code-review", skills, target)
-            self.assertFalse({"_shared", "shared", "ycc-shared"} & set(skills), target)
-        self.assertEqual(self.listed("claude", "commands"), self.listed("claude", "skills"))
+        skills = self.listed("agents", "skills")
+        self.assertIn("code-review", skills)
+        self.assertEqual(skills, sorted(skills))
+        self.assertFalse({"_shared", "shared", "ycc-shared"} & set(skills))
         self.assertEqual(self.listed("agents", "agents"), [])
+        self.assertEqual(self.listed("codex", "skills"), [])
         self.assertFalse(self.home.joinpath(".codex").exists())
 
+    def test_only_the_remaining_slices_are_accepted(self) -> None:
+        for args in (
+            ("install", "--target", "claude", "--slice", "skills"),
+            ("install", "--target", "cursor", "--slice", "agents"),
+            ("install", "--target", "agents", "--slice", "commands"),
+            ("remove", "--target", "codex", "--slice", "hooks"),
+            ("install", "--target", "agents", "--slice", "skills", "--skills-dir", str(self.home)),
+        ):
+            with self.subTest(args=args), self.assertRaises(SystemExit) as caught:
+                self.run_cli(*args)
+            self.assertEqual(caught.exception.code, 2)
+        rc, _, err = self.run_cli("install", "--target", "codex", "--slice", "skills")
+        self.assertEqual(rc, 1)
+        self.assertIn("[err] target 'codex' has no 'skills' slice", err)
+        self.assertEqual(sorted(p.name for p in self.home.iterdir()), [])
+
     def test_selective_install_keeps_owned_entries_and_state(self) -> None:
-        skills = self.home / ".codex/skills"
-        self.assertEqual(self.run_cli("install", "--target", "codex", "--slice", "skills")[0], 0)
-        before = self.units()[str(skills)]
+        skills = self.home / ".agents/skills"
+        self.assertEqual(self.run_cli("install", "--target", "agents", "--slice", "skills")[0], 0)
+        before = self.units()
         listing = sorted(p.name for p in skills.iterdir())
-        rc, _, _ = self.run_cli("install", "--target", "codex", "--slice", "skills", "--entries", "code-review")
+        rc, _, _ = self.run_cli("install", "--target", "agents", "--slice", "skills", "--entries", "code-review")
         self.assertEqual(rc, 0)
-        self.assertEqual(self.units()[str(skills)], before)
+        self.assertEqual(self.units(), before)
         self.assertEqual(sorted(p.name for p in skills.iterdir()), listing)
-        rc, out, _ = self.run_cli("install", "--target", "codex", "--slice", "skills")
+        rc, out, _ = self.run_cli("install", "--target", "agents", "--slice", "skills")
         self.assertEqual(rc, 0)
         self.assertNotIn("removed", out)
-        self.assertEqual(self.units()[str(skills)], before)
+        self.assertEqual(self.units(), before)
 
     def test_selective_install_ships_helpers_and_merges_state(self) -> None:
         rc, _, _ = self.run_cli("install", "--target", "agents", "--slice", "skills", "--entries", "code-review")
@@ -126,26 +141,7 @@ class SelectionTest(unittest.TestCase):
         self.assertEqual({path: path.read_bytes() for path in agents.iterdir()}, before)
         self.assertFalse(self.state_file.exists())
 
-    def test_cursor_hooks_dry_run_previews_copy_and_removal_without_writing(self) -> None:
-        args = ("--target", "cursor", "--slice", "hooks")
-        hooks = self.home / ".cursor/hooks"
-        script = hooks / "herdr-session-start.sh"
-        rc, out, err = self.run_cli("install", *args, "--dry-run")
-        self.assertEqual(rc, 0, err)
-        self.assertIn("[dry-run] would copy ", out)
-        self.assertIn(f"-> {script}", out)
-        self.assertFalse(hooks.exists())
-        self.assertFalse(self.state_file.exists())
-        self.assertEqual(self.run_cli("install", *args)[0], 0)
-        before = {path: path.read_bytes() for path in self.home.rglob("*") if path.is_file()}
-        rc, out, err = self.run_cli("remove", *args, "--dry-run")
-        self.assertEqual(rc, 0, err)
-        self.assertIn(f"[dry-run] would remove {script}", out)
-        self.assertIn(f"[dry-run] would remove empty directory {hooks}", out)
-        self.assertEqual({path: path.read_bytes() for path in self.home.rglob("*") if path.is_file()}, before)
-        self.assertTrue(script.is_file())
-
-    def test_nonstrict_remove_dry_run_preserves_context_with_missing_destination(self) -> None:
+    def test_remove_dry_run_preserves_context_with_missing_destination(self) -> None:
         unit = install_slices.SPECS[("codex", "agents")][0]
         key = str(self.home / unit.dest)
         ctx = install_slices.Context(self.home, False, [], None, {key: ["implementor.toml"]}, dry_run=True)
@@ -154,209 +150,117 @@ class SelectionTest(unittest.TestCase):
         self.assertEqual(ctx.state, {key: ["implementor.toml"]})
         self.assertFalse((self.home / unit.dest).exists())
 
-    def test_nonstrict_install_dry_run_remains_unsupported(self) -> None:
-        with self.assertRaises(SystemExit) as caught:
-            self.run_cli("install", "--target", "codex", "--slice", "agents", "--dry-run")
-        self.assertEqual(caught.exception.code, 2)
-        self.assertFalse((self.home / ".codex").exists())
-        self.assertFalse(self.state_file.exists())
-
-    def test_remove_keeps_helpers_until_last_owned_entry(self) -> None:
-        base = ("--target", "codex", "--slice", "skills", "--entries")
-        self.assertEqual(self.run_cli("install", *base, "code-review,quick-review")[0], 0)
-        skills = self.home / ".codex/skills"
-        self.assertEqual(self.units()[str(skills)], ["_shared", "code-review", "quick-review"])
-        self.assertEqual(self.run_cli("remove", *base, "code-review")[0], 0)
-        self.assertEqual(sorted(p.name for p in skills.iterdir()), ["_shared", "quick-review"])
-        self.assertEqual(self.units()[str(skills)], ["_shared", "quick-review"])
-        self.assertEqual(self.run_cli("remove", *base, "quick-review")[0], 0)
-        self.assertFalse(skills.exists())
-        self.assertNotIn(str(skills), self.units())
+    def test_install_dry_run_unsupported(self) -> None:
+        for target, slice_name in (("codex", "agents"), ("agents", "skills")):
+            with self.subTest(target=target), self.assertRaises(SystemExit) as caught:
+                self.run_cli("install", "--target", target, "--slice", slice_name, "--dry-run")
+            self.assertEqual(caught.exception.code, 2)
+        self.assertEqual(sorted(p.name for p in self.home.iterdir()), [])
 
     def test_remove_helper_unit_with_last_owned_entry(self) -> None:
         base = ("--target", "agents", "--slice", "skills", "--entries")
         self.assertEqual(self.run_cli("install", *base, "code-review,quick-review")[0], 0)
-        shared = self.home / ".agents/ycc-shared"
+        skills, shared = self.home / ".agents/skills", self.home / ".agents/ycc-shared"
         self.assertTrue(shared.is_dir())
         self.assertEqual(self.run_cli("remove", *base, "code-review")[0], 0)
         self.assertTrue(shared.is_dir())
+        self.assertEqual(sorted(p.name for p in skills.iterdir()), ["quick-review"])
+        self.assertEqual(self.units(), {str(skills): ["quick-review"], str(shared.parent): ["ycc-shared"]})
         self.assertEqual(self.run_cli("remove", *base, "quick-review")[0], 0)
         self.assertFalse(shared.exists())
-        self.assertFalse((self.home / ".agents/skills").exists())
+        self.assertFalse(skills.exists())
         self.assertEqual(self.units(), {})
 
     def test_remove_keeps_helpers_beside_untracked_base_mirror(self) -> None:
-        # 'base' rsyncs the whole bundle and records nothing in state.
-        shutil.copytree(
-            install_slices.REPO_ROOT / "packages/cursor/ycc/skills", self.home / ".cursor/skills", symlinks=True
-        )
-        args = ("remove", "--target", "cursor", "--slice", "skills", "--entries", "go-patterns")
+        # 'base' mirrors the whole bundle; nothing recorded in state here.
+        source = install_slices.REPO_ROOT / ".agents-plugin"
+        shutil.copytree(source / "skills", self.home / ".agents/skills", symlinks=True)
+        shutil.copytree(source / "ycc-shared", self.home / ".agents/ycc-shared", symlinks=True)
+        args = ("remove", "--target", "agents", "--slice", "skills", "--entries", "go-patterns")
         self.assertEqual(self.run_cli(*args)[0], 0)
-        self.assertFalse((self.home / ".cursor/skills/go-patterns").exists())
-        self.assertTrue((self.home / ".cursor/skills/_shared").is_dir(), "cursor keeps its shared helpers")
-        self.assertTrue((self.home / ".cursor/skills/code-review").is_dir())
+        self.assertFalse((self.home / ".agents/skills/go-patterns").exists())
+        self.assertTrue((self.home / ".agents/ycc-shared").is_dir(), "helpers stay while skills remain")
+        self.assertTrue((self.home / ".agents/skills/code-review").is_dir())
 
     def test_dependency_warning_counts_same_run_selection(self) -> None:
-        args = ("install", "--target", "claude", "--slice", "skills", "--entries", "plan")
+        args = ("install", "--target", "agents", "--slice", "skills", "--entries", "code-review")
         rc, out, _ = self.run_cli(*args)
         self.assertEqual(rc, 0)
-        self.assertIn("agent 'planner' is referenced by plan", out)
-        with patch.dict(os.environ, {"YCC_PENDING_AGENTS": "planner"}):
+        self.assertIn("skill 'review-fix' is referenced by code-review", out)
+        with patch.dict(os.environ, {"YCC_PENDING_SKILLS": "review-fix"}):
             rc, out, _ = self.run_cli(*args)
         self.assertEqual(rc, 0)
-        self.assertNotIn("'planner'", out)
+        self.assertNotIn("'review-fix'", out)
 
     def test_unknown_name_writes_nothing(self) -> None:
-        args = ("--target", "claude", "--slice", "skills", "--entries", "code-review,nope")
+        args = ("--target", "agents", "--slice", "skills", "--entries", "code-review,nope")
         rc, out, err = self.run_cli("install", *args)
         self.assertEqual(rc, 1)
-        self.assertIn("[err] unknown skills entry for claude: nope (valid: ", err)
+        self.assertIn("[err] unknown skills entry for agents: nope (valid: ", err)
         self.assertIn("code-review", err)
         self.assertEqual(out, "")
-        self.assertFalse((self.home / ".claude").exists())
+        self.assertFalse((self.home / ".agents").exists())
         self.assertFalse(self.state_file.exists())
 
-    def test_entries_rejected_for_hooks(self) -> None:
-        with self.assertRaises(SystemExit) as caught:
-            self.run_cli("install", "--target", "cursor", "--slice", "hooks", "--entries", "herdr-session-start")
-        self.assertEqual(caught.exception.code, 2)
-
-    def test_list_commands_per_target(self) -> None:
-        cursor = self.listed("cursor", "commands")
-        self.assertIn("clean", cursor)
-        self.assertFalse(any(name.endswith(".md") for name in cursor))
-        self.assertEqual(self.listed("codex", "commands"), [])
-
-    def test_cursor_strict_pick_install_and_remove(self) -> None:
-        skills = ("--target", "cursor", "--slice", "skills", "--entries", "clean,plan")
-        self.assertEqual(self.run_cli("install", *skills)[0], 0)
-        cmd = ("--target", "cursor", "--slice", "commands", "--entries")
-        commands = self.home / ".cursor/commands"
-        self.assertEqual(self.run_cli("install", *cmd, "clean")[0], 0)
-        self.assertEqual(sorted(p.name for p in commands.iterdir()), ["clean.md"])
-        self.assertEqual(self.units()[str(commands)], ["clean.md"])
-        self.assertEqual(self.run_cli("install", *cmd, "plan")[0], 0)
-        self.assertEqual(self.units()[str(commands)], ["clean.md", "plan.md"])
-        hashes = json.loads(self.state_file.read_text(encoding="utf-8"))["sha256"]
-        self.assertEqual(sorted(Path(k).name for k in hashes if k.startswith(str(commands))), ["clean.md", "plan.md"])
-        # A local edit to an unpicked entry does not block a picked one.
-        (commands / "plan.md").write_text("mine\n", encoding="utf-8")
-        self.assertEqual(self.run_cli("install", *cmd, "clean")[0], 0)
-        self.assertEqual((commands / "plan.md").read_text(encoding="utf-8"), "mine\n")
-        # Fail closed on the picked command's missing skill only.
-        rc, out, err = self.run_cli("install", *cmd, "go-patterns")
-        self.assertEqual(rc, 1)
-        self.assertIn("require installed skills", err)
-        self.assertIn(": go-patterns.md;", err)
-        self.assertNotIn("go-patterns.md", [p.name for p in commands.iterdir()])
-        self.assertEqual(self.run_cli("remove", *cmd, "clean")[0], 0)
-        self.assertEqual([p.name for p in commands.iterdir()], ["plan.md"])
-        self.assertEqual(self.units()[str(commands)], ["plan.md"])
-        rc, _, err = self.run_cli("remove", *cmd, "plan")
-        self.assertEqual(rc, 1, "an edited picked entry still needs --force")
-        self.assertIn("ownership collision", err)
-
-    def test_cursor_strict_pick_dry_run_checks_picked_skills(self) -> None:
-        base = ("install", "--target", "cursor", "--slice", "commands", "--dry-run", "--entries", "clean")
-        rc, _, err = self.run_cli(*base)
-        self.assertEqual(rc, 1)
-        self.assertIn(": clean.md;", err)
-        self.assertEqual(self.run_cli(*base, "--skills-pending")[0], 0)
-        self.assertFalse((self.home / ".cursor").exists())
-
-    def test_claude_commands_remove_retires_named_wrappers(self) -> None:
-        legacy = self.home / ".claude/commands"
-        legacy.mkdir(parents=True)
-        for name in ("clean.md", "plan.md", "go-patterns.md"):
-            (legacy / name).write_text("wrapper\n", encoding="utf-8")
-        self.state_file.parent.mkdir(parents=True)
-        units = {"units": {str(legacy): ["clean.md", "plan.md"]}}
-        self.state_file.write_text(json.dumps(units), encoding="utf-8")
-        args = ("remove", "--target", "claude", "--slice", "commands", "--entries")
-        rc, out, err = self.run_cli(*args, "clean,nope")
-        self.assertEqual(rc, 1)
-        self.assertIn("unknown commands entry for claude: nope", err)
-        self.assertEqual(sorted(p.name for p in legacy.iterdir()), ["clean.md", "go-patterns.md", "plan.md"])
-        # go-patterns.md is not recorded: it stays even when named.
-        rc, out, _ = self.run_cli(*args, "clean,go-patterns")
-        self.assertEqual(rc, 0)
-        self.assertIn("retired 1 legacy command wrapper", out)
-        self.assertEqual(sorted(p.name for p in legacy.iterdir()), ["go-patterns.md", "plan.md"])
-        self.assertEqual(self.units()[str(legacy)], ["plan.md"])
-
     def test_dependency_warning_fires_and_clears(self) -> None:
-        args = ("install", "--target", "claude", "--slice", "skills", "--entries", "code-review")
+        args = ("install", "--target", "agents", "--slice", "skills", "--entries", "code-review")
         rc, out, _ = self.run_cli(*args)
         self.assertEqual(rc, 0)
         self.assertIn(
-            "[!!]  claude: agent 'code-reviewer' is referenced by code-review but not installed"
-            " — add it: ycc sync --target claude --intent agents --agents code-reviewer",
+            "[!!]  agents: skill 'review-fix' is referenced by code-review but not installed"
+            " — add it: ycc sync --target agents --intent skills --skills review-fix",
             out,
         )
-        self.assertIn("skill 'review-fix' is referenced by code-review", out)
-        rc, _, _ = self.run_cli("install", "--target", "claude", "--slice", "agents")
-        self.assertEqual(rc, 0)
-        rc, _, _ = self.run_cli("install", "--target", "claude", "--slice", "skills")
+        self.assertNotIn("code-reviewer", out, "the agents target has no agents slice to warn about")
+        rc, _, _ = self.run_cli("install", "--target", "agents", "--slice", "skills")
         self.assertEqual(rc, 0)
         rc, out, _ = self.run_cli(*args)
         self.assertEqual(rc, 0)
         self.assertNotIn("[!!]", out)
 
-    def test_dependency_warning_silent_with_plugin(self) -> None:
-        plugins = self.home / ".claude/plugins/installed_plugins.json"
-        plugins.parent.mkdir(parents=True)
-        plugins.write_text('{"plugins": {"ycc@ycc": []}}', encoding="utf-8")
-        rc, out, _ = self.run_cli("install", "--target", "claude", "--slice", "skills", "--entries", "code-review")
+    def test_codex_agent_dependency_warning_silent_with_plugin(self) -> None:
+        args = ("install", "--target", "codex", "--slice", "agents", "--entries", "release-fix-applier")
+        rc, out, _ = self.run_cli(*args)
+        self.assertEqual(rc, 0)
+        self.assertIn("[!!]  codex: agent 'releaser' is referenced by release-fix-applier but not installed", out)
+        (self.home / ".codex/plugins/ycc").mkdir(parents=True)
+        rc, out, _ = self.run_cli(*args)
         self.assertEqual(rc, 0)
         self.assertNotIn("[!!]", out)
 
-    def test_dispatched_only_agent_warning(self) -> None:
-        args = ("install", "--target", "codex", "--slice", "agents", "--entries", "review-fixer")
-        rc, out, _ = self.run_cli(*args)
-        self.assertEqual(rc, 0)
-        self.assertIn("[!!]  codex: agent 'review-fixer' is dispatched only by ", out)
-        self.assertIn("review-fix", out)
-        skills = self.home / ".agents/skills/review-fix"
-        skills.mkdir(parents=True)
-        rc, out, _ = self.run_cli(*args)
-        self.assertEqual(rc, 0)
-        self.assertNotIn("dispatched only", out)
-
-    def closure(self, *args: str) -> dict[str, list[str]]:
-        rc, out, _ = self.run_cli("closure", "--target", "claude", *args)
+    def closure(self, target: str, *args: str) -> dict[str, list[str]]:
+        rc, out, _ = self.run_cli("closure", "--target", target, *args)
         self.assertEqual(rc, 0)
         lines = [line.split("\t") for line in out.splitlines()]
         return {kind: [n for n in names.split(",") if n] for kind, names in lines}
 
     def test_closure_adds_missing_dependencies_only(self) -> None:
-        added = self.closure("--skills", "code-review", "--agents", "implementor")
-        self.assertEqual(list(added), ["skills", "agents"])
-        self.assertIn("code-reviewer", added["agents"])
+        added = self.closure("agents", "--skills", "code-review", "--agents", "implementor")
+        self.assertEqual(list(added), ["skills"], "the agents target has no agents slice")
         self.assertIn("review-fix", added["skills"])
         self.assertNotIn("code-review", added["skills"])
-        self.assertNotIn("implementor", added["agents"])
         self.assertEqual(added["skills"], sorted(added["skills"]))
         self.assertFalse(self.state_file.exists(), "closure is read-only")
-        self.assertEqual(list(self.closure("--skills", "code-review")), ["skills"])
+        self.assertEqual(
+            self.closure("codex", "--skills", "code-review", "--agents", "release-fix-applier"),
+            {"agents": ["releaser"]},
+        )
 
     def test_closure_skips_foreign_entries_keeps_owned(self) -> None:
-        review_fix = self.home / ".claude/skills/review-fix"
-        review_fix.mkdir(parents=True)
-        added = self.closure("--skills", "code-review", "--agents", "implementor")
-        self.assertNotIn("review-fix", added["skills"])
-        # Skipped, but still walked: review-fixer is reachable only through review-fix.
-        self.assertIn("review-fixer", added["agents"])
+        releaser = self.home / ".agents/skills/releaser"
+        releaser.mkdir(parents=True)
+        added = self.closure("agents", "--skills", "backport")
+        self.assertNotIn("releaser", added["skills"])
+        # Skipped, but still walked: bundle-release is reachable only through releaser.
+        self.assertIn("bundle-release", added["skills"])
         self.state_file.parent.mkdir(parents=True)
-        units = {"units": {str(review_fix.parent): ["review-fix"]}}
+        units = {"units": {str(releaser.parent): ["releaser"]}}
         self.state_file.write_text(json.dumps(units), encoding="utf-8")
-        self.assertIn("review-fix", self.closure("--skills", "code-review")["skills"])
+        self.assertIn("releaser", self.closure("agents", "--skills", "backport")["skills"])
 
-    def test_closure_adds_nothing_with_plugin(self) -> None:
-        plugins = self.home / ".claude/plugins/installed_plugins.json"
-        plugins.parent.mkdir(parents=True)
-        plugins.write_text('{"plugins": {"ycc@ycc": []}}', encoding="utf-8")
-        added = self.closure("--skills", "code-review", "--agents", "implementor")
-        self.assertEqual(added, {"skills": [], "agents": []})
+    def test_closure_adds_nothing_with_codex_plugin(self) -> None:
+        (self.home / ".codex/plugins/ycc").mkdir(parents=True)
+        self.assertEqual(self.closure("codex", "--agents", "release-fix-applier"), {"agents": []})
 
 
 if __name__ == "__main__":
