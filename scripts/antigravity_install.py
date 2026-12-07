@@ -22,18 +22,17 @@ before exiting), 2 usage error.
 
 from __future__ import annotations
 
-import argparse
-import json
 import os
 import shutil
 import subprocess
 import sys
 from collections.abc import Sequence
 from dataclasses import dataclass
+from functools import partial
 from pathlib import Path
 from typing import Any
 
-from owned_tree import load_state, remove_tree, save_state, tree_digest
+from owned_tree import build_parser, check_manifest, load_state, ownership, remove_tree, run_each, tree_digest
 from owned_tree import parse_packages as parse_owned_packages
 from owned_tree import place_copy as place_owned_copy
 from owned_tree import relocate_tree as relocate_text
@@ -104,36 +103,15 @@ def resolve_agy(no_agy: bool) -> str | None:
 
 def source_package(source: Path, name: str) -> Path:
     root = source / name
-    manifest = root / "plugin.json"
-    try:
-        data = json.loads(manifest.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError) as exc:
-        raise RuntimeError(f"{manifest}: missing or malformed plugin manifest ({exc})") from None
-    if data.get("name") != name:
-        raise RuntimeError(f"{manifest}: name {data.get('name')!r} must be {name!r}")
+    check_manifest(root / "plugin.json", name, "missing or malformed")
     return root
-
-
-def ownership(state: dict[str, Any], name: str, dest: Path, src_digest: str | None) -> tuple[bool, str | None]:
-    """Return (owned, reason-if-foreign) for the plugin folder at ``dest``."""
-    current = tree_digest(dest)
-    record = state["packages"].get(name)
-    if current is None:
-        return (record is not None, None)
-    if record is not None:
-        if record.get("digest") not in (None, current):
-            return (True, f"{dest} was edited since ycc placed it")
-        return (True, None)
-    if current == src_digest:
-        return (True, None)  # an identical copy: adopt it
-    return (False, f"{dest} exists and was not installed by ycc")
 
 
 def install_one(ctx: Context, state: dict[str, Any], name: str) -> None:
     src = source_package(ctx.source, name)
     dest = plugins_dir() / name
     src_digest = tree_digest(src)
-    owned, problem = ownership(state, name, dest, src_digest)
+    owned, problem = ownership(state, name, dest, src_digest, "installed")
     if problem and not ctx.force:
         raise RuntimeError(f"refusing to replace {name}: {problem} (re-run with --force)")
     record = state["packages"].get(name)
@@ -178,7 +156,7 @@ def remove_one(ctx: Context, state: dict[str, Any], name: str) -> None:
     dest = plugins_dir() / name
     record = state["packages"].get(name)
     src_digest = tree_digest(ctx.source / name)
-    owned, problem = ownership(state, name, dest, src_digest)
+    owned, problem = ownership(state, name, dest, src_digest, "installed")
     if not dest.exists() and record is None:
         print(f"[ok]  antigravity: {name} is not installed; nothing to remove")
         return
@@ -215,59 +193,20 @@ def run(action: str, ctx: Context, names: Sequence[str]) -> int:
     state = load_state(state_path(), STATE_VERSION, "antigravity")
     route = f"agy plugin ({ctx.agy})" if ctx.agy else f"owned copy in {plugins_dir()}"
     print(f"antigravity: {action} via {route}")
-    failed = 0
-    for name in names:
-        try:
-            (install_one if action == "install" else remove_one)(ctx, state, name)
-        except RuntimeError as exc:
-            print(f"[err] antigravity: {exc}", file=sys.stderr)
-            failed += 1
-    if not ctx.dry_run and (state["packages"] or state_path().exists()):
-        save_state(state_path(), state)
-    return 1 if failed else 0
-
-
-def status() -> int:
-    state = load_state(state_path(), STATE_VERSION, "antigravity")
-    rows = {}
-    for name in PACKAGES:
-        dest = plugins_dir() / name
-        record = state["packages"].get(name)
-        rows[name] = {
-            "path": str(dest),
-            "present": dest.is_dir(),
-            "owned": record is not None,
-            "method": (record or {}).get("method"),
-            "edited": bool(record and record.get("method") == "copy" and record.get("digest") != tree_digest(dest)),
-        }
-    print(json.dumps(rows, indent=2))
-    return 0
+    step = install_one if action == "install" else remove_one
+    return run_each("antigravity", state_path(), state, names, partial(step, ctx, state), ctx.dry_run)
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    sub = parser.add_subparsers(dest="action", required=True)
+    parser, commands = build_parser(__doc__, PACKAGES, DEFAULT_SOURCE)
     for action in ("install", "remove"):
-        cmd = sub.add_parser(action)
-        cmd.add_argument("--packages", help=f"comma-separated subset of {', '.join(PACKAGES)} (default: all)")
-        cmd.add_argument("--source", type=Path, default=DEFAULT_SOURCE)
-        cmd.add_argument("--dry-run", action="store_true")
-        cmd.add_argument("--force", action="store_true")
-        cmd.add_argument("--no-agy", action="store_true", help="place owned copies even when agy is on PATH")
-    sub.add_parser("status")
-    sub.add_parser("available")
-    owned = sub.add_parser("owned", help="exit 0 iff ycc's ownership record lists every --packages plugin")
-    owned.add_argument("--packages", required=True)
+        commands[action].add_argument(
+            "--no-agy", action="store_true", help="place owned copies even when agy is on PATH"
+        )
     args = parser.parse_args(argv)
-    if args.action == "status":
-        return status()
     if args.action == "owned":
         recorded = load_state(state_path(), STATE_VERSION, "antigravity")["packages"]
         return 0 if all(name in recorded for name in parse_packages(args.packages)) else 1
-    if args.action == "available":
-        found = resolve_agy(False)
-        print(found or f"agy not on PATH; plugins are placed in {plugins_dir()}")
-        return 0
     ctx = Context(source=args.source, dry_run=args.dry_run, force=args.force, agy=resolve_agy(args.no_agy))
     return run(args.action, ctx, parse_packages(args.packages))
 

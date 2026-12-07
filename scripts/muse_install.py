@@ -40,7 +40,17 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from owned_tree import load_state, place_copy, relocate_tree, remove_tree, save_state, tree_digest
+from owned_tree import (
+    build_parser,
+    check_manifest,
+    load_state,
+    ownership,
+    place_copy,
+    relocate_tree,
+    remove_tree,
+    run_each,
+    tree_digest,
+)
 from owned_tree import parse_packages as parse_owned_packages
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -79,15 +89,9 @@ def source_package(source: Path, name: str) -> Path:
     root = source / name
     for rel in MANIFESTS:
         manifest = root / rel
-        if not manifest.is_file():
-            continue
-        try:
-            data = json.loads(manifest.read_text(encoding="utf-8"))
-        except (OSError, json.JSONDecodeError) as exc:
-            raise RuntimeError(f"{manifest}: malformed plugin manifest ({exc})") from None
-        if data.get("name") != name:
-            raise RuntimeError(f"{manifest}: name {data.get('name')!r} must be {name!r}")
-        return root
+        if manifest.is_file():
+            check_manifest(manifest, name, "malformed")
+            return root
     raise RuntimeError(f"{root}: no Muse plugin manifest ({' or '.join(MANIFESTS)})")
 
 
@@ -135,21 +139,6 @@ def plugin_id(item: dict[str, Any]) -> str:
     return str(item.get("id") or "")
 
 
-def ownership(state: dict[str, Any], name: str, dest: Path, src_digest: str | None) -> tuple[bool, str | None]:
-    """Return (owned, reason-if-foreign) for the owned copy at ``dest``."""
-    current = tree_digest(dest)
-    record = state["packages"].get(name)
-    if current is None:
-        return (record is not None, None)
-    if record is not None:
-        if record.get("digest") not in (None, current):
-            return (True, f"{dest} was edited since ycc placed it")
-        return (True, None)
-    if current == src_digest:
-        return (True, None)  # an identical copy: adopt it
-    return (False, f"{dest} exists and was not placed by ycc")
-
-
 def copy_rewrite(dest: Path) -> Any:
     if not relocated():
         return None
@@ -161,7 +150,7 @@ def install_one(ctx: Context, state: dict[str, Any], name: str, installed: set[s
     src = source_package(ctx.source, name)
     dest = package_dir() / name
     src_digest = tree_digest(src)
-    _owned, problem = ownership(state, name, dest, src_digest)
+    _owned, problem = ownership(state, name, dest, src_digest, "placed")
     if problem and not ctx.force:
         raise RuntimeError(f"refusing to replace {name}: {problem} (re-run with --force)")
     record = state["packages"].get(name)
@@ -219,7 +208,7 @@ def remove_one(ctx: Context, state: dict[str, Any], name: str, installed: set[st
     dest = package_dir() / name
     record = state["packages"].get(name)
     src_digest = tree_digest(ctx.source / name)
-    owned, problem = ownership(state, name, dest, src_digest)
+    owned, problem = ownership(state, name, dest, src_digest, "placed")
     if not dest.exists() and record is None:
         print(f"[ok]  muse: {name} is not installed by ycc; nothing to remove")
         return
@@ -259,16 +248,12 @@ def run(action: str, ctx: Context, names: Sequence[str]) -> int:
     except RuntimeError as exc:
         print(f"[err] muse: {exc}", file=sys.stderr)
         return 1
-    failed = 0
-    for name in names:
-        try:
-            (install_one if action == "install" else remove_one)(ctx, state, name, installed)
-        except RuntimeError as exc:
-            print(f"[err] muse: {exc}", file=sys.stderr)
-            failed += 1
-    if not ctx.dry_run and (state["packages"] or state_path().exists()):
-        save_state(state_path(), state)
-    return 1 if failed else 0
+    step = install_one if action == "install" else remove_one
+
+    def apply(name: str) -> None:
+        step(ctx, state, name, installed)
+
+    return run_each("muse", state_path(), state, names, apply, ctx.dry_run)
 
 
 def status() -> int:
@@ -295,22 +280,15 @@ def owned_at(record: object, scope: str | None) -> bool:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    sub = parser.add_subparsers(dest="action", required=True)
+    parser, commands = build_parser(__doc__, PACKAGES, DEFAULT_SOURCE, extra=("status",))
     for action in ("install", "remove"):
-        cmd = sub.add_parser(action)
-        cmd.add_argument("--packages", help=f"comma-separated subset of {', '.join(PACKAGES)} (default: all)")
-        cmd.add_argument("--source", type=Path, default=DEFAULT_SOURCE)
-        cmd.add_argument("--dry-run", action="store_true")
-        cmd.add_argument("--force", action="store_true")
+        cmd = commands[action]
         cmd.add_argument("--scope", choices=("user", "project"), default="user", help=f"muse plugins {action} scope")
         if action == "install":
             cmd.add_argument("--no-approve", action="store_true", help="leave agents and MCP servers in Muse review")
-    sub.add_parser("status")
-    sub.add_parser("available")
-    owned = sub.add_parser("owned", help="exit 0 iff ycc's ownership record lists every --packages plugin")
-    owned.add_argument("--packages", required=True)
-    owned.add_argument("--scope", choices=("user", "project"), help="also require the recorded install scope")
+    commands["owned"].add_argument(
+        "--scope", choices=("user", "project"), help="also require the recorded install scope"
+    )
     args = parser.parse_args(argv)
     if args.action == "status":
         return status()
@@ -318,9 +296,6 @@ def main(argv: Sequence[str] | None = None) -> int:
         recorded = load_state(state_path(), STATE_VERSION, "muse")["packages"]
         return 0 if all(owned_at(recorded.get(name), args.scope) for name in parse_packages(args.packages)) else 1
     muse = resolve_muse()
-    if args.action == "available":
-        print(muse or "muse not on PATH")
-        return 0 if muse else 1
     if not muse:
         if args.dry_run:
             muse = "muse"
