@@ -72,11 +72,8 @@ Status: **unsupported**
 
 The OpenAI Codex config reference documents `features.codex_hooks` as under development.
 As of the April 2026 research audit, no primary source confirms that Codex hook execution
-is in general availability. The contradiction between "hooks are referenced in the config
-docs" and "no GA announcement exists" was logged at
-`research/plugin-additions/evidence/verification-log.md` under the "Hook adoption timing"
-contradiction entry. The resolution adopted there — and enforced by this skill — is to
-treat Codex hooks as `unsupported` pending a verified GA announcement.
+is in general availability. Hooks are referenced in the config docs, but no GA announcement
+exists, so this skill treats Codex hooks as `unsupported` pending a verified GA announcement.
 
 The `hooks-workflow` skill emits advisory-only TOML fragments for Codex targets to
 document hook intent for future use. These fragments are printed to stdout by default

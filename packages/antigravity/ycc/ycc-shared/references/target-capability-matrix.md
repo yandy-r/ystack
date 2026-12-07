@@ -746,16 +746,6 @@ Descriptive only; this is not a parsed capability row. The artifact store (`ycc/
 
 ## How to Update This Document
 
-Before changing any cell value, consult the three primary research artifacts that produced the
-current verdicts:
-
-1. `research/plugin-additions/report.md` — executive synthesis with platform source citations.
-2. `research/plugin-additions/synthesis/innovation.md` — prioritized recommendations and
-   rejected ideas, including the explicit warning against claiming cross-platform hook parity.
-3. `research/plugin-additions/evidence/verification-log.md` — contradiction log and confidence
-   ratings; specifically the Codex hook contradiction entry which drives the `unsupported`
-   verdict for all HOOKS.\*:codex cells.
-
 After updating a cell value, also update the corresponding note in the Notes section (or add
 one if absent), and re-run the compatibility audit:
 
