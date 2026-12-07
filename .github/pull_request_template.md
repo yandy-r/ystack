@@ -24,6 +24,9 @@ Closes #<!-- issue number -->
 - [ ] `./scripts/sync.sh` run (no unexpected generated drift)
 - [ ] `./scripts/validate.sh` passes
 - [ ] Relevant `scripts/test_*` / `scripts/test-*` suites pass (if behavior changed)
+- [ ] `./scripts/eval.sh` plugin evals pass (if skill behavior changed)
+
+<!-- List any check you skipped and why under Reviewer Notes. -->
 
 ## Reviewer Notes
 
