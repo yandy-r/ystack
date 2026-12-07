@@ -493,17 +493,6 @@ claude_preflight() {
 #                followed by:
 #                claude plugin install ycc@ycc --scope user
 #
-# The CLI writes to ~/.claude/settings.json regardless of source type. That
-# path is typically a symlink to ycc/settings/settings.json (via the
-# 'settings' step), so we break the symlink first in BOTH modes — otherwise
-# the CLI would follow the link and pollute the committed source-of-truth
-# file with the marketplace registration.
-#
-# After this step, ~/.claude/settings.json is a REAL file. Re-running
-# `install.sh install --target claude --only settings` would symlink over it and wipe
-# the marketplace entry; the 'settings' step detects this and refuses
-# without --force.
-#
 # CLI source form (verified via `claude plugin marketplace add --help`):
 #   "Add a marketplace from a URL, path, or GitHub repo" — the
 #   <owner>/<repo> slug is accepted directly for repo mode.

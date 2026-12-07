@@ -76,8 +76,8 @@ skills_names() {
     python3 "${SLICE_HELPER}" list --target "$1" --slice skills
 }
 
-# native_target <target> — true for a native-package target (claude, codex,
-# cursor, omp, opencode), which no NATIVE_UNSELECTABLE_KINDS selection narrows.
+# native_target <target> — true for a NATIVE_TARGETS native-package target,
+# which no NATIVE_UNSELECTABLE_KINDS selection narrows.
 native_target() {
     [[ " ${NATIVE_TARGETS[*]} " == *" $1 "* ]]
 }
