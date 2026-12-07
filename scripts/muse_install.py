@@ -11,8 +11,10 @@ copy:
 - install: place or refresh the owned copy, then ``muse plugins install <copy>
   --scope user`` (``--scope project`` for a project install; idempotent) and, unless ``--no-approve``, ``muse plugins
   approve <name>`` so the ycc agents and MCP servers leave Muse's review queue.
-- remove: ``muse plugins remove <name>`` (only a ycc-owned install), then delete
-  the owned copy.
+- remove: ``muse plugins remove <name>`` (only a ycc-owned install at the
+  requested ``--scope``, default user), then delete the owned copy. Muse keeps
+  one install per plugin id, so the ownership record's scope is the scope of
+  the current registration; a package recorded at another scope is kept.
 
 Ownership lives in ``~/.config/ycc/muse-install.json``: per plugin, a digest of
 the owned copy and of its source. A copy ycc did not place (or one edited since)
@@ -188,12 +190,16 @@ def install_one(ctx: Context, state: dict[str, Any], name: str, installed: set[s
         place_copy(src, dest, copy_rewrite(dest))
         # Record the new copy before calling muse, so a failed install or approval is
         # retried as ycc's own copy instead of being reported as a user edit.
+        # "registered" covers this new copy, so a failed install is retried; "scope"
+        # stays that of an earlier registration muse still lists until muse accepts
+        # this one, because remove decides by it.
+        live = record is not None and name in installed
         record = state["packages"][name] = {
             "digest": tree_digest(dest),
             "source": str(src.resolve()),
             "source_digest": src_digest,
             "approved": False,
-            "scope": ctx.scope,
+            "scope": record.get("scope", "user") if record is not None and live else ctx.scope,
             "registered": False,
         }
     ctx.run_muse("install", str(dest), "--scope", ctx.scope)
@@ -201,6 +207,7 @@ def install_one(ctx: Context, state: dict[str, Any], name: str, installed: set[s
         if ctx.approve:
             ctx.run_muse("approve", name)
         return
+    record["scope"] = ctx.scope
     record["registered"] = True
     if ctx.approve:
         ctx.run_muse("approve", name)
@@ -215,6 +222,14 @@ def remove_one(ctx: Context, state: dict[str, Any], name: str, installed: set[st
     owned, problem = ownership(state, name, dest, src_digest)
     if not dest.exists() and record is None:
         print(f"[ok]  muse: {name} is not installed by ycc; nothing to remove")
+        return
+    # A copy with no record can only be a user-scope leftover (adopted when identical).
+    recorded_scope = record.get("scope", "user") if record is not None else "user"
+    if recorded_scope != ctx.scope:
+        hint = "--project" if recorded_scope == "project" else "no --project"
+        print(
+            f"[ok]  muse: {name} is installed at {recorded_scope} scope, not {ctx.scope}; kept (remove it with {hint})"
+        )
         return
     if (not owned or problem) and not ctx.force:
         reason = problem or f"{dest} was not placed by ycc"
@@ -288,9 +303,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         cmd.add_argument("--source", type=Path, default=DEFAULT_SOURCE)
         cmd.add_argument("--dry-run", action="store_true")
         cmd.add_argument("--force", action="store_true")
+        cmd.add_argument("--scope", choices=("user", "project"), default="user", help=f"muse plugins {action} scope")
         if action == "install":
             cmd.add_argument("--no-approve", action="store_true", help="leave agents and MCP servers in Muse review")
-            cmd.add_argument("--scope", choices=("user", "project"), default="user", help="muse plugins install scope")
     sub.add_parser("status")
     sub.add_parser("available")
     owned = sub.add_parser("owned", help="exit 0 iff ycc's ownership record lists every --packages plugin")
@@ -313,7 +328,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             print("[err] muse: the muse CLI is not on PATH (install Muse Code, or set YCC_MUSE_BIN)", file=sys.stderr)
             return 1
     approve = action_approve(args)
-    scope = getattr(args, "scope", "user")
+    scope = args.scope
     ctx = Context(source=args.source, dry_run=args.dry_run, force=args.force, approve=approve, muse=muse, scope=scope)
     return run(args.action, ctx, parse_packages(args.packages))
 

@@ -124,8 +124,10 @@ class InstallHelperTests(unittest.TestCase):
         (self.home / "fail-install-once").write_text("", encoding="utf-8")
         code, out = self.run_helper("install", "--packages", "ycc")
         self.assertEqual(code, 1, out)
+        calls = len(self.log())
         code, out = self.run_helper("install", "--packages", "ycc")
         self.assertEqual(code, 0, out)
+        self.assertIn(f"plugins install {self.copies / 'ycc'} --scope user --json", self.log()[calls:])
         self.assertNotIn("edited since ycc placed it", out)
         self.assertIn("changed", (self.copies / "ycc/skills/demo/SKILL.md").read_text(encoding="utf-8"))
 
@@ -166,6 +168,66 @@ class InstallHelperTests(unittest.TestCase):
             self.assertIn(f"plugins remove {name} --json", self.log())
         code, out = self.run_helper("remove")
         self.assertIn("nothing to remove", out)
+
+    def test_project_remove_keeps_a_user_install(self) -> None:
+        self.run_helper("install")
+        calls = len(self.log())
+        code, out = self.run_helper("remove", "--scope", "project")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(out.count("installed at user scope, not project; kept"), len(helper.PACKAGES))
+        self.assertFalse(any("plugins remove" in line for line in self.log()[calls:]))
+        for name in helper.PACKAGES:
+            self.assertTrue((self.copies / name).is_dir())
+        state = json.loads(helper.state_path().read_text(encoding="utf-8"))
+        self.assertEqual(set(state["packages"]), set(helper.PACKAGES))
+
+    def test_remove_matches_the_recorded_scope(self) -> None:
+        # Muse keeps one install per id: a project install replaces the user one,
+        # so only a project remove takes it back.
+        self.run_helper("install", "--packages", "ycc")
+        self.run_helper("install", "--packages", "ycc", "--scope", "project")
+        code, out = self.run_helper("remove", "--packages", "ycc")
+        self.assertEqual(code, 0, out)
+        self.assertIn("installed at project scope, not user; kept (remove it with --project)", out)
+        self.assertTrue((self.copies / "ycc").is_dir())
+        code, out = self.run_helper("remove", "--packages", "ycc", "--scope", "project")
+        self.assertEqual(code, 0, out)
+        self.assertIn("plugins remove ycc --json", self.log())
+        self.assertFalse((self.copies / "ycc").exists())
+
+    def test_failed_project_install_keeps_the_user_scope(self) -> None:
+        # The user install stays registered when a project install fails, so
+        # remove must still treat it as user scope.
+        self.run_helper("install", "--packages", "ycc")
+        (self.home / "fail-install-once").write_text("", encoding="utf-8")
+        code, out = self.run_helper("install", "--packages", "ycc", "--scope", "project")
+        self.assertEqual(code, 1, out)
+        state = json.loads(helper.state_path().read_text(encoding="utf-8"))
+        self.assertEqual(state["packages"]["ycc"]["scope"], "user")
+        code, out = self.run_helper("remove", "--packages", "ycc", "--scope", "project")
+        self.assertEqual(code, 0, out)
+        self.assertIn("installed at user scope, not project; kept", out)
+        self.assertTrue((self.copies / "ycc").is_dir())
+        # A second failure still keeps the active user scope.
+        (self.home / "fail-install-once").write_text("", encoding="utf-8")
+        code, out = self.run_helper("install", "--packages", "ycc", "--scope", "project")
+        self.assertEqual(code, 1, out)
+        state = json.loads(helper.state_path().read_text(encoding="utf-8"))
+        self.assertEqual(state["packages"]["ycc"]["scope"], "user")
+        code, out = self.run_helper("install", "--packages", "ycc", "--scope", "project")
+        self.assertEqual(code, 0, out)
+        state = json.loads(helper.state_path().read_text(encoding="utf-8"))
+        self.assertEqual(state["packages"]["ycc"]["scope"], "project")
+
+    def test_failed_install_drops_a_scope_muse_no_longer_lists(self) -> None:
+        self.run_helper("install", "--packages", "ycc")
+        (self.home / "muse-installed.txt").write_text("", encoding="utf-8")  # removed outside ycc
+        (self.home / "fail-install-once").write_text("", encoding="utf-8")
+        code, out = self.run_helper("install", "--packages", "ycc", "--scope", "project")
+        self.assertEqual(code, 1, out)
+        state = json.loads(helper.state_path().read_text(encoding="utf-8"))
+        self.assertEqual(state["packages"]["ycc"]["scope"], "project")
+        self.assertFalse(state["packages"]["ycc"]["registered"])
 
     def test_relocated_copies_rewrite_helper_paths(self) -> None:
         moved = self.home / "elsewhere"
