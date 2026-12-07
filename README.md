@@ -121,7 +121,7 @@ marketplace:
 # Add the marketplace
 /plugin marketplace add yandy-r/ystack
 
-# Install the bundle
+# Install the base bundle (the default)
 /plugin install ycc@ycc
 
 # Optional add-ons: MCP servers, hooks (Claude Code >= 2.1.300), or everything at once
@@ -129,6 +129,10 @@ marketplace:
 /plugin install ycc-hooks@ycc
 /plugin install ycc-all@ycc
 ```
+
+In the Claude app (Chat or Cowork), add the `yandy-r/ystack` marketplace under
+**Customize → Plugins** and install `ycc` there too. See the
+[Claude install guide](docs/install/claude.md#claude-app-chat-and-cowork).
 
 Codex and Cursor:
 

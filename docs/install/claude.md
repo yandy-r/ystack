@@ -1,19 +1,27 @@
 # Claude Install Guide
 
-This guide covers Claude Code and Claude Desktop. Claude Code installs `ycc` as
-native plugins. Claude Desktop does not load Claude Code plugins or slash
-commands, but it can use the shared MCP server configuration.
+This guide covers Claude Code and the Claude app (Chat and Cowork). Both install
+`ycc` as native plugins from the same marketplace, but they keep separate plugin
+lists, so a plugin installed with `claude plugin` does not appear in Chat or
+Cowork.
 
 ## Claude Code Quick Start
 
 The `ycc` marketplace lists four plugins: `ycc` (skills and agents), `ycc-mcp`
 (MCP servers), `ycc-hooks` (the `WorktreeCreate` hook; needs Claude Code
 2.1.300 or later), and `ycc-all` (installs the other three through
-dependencies). Install straight from the published repository:
+dependencies). Base `ycc` is the default; the others are opt-in. Install
+straight from the published repository:
 
 ```bash
 claude plugin marketplace add yandy-r/ystack
-claude plugin install ycc-all@ycc    # or ycc@ycc, ycc-mcp@ycc, ycc-hooks@ycc individually
+claude plugin install ycc@ycc        # base (default)
+```
+
+Optional: install everything at once, which adds the MCP servers and hooks:
+
+```bash
+claude plugin install ycc-all@ycc    # ycc + ycc-mcp + ycc-hooks
 ```
 
 From a checkout, `install.sh` runs the same plugin CLI and also delivers what
@@ -199,12 +207,38 @@ If you move or rename this checkout, refresh the registered marketplace path:
 ./install.sh install --target claude --only base
 ```
 
-## Claude Desktop
+## Claude App: Chat And Cowork
 
-Claude Desktop does not currently consume Claude Code plugin marketplaces, `ycc`
-skills, or `ycc` slash commands. Use Claude Code for the plugin workflow.
+Chat and Cowork install plugins from **Customize → Plugins**, saved to your
+Claude account rather than to one machine. Plugins installed with
+`claude plugin` or `install.sh` stay on that machine, in Claude Code only, so
+the `ycc` skills do not show up in Chat or Cowork until you install them there
+as well:
 
-Claude Desktop can use the shared MCP server definitions from
+1. Open **Customize → Plugins**, select **Add**, then **Add marketplace**, and
+   enter `yandy-r/ystack`.
+2. Install **ycc** (base, the default). Add **ycc-mcp**, **ycc-hooks**, or
+   **ycc-all** only if you want them.
+3. Start a new Chat or Cowork conversation and type `/ycc:` to list the skills.
+   Guidance skills such as `/ycc:ts-patterns` work in Chat. Skills that run shell
+   helpers or agents, such as `/ycc:prp-plan`, need Cowork or Claude Code.
+
+Once installed, Claude's plugin browser lists `ycc` as installed and leaves it
+out of search, so the search may show only `ycc-all`, `ycc-mcp`, and
+`ycc-hooks`.
+
+Chat runs skills and remote connectors only. Agents and hooks run in Cowork and Claude Code, and
+skills that call the bundled shell helpers need Cowork's or Claude Code's shell.
+In `ycc-mcp`, the remote (HTTP) servers such as Linear, Stripe and Context7 work
+as connectors in Chat too, once you connect them on the plugin's page. The local
+command-based servers (`github`, `xero`, `playwright`) run only where Claude
+runs on your computer (Claude Code and local Cowork sessions).
+Adding a marketplace may need your organization's admin to allow custom
+plugins.
+
+## Claude Desktop MCP Config
+
+Without the plugin, Claude Desktop can still use the shared MCP server definitions from
 [`../../mcp-configs/mcp.json`](../../mcp-configs/mcp.json). Add the `mcpServers`
 object from that file to your Claude Desktop config, preserving any existing
 servers.
