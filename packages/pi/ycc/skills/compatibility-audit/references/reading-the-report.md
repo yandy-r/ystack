@@ -17,16 +17,13 @@ on the most common failure classes.
 
 ## What each section means
 
-The Markdown report has one section per target. Each section contains four subsections:
+The Markdown report has one section per target. Each section contains three subsections:
 
-**Drift block** — compares the `ycc/` source tree against the generated bundle for that
-target (`.cursor-plugin/` for Cursor, `.codex-plugin/ycc/` for Codex, or the source tree
-itself for Claude). Drift means the bundle is stale — a skill, agent, or rule file is
-missing or no longer matches the source.
-
-**Validator sweep** — output of `./scripts/validate.sh --only <target>`. Runs the suite
-of per-target validators (inventory check, manifest JSON, executable bits, file counts).
-A failure here means the bundle cannot be trusted for release.
+**Validator sweep** — output of `./scripts/validate.sh --only <target>` (`<target>,<target>-native`
+for Claude, Cursor and Codex; `packages` for pi). Runs the per-target validators, including each generator's
+`--check` drift check, manifest JSON, executable bits, and file counts. Drift means the
+generated bundle is stale: a skill, agent, or rule file is missing or no longer matches the
+`ycc/` source. A failure here means the bundle cannot be trusted for release.
 
 **Install assumptions** — output of `audit-install-assumptions.sh`. Verifies that every
 artifact uses the expected install-path convention, has a valid shebang where required,
@@ -82,8 +79,9 @@ root:
 ./scripts/sync.sh && ./scripts/validate.sh
 ```
 
-`sync.sh` regenerates all three targets; `validate.sh` confirms structural correctness.
-After both exit 0, re-run `ycc:compatibility-audit` to confirm the drift block clears.
+`sync.sh` regenerates every generated target; `validate.sh` confirms drift and structural
+correctness. After both exit 0, re-run `ycc:compatibility-audit` to confirm the validator
+sweep passes.
 
 Do not hand-edit `.cursor-plugin/` or `.codex-plugin/`. Those paths are generator-owned.
 
@@ -119,7 +117,7 @@ Checks are keyed by short codes. One-liner remediation per group:
 
 Each target operates under a different runtime contract. Cursor does not support slash
 commands as executable artifacts; Codex does not support hooks. These are expected,
-documented gaps — not failures. Collapsing the three targets into one aggregate verdict
+documented gaps — not failures. Collapsing the targets into one aggregate verdict
 would obscure which target needs attention and why. The per-target verdict model preserves
 this distinction: `FAIL` on `cursor` with `PASS` on `claude` and `codex` isolates the
 problem to a Cursor generator regression, not a source-tree issue.
@@ -134,10 +132,8 @@ Partial human-format report with inline annotations above each subsection.
 ## compatibility-audit report
 
 # --- Target: cursor ---
-# Drift: two skills were added to ycc/ but not yet propagated to .cursor-plugin/.
-- Drift: 2 skills missing from .cursor-plugin/ (bundle-author, compatibility-audit)
-# Validator sweep: the generated rules file is missing a required [skills] section.
-- Validation: FAILED — .cursor-plugin/rules/ycc.mdc missing section [skills]
+# Validator sweep: two skills were added to ycc/ but not yet propagated to .cursor-plugin/.
+- Validation: FAILED — drift: 2 skills missing from .cursor-plugin/ (bundle-author, compatibility-audit)
 # Install assumptions: one script was not rewritten by the generator.
 - Install assumptions: 1 script missing executable bit (audit-install-assumptions.sh)
 # Feature-vs-matrix: COMMANDS is "partial" on Cursor — expected per the capability matrix.
@@ -148,10 +144,8 @@ Verdict: FAIL
 ---
 
 # --- Target: codex ---
-# Drift: generated bundle matches source tree.
-- Drift: none detected
-# Validator sweep: all codex validators passed.
-- Validation: passed
+# Validator sweep: all codex validators passed and the bundle matches the source tree.
+- Validation: passed (no drift)
 # Install assumptions: path conventions correct, no leaked variables.
 - Install assumptions: all checks passed
 # Feature-vs-matrix: HOOKS.* are "unsupported" on Codex — expected per the capability matrix.
