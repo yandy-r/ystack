@@ -213,10 +213,6 @@ if [[ "${WITH_DEPS}" == "1" ]]; then
 fi
 
 if [[ -n "${PACKAGE}" ]]; then
-    if [[ "${COMMAND}" != "install" ]]; then
-        err "--package is only supported by the 'install' subcommand"
-        exit 1
-    fi
     if [[ "${PACKAGE_CONFLICT_FLAG}" == 1 || "${SETTINGS}" == "1" || "${RULES}" == "1" || "${MCP}" == "1" || "${HOOKS}" == "1" ]]; then
         err "--package cannot be combined with --intent, --only, --settings, --rules, --mcp, or --hooks (--all counts as --mcp --hooks)"
         exit 1
