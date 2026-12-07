@@ -16,7 +16,12 @@ straight from the published repository:
 ```bash
 claude plugin marketplace add yandy-r/ystack
 claude plugin install ycc@ycc        # base (default)
-claude plugin install ycc-all@ycc    # optional: ycc + ycc-mcp + ycc-hooks
+```
+
+Optional: install everything at once, which adds the MCP servers and hooks:
+
+```bash
+claude plugin install ycc-all@ycc    # ycc + ycc-mcp + ycc-hooks
 ```
 
 From a checkout, `install.sh` runs the same plugin CLI and also delivers what
@@ -214,8 +219,9 @@ as well:
    enter `yandy-r/ystack`.
 2. Install **ycc** (base, the default). Add **ycc-mcp**, **ycc-hooks**, or
    **ycc-all** only if you want them.
-3. Start a new Chat or Cowork conversation and type `/ycc:` to list the skills,
-   for example `/ycc:prp-plan`.
+3. Start a new Chat or Cowork conversation and type `/ycc:` to list the skills.
+   Guidance skills such as `/ycc:ts-patterns` work in Chat. Skills that run shell
+   helpers or agents, such as `/ycc:prp-plan`, need Cowork or Claude Code.
 
 Once installed, Claude's plugin browser lists `ycc` as installed and leaves it
 out of search, so the search may show only `ycc-all`, `ycc-mcp`, and
@@ -223,8 +229,10 @@ out of search, so the search may show only `ycc-all`, `ycc-mcp`, and
 
 Chat runs skills only. Agents and hooks run in Cowork and Claude Code, and
 skills that call the bundled shell helpers need Cowork's or Claude Code's shell.
-`ycc-mcp` starts local MCP servers, so it works only where Claude runs on your
-computer (Claude Code and local Cowork sessions).
+In `ycc-mcp`, the remote (HTTP) servers such as Linear, Stripe and Context7 work
+as connectors in Chat too, once you connect them on the plugin's page. The local
+command-based servers (`github`, `xero`, `playwright`) run only where Claude
+runs on your computer (Claude Code and local Cowork sessions).
 Adding a marketplace may need your organization's admin to allow custom
 plugins.
 
