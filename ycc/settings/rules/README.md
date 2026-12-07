@@ -11,12 +11,15 @@ No runtime-name, path, or filename substitution runs over these rules.
 `install.sh install --rules` (or `sync --intent rules`) provisions only documented
 native global instruction files:
 
-| Target   | Global instructions                                             | Official reference                                                                  |
-| -------- | --------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| Claude   | `~/.claude/CLAUDE.md`                                           | [User memory](https://code.claude.com/docs/en/memory)                               |
-| Codex    | `~/.codex/AGENTS.md`                                            | [Global instructions](https://learn.chatgpt.com/docs/agent-configuration/agents-md) |
-| opencode | `~/.config/opencode/AGENTS.md`                                  | [Global rules](https://opencode.ai/docs/rules)                                      |
-| Cursor   | User Rules in Settings → Customize → Rules; no file provisioned | [User Rules](https://cursor.com/docs/rules)                                         |
+| Target      | Global instructions                                             | Reference                                                                           |
+| ----------- | --------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| Claude      | `~/.claude/CLAUDE.md`                                           | [User memory](https://code.claude.com/docs/en/memory)                               |
+| Codex       | `~/.codex/AGENTS.md`                                            | [Global instructions](https://learn.chatgpt.com/docs/agent-configuration/agents-md) |
+| opencode    | `~/.config/opencode/AGENTS.md`                                  | [Global rules](https://opencode.ai/docs/rules)                                      |
+| Cursor      | User Rules in Settings → Customize → Rules; no file provisioned | [User Rules](https://cursor.com/docs/rules)                                         |
+| OMP         | `<agentDir>/AGENTS.md` (user scope only)                        | [OMP install guide](../../../docs/install/omp.md#global-instructions---rules)       |
+| Antigravity | `~/.gemini/config/AGENTS.md`                                    | [Antigravity install guide](../../../docs/install/antigravity.md)                   |
+| Muse        | `${XDG_CONFIG_HOME:-~/.config}/muse/AGENTS.md`                  | [Muse install guide](../../../docs/install/muse.md)                                 |
 
 Codex also supports `AGENTS.override.md` and a custom `CODEX_HOME`; this installer
 uses the default home path and does not alter overrides. Its `default.rules` link
