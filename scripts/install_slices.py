@@ -1,10 +1,13 @@
 #!/usr/bin/env python3
-"""Install or remove one slice (skills, agents, commands) of a ycc bundle.
+"""Install or remove one slice (skills or agents) of a ycc bundle.
 
-A slice lands entry by entry in the tool's own user directory
-(``~/.claude/skills/<name>``, ``~/.codex/skills/<name>``, ...) instead of
-registering the whole plugin. Entries are copied, with plugin-root paths and
-``ycc:`` namespace prefixes rewritten so each one works without the plugin.
+A slice lands entry by entry in the tool's own user directory instead of
+registering a plugin. Two slices remain, for the targets that do not install
+native packages for them: the agents target's skills (``~/.agents/skills/<name>``
+plus the ``~/.agents/ycc-shared`` helper) and Codex custom agents
+(``~/.codex/agents/<name>.toml``). Entries are copied; Codex agents get their
+plugin-root paths and ``ycc:`` namespace prefixes rewritten so each one works
+without the plugin.
 
 Ownership: the names this helper installed are recorded per destination in
 ``installed-units.json`` next to the managed-config state file. An existing
@@ -17,21 +20,21 @@ slice ships are never touched.
 from __future__ import annotations
 
 import argparse
+import filecmp
 import json
 import os
 import re
 import shutil
 import sys
 import tempfile
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from pathlib import Path
 
-from slice_carriers import delete_entry, exists, retire_legacy_commands, same_entry, strict_unit
 from slice_deps import print_closure, print_dependency_warnings
-from slice_selection import legacy_wrapper_pick, plan_run, print_selectable
+from slice_selection import plan_run, print_selectable
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-SLICES = ("skills", "agents", "commands", "hooks")
+SLICES = ("skills", "agents")
 NATIVE_ROOT_PLACEHOLDER = "<installed ycc plugin root>"
 
 
@@ -41,29 +44,11 @@ class Unit:
 
     src: str  # repo-relative directory whose entries are installed
     dest: str  # destination directory, relative to $HOME
-    # Extra entries installed under a fixed name: {dest_name: repo-relative path}.
-    extra: dict[str, str] = field(default_factory=dict)
     # Install only these entry names from src (empty = every entry).
     only: tuple[str, ...] = ()
-    # Strict filesystem carriers track bytes, reject local edits, and preflight
-    # the entire slice before changing any entry (including symlink ancestors).
-    strict: bool = False
 
 
 SPECS: dict[tuple[str, str], tuple[Unit, ...]] = {
-    ("claude", "skills"): (Unit("ycc/skills", ".claude/skills"),),
-    ("claude", "agents"): (Unit("ycc/agents", ".claude/agents"),),
-    ("cursor", "skills"): (Unit("packages/cursor/ycc/skills", ".cursor/skills"),),
-    ("cursor", "agents"): (Unit("packages/cursor/ycc/agents", ".cursor/agents"),),
-    ("cursor", "commands"): (Unit("packages/cursor/ycc/commands", ".cursor/commands", strict=True),),
-    ("cursor", "hooks"): (
-        Unit("packages/cursor/ycc-hooks/hooks", ".cursor/hooks", only=("herdr-session-start.sh",), strict=True),
-    ),
-    # Codex keeps shared helpers beside skills/ in the plugin; standalone
-    # skills find them at ~/.codex/skills/_shared instead.
-    ("codex", "skills"): (
-        Unit(".codex-plugin/ycc/skills", ".codex/skills", extra={"_shared": ".codex-plugin/ycc/shared"}),
-    ),
     ("codex", "agents"): (Unit(".codex-plugin/agents", ".codex/agents"),),
     # Cross-tool ~/.agents/skills (skills only). The shared helpers sit beside
     # skills/ as ~/.agents/ycc-shared; ~/.agents/plugins (Codex) is never listed.
@@ -81,17 +66,11 @@ class Context:
     rewrites: list[tuple[str, str]]
     pattern: re.Pattern[str] | None
     state: dict[str, list[str]]
-    hashes: dict[str, str] = field(default_factory=dict)
     dry_run: bool = False
-    skills_dir: Path | None = None
-    skills_pending: bool = False
 
 
 def rewrites_for(target: str, home: Path) -> list[tuple[str, str]]:
     """Literal (old, new) path rewrites that detach a slice from its plugin root."""
-    if target == "claude":
-        # Absolute, not '~': these paths sit inside quoted shell strings.
-        return [("${CLAUDE_PLUGIN_ROOT}/skills/", f"{home}/.claude/skills/")]
     if target == "codex":
         return [
             ("~/.codex/plugins/ycc/skills/", "~/.codex/skills/"),
@@ -105,15 +84,12 @@ def rewrites_for(target: str, home: Path) -> list[tuple[str, str]]:
             # Native prompt templates: expand the placeholder to the installed standalone location.
             (f"{NATIVE_ROOT_PLACEHOLDER}/shared/references/", f"{home}/.codex/skills/_shared/references/"),
         ]
-    if target == "cursor":
-        # Only reference documents need rebasing; script tokens have shell quoting semantics.
-        return [("${CURSOR_PLUGIN_ROOT}/skills/_shared/references/", f"{home}/.cursor/skills/_shared/references/")]
     return []
 
 
 def namespace_pattern(target: str) -> re.Pattern[str] | None:
-    """Match 'ycc:<name>' / '/ycc:<name>' for every ycc skill, agent and command."""
-    if target not in ("claude", "codex"):
+    """Match 'ycc:<name>' / '/ycc:<name>' for every ycc skill and agent."""
+    if target != "codex":
         return None
     names: set[str] = set()
     for kind in SLICES:
@@ -143,16 +119,42 @@ def load_state(path: Path) -> dict[str, list[str]]:
     return {k: list(v) for k, v in units.items() if isinstance(v, list)}
 
 
-def save_state(path: Path, units: dict[str, list[str]], hashes: dict[str, str] | None = None) -> None:
+def save_state(path: Path, units: dict[str, list[str]]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     payload = {"version": 1, "units": {k: sorted(v) for k, v in sorted(units.items()) if v}}
-    if hashes:
-        payload["sha256"] = hashes
     fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=".installed-units.")
     with os.fdopen(fd, "w", encoding="utf-8") as handle:
         json.dump(payload, handle, indent=2)
         handle.write("\n")
     os.replace(tmp, path)
+
+
+def same_entry(a: Path, b: Path) -> bool:
+    """True when two files or trees have identical names and contents."""
+    if a.is_symlink() or b.is_symlink():
+        return a.is_symlink() and b.is_symlink() and os.readlink(a) == os.readlink(b)
+    if a.is_file() and b.is_file():
+        return filecmp.cmp(a, b, shallow=False)
+    if not (a.is_dir() and b.is_dir()):
+        return False
+    cmp = filecmp.dircmp(a, b)
+    if cmp.left_only or cmp.right_only or cmp.funny_files:
+        return False
+    _, mismatch, errors = filecmp.cmpfiles(a, b, cmp.common_files, shallow=False)
+    if mismatch or errors:
+        return False
+    return all(same_entry(a / d, b / d) for d in cmp.common_dirs)
+
+
+def delete_entry(path: Path) -> None:
+    if path.is_dir() and not path.is_symlink():
+        shutil.rmtree(path)
+    else:
+        path.unlink()
+
+
+def exists(path: Path) -> bool:
+    return path.exists() or path.is_symlink()
 
 
 def shipped_entries(unit: Unit) -> dict[str, Path]:
@@ -165,10 +167,6 @@ def shipped_entries(unit: Unit) -> dict[str, Path]:
         for p in sorted(src.iterdir())
         if not p.name.startswith(".") and (not unit.only or p.name in unit.only)
     }
-    for name, rel in unit.extra.items():
-        extra_src = REPO_ROOT / rel
-        if extra_src.exists():
-            entries[name] = extra_src
     return entries
 
 
@@ -200,18 +198,6 @@ def transform_tree(root: Path, rewrites: list[tuple[str, str]], pattern: re.Patt
             path.write_text(new, encoding="utf-8")
 
 
-def project_cursor_init(name: str, staged: Path) -> None:
-    """Restore the file-copy init bytes the package replaces with package-local resources."""
-    if name != "init" or not staged.is_dir() or not (staged / "scripts/generate-agent-catalog.sh").is_file():
-        return
-    if "${CURSOR_PLUGIN_ROOT}/resources/mcp/select-mcp.py" not in (staged / "SKILL.md").read_text(encoding="utf-8"):
-        return
-    sys.path.insert(0, str(REPO_ROOT / "scripts"))
-    from cursor_native_resources import restore_installer_init
-
-    restore_installer_init(staged.parent)
-
-
 def stage(
     name: str, src: Path, staging: Path, rewrites: list[tuple[str, str]], pattern: re.Pattern[str] | None
 ) -> Path:
@@ -221,15 +207,12 @@ def stage(
         shutil.copytree(src, staged, symlinks=True)
     else:
         shutil.copy2(src, staged)
-    project_cursor_init(name, staged)
     transform_tree(staged, rewrites, pattern)
     return staged
 
 
 def install_unit(unit: Unit, ctx: Context, pick: frozenset[str] | None = None) -> int:
     """Install the unit's entries; with pick, only those names, merging state and pruning nothing."""
-    if unit.strict:
-        return strict_unit(unit, ctx, True, pick, shipped_entries, stage)
     dest = ctx.home / unit.dest
     key = str(dest)
     owned = set(ctx.state.get(key, []))
@@ -269,8 +252,6 @@ def install_unit(unit: Unit, ctx: Context, pick: frozenset[str] | None = None) -
 
 def remove_unit(unit: Unit, ctx: Context, pick: frozenset[str] | None = None) -> int:
     """Remove owned or matching entries, or preview without changing entries or state."""
-    if unit.strict:
-        return strict_unit(unit, ctx, False, pick, shipped_entries, stage)
     dest = ctx.home / unit.dest
     key = str(dest)
     owned = set(ctx.state.get(key, []))
@@ -327,20 +308,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--slice", choices=SLICES, help="Required except for 'closure'")
     parser.add_argument("--force", action="store_true")
     parser.add_argument("--entries", help="Comma-separated names to install or remove (see 'list'); helpers follow")
-    parser.add_argument(
-        "--dry-run", action="store_true", help="Preview removals or preflight strict Cursor installs without writing"
-    )
-    parser.add_argument(
-        "--skills-dir",
-        type=Path,
-        default=os.environ.get("YCC_CURSOR_SKILLS_HOME"),
-        help="Installed skills directory referenced by Cursor commands",
-    )
-    parser.add_argument(
-        "--skills-pending",
-        action="store_true",
-        help="Preflight only: skills are scheduled in the same installer run",
-    )
+    parser.add_argument("--dry-run", action="store_true", help="remove: preview removals without writing")
     parser.add_argument("--skills", help="closure: comma-separated selected skills")
     parser.add_argument("--agents", help="closure: comma-separated selected agents")
     args = parser.parse_args(argv)
@@ -356,53 +324,33 @@ def main(argv: list[str] | None = None) -> int:
     if args.action == "list":
         return print_selectable(args, SPECS, shipped_entries)
     install = args.action == "install"
-    claude_commands = args.target == "claude" and args.slice == "commands"
-    if args.skills_pending and not args.dry_run:
-        parser.error("--skills-pending requires --dry-run")
-    slice_name = "skills" if claude_commands and install else args.slice
-    # Removing claude 'commands' only retires recorded legacy wrappers.
-    units = () if claude_commands and not install else SPECS.get((args.target, slice_name))
+    units = SPECS.get((args.target, args.slice))
     if units is None:
         print(f"[err] target '{args.target}' has no '{args.slice}' slice", file=sys.stderr)
         return 1
-    if args.dry_run and install and any(not unit.strict for unit in units):
-        parser.error("--dry-run installation is supported for strict Cursor commands/hooks carriers only")
-    if args.dry_run and claude_commands and not install:
-        parser.error("--dry-run does not support legacy Claude command wrappers")
+    if args.dry_run and install:
+        parser.error("--dry-run applies to 'remove' only")
     home = Path.home()
     path = state_path()
-    hashes = json.loads(path.read_text(encoding="utf-8")).get("sha256", {}) if path.is_file() else {}
     ctx = Context(
         home,
         args.force,
         rewrites_for(args.target, home),
         namespace_pattern(args.target),
         load_state(path),
-        hashes,
         args.dry_run,
-        args.skills_dir,
-        args.skills_pending,
     )
-    if (plan := plan_run(args, units, shipped_entries, home, ctx.state, parser.error)) is None:
+    if (plan := plan_run(args, units, shipped_entries, home, ctx.state)) is None:
         return 1
-    wrappers: frozenset[str] | None = None
-    if claude_commands and not install and args.entries is not None:
-        wrappers = legacy_wrapper_pick(args, SPECS[("claude", "skills")][0], shipped_entries)
-        if wrappers is None:
-            return 1
     run = install_unit if install else remove_unit
     conflicts = 0
     try:
         for unit, pick in plan:
             conflicts += run(unit, ctx, pick)
-        # Wrappers are redundant only once the skills are in place (all of them: a selection keeps them).
-        retire = claude_commands or (install and slice_name == "skills" and args.entries is None)
-        if args.target == "claude" and not conflicts and retire:
-            retire_legacy_commands(ctx, wrappers)
     finally:
-        if not args.dry_run and (not conflicts or not any(unit.strict for unit in units)):
-            save_state(path, ctx.state, ctx.hashes)
-    print_dependency_warnings(args, slice_name, conflicts, REPO_ROOT, SPECS, ctx)
+        if not args.dry_run:
+            save_state(path, ctx.state)
+    print_dependency_warnings(args, args.slice, conflicts, REPO_ROOT, SPECS, ctx)
     return 1 if conflicts else 0
 
 

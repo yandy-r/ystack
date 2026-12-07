@@ -2,9 +2,9 @@
 
 Selector names are what users type: the entry name for directories, the file
 stem for files (``implementor.md`` / ``implementor.toml`` -> ``implementor``).
-Helper entries (``_shared``, ``shared``, ``ycc-shared``, a unit's ``extra``
-entries and every entry of a slice's later units) are never selectable; they
-ship with any selection and leave only with the last owned entry.
+Helper entries (``_shared``, ``ycc-shared`` and every entry of a slice's
+later units) are never selectable; they ship with any selection and leave only
+with the last owned entry.
 """
 
 from __future__ import annotations
@@ -13,7 +13,7 @@ import argparse
 import sys
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from pathlib import Path
-from typing import NoReturn, Protocol, TypeVar
+from typing import Protocol, TypeVar
 
 HELPER_NAMES = frozenset({"_shared", "ycc-shared"})
 KINDS = ("skills", "agents")
@@ -24,12 +24,6 @@ class UnitLike(Protocol):
 
     @property
     def dest(self) -> str: ...
-
-    @property
-    def extra(self) -> Mapping[str, str]: ...
-
-    @property
-    def strict(self) -> bool: ...
 
 
 U = TypeVar("U", bound=UnitLike)
@@ -49,10 +43,9 @@ def selector(name: str, src: Path) -> str:
     return Path(name).stem if src.is_file() else name
 
 
-def selectable(entries: Mapping[str, Path], extra: Iterable[str]) -> dict[str, str]:
+def selectable(entries: Mapping[str, Path]) -> dict[str, str]:
     """Selector name -> entry name for the user-pickable entries of a slice's first unit."""
-    hidden = HELPER_NAMES | set(extra)
-    return {selector(name, src): name for name, src in entries.items() if name not in hidden}
+    return {selector(name, src): name for name, src in entries.items() if name not in HELPER_NAMES}
 
 
 def parse_entries(raw: str) -> list[str]:
@@ -64,11 +57,9 @@ def parse_entries(raw: str) -> list[str]:
     return names
 
 
-def pick_entries(
-    entries: Mapping[str, Path], extra: Iterable[str], raw: str, where: tuple[str, str]
-) -> frozenset[str] | str:
+def pick_entries(entries: Mapping[str, Path], raw: str, where: tuple[str, str]) -> frozenset[str] | str:
     """Entry names ``raw`` selects among a unit's selectable entries, or an error line for unknown names."""
-    names = selectable(entries, extra)
+    names = selectable(entries)
     wanted = parse_entries(raw)
     unknown = [name for name in wanted if name not in names] or ([] if wanted else ["(none)"])
     if unknown:
@@ -80,7 +71,6 @@ def pick_entries(
 
 def plan_selection(
     units_entries: Sequence[Mapping[str, Path]],
-    extra: Iterable[str],
     raw: str,
     owned_first: Iterable[str],
     present_first: Iterable[str],
@@ -94,17 +84,16 @@ def plan_selection(
     unit's destination, recorded in state or present on disk (a 'base' mirror
     records nothing). ``where`` is (slice, target) for the message.
     """
-    hidden = HELPER_NAMES | set(extra)
-    chosen = pick_entries(units_entries[0], extra, raw, where)
+    chosen = pick_entries(units_entries[0], raw, where)
     if isinstance(chosen, str):
         return chosen
-    helpers = frozenset(n for n in units_entries[0] if n in hidden)
+    helpers = frozenset(n for n in units_entries[0] if n in HELPER_NAMES)
     rest = len(units_entries) - 1
     if install:
         return [chosen | helpers, *(frozenset(entries) for entries in units_entries[1:])]
-    if {n for n in (*owned_first, *present_first) if n not in hidden} - chosen:
+    if {n for n in (*owned_first, *present_first) if n not in HELPER_NAMES} - chosen:
         return [chosen, *([frozenset()] * rest)]
-    owned_helpers = frozenset(n for n in owned_first if n in hidden)
+    owned_helpers = frozenset(n for n in owned_first if n in HELPER_NAMES)
     return [chosen | helpers | owned_helpers, *([None] * rest)]
 
 
@@ -113,14 +102,10 @@ def print_selectable(
     specs: Mapping[tuple[str, str], Sequence[U]],
     entries_of: Callable[[U], Mapping[str, Path]],
 ) -> int:
-    """``list``: print the user-selectable names of a slice's first unit, sorted, one per line.
-
-    Claude has no commands slice of its own: ``commands`` lists its skills.
-    """
-    slice_name = "skills" if (args.target, args.slice) == ("claude", "commands") else args.slice
-    units = specs.get((args.target, slice_name))
+    """``list``: print the user-selectable names of a slice's first unit, sorted, one per line."""
+    units = specs.get((args.target, args.slice))
     if units:
-        for name in sorted(selectable(entries_of(units[0]), units[0].extra)):
+        for name in sorted(selectable(entries_of(units[0]))):
             print(name)
     return 0
 
@@ -131,39 +116,20 @@ def plan_run(
     entries_of: Callable[[U], Mapping[str, Path]],
     home: Path,
     state: Mapping[str, list[str]],
-    fail: Callable[[str], NoReturn],
 ) -> list[tuple[U, frozenset[str] | None]] | None:
     """(unit, pick) pairs one install_slices run acts on (pick None = the whole unit); None after an error.
 
-    Without ``--entries`` (or without units: claude commands remove, see
-    legacy_wrapper_pick) every unit runs whole. ``fail`` rejects ``--entries``
-    on the hooks slice, which ships one fixed entry.
+    Without ``--entries`` every unit runs whole.
     """
-    if args.entries is None or not units:
+    if args.entries is None:
         return [(unit, None) for unit in units]
-    if args.slice == "hooks":
-        fail("--entries is not supported for the hooks slice")
     entries = [entries_of(unit) for unit in units]
     first = home / units[0].dest
     present = [n for n in entries[0] if (first / n).exists() or (first / n).is_symlink()]
     owned = state.get(str(first), [])
     where = (args.slice, args.target)
-    plan = plan_selection(entries, units[0].extra, args.entries, owned, present, args.action == "install", where)
+    plan = plan_selection(entries, args.entries, owned, present, args.action == "install", where)
     if isinstance(plan, str):
         print(plan, file=sys.stderr)
         return None
     return [(unit, pick) for unit, pick in zip(units, plan, strict=True) if pick is None or pick]
-
-
-def legacy_wrapper_pick(
-    args: argparse.Namespace, skills: U, entries_of: Callable[[U], Mapping[str, Path]]
-) -> frozenset[str] | None:
-    """Claude ``remove --slice commands --entries``: the legacy wrapper names (``<name>.md``) to retire.
-
-    Names are claude skills (its commands); None after printing an unknown-name error.
-    """
-    chosen = pick_entries(entries_of(skills), skills.extra, args.entries, ("commands", args.target))
-    if isinstance(chosen, str):
-        print(chosen, file=sys.stderr)
-        return None
-    return frozenset(f"{name}.md" for name in chosen)

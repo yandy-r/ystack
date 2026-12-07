@@ -19,19 +19,6 @@ from pathlib import Path
 from slice_selection import KINDS, ContextLike, U, parse_entries, selectable
 
 NOUN = {"skills": "skill", "agents": "agent"}
-# Agents that only make sense when a dispatching skill is available.
-DISPATCHED_AGENTS = frozenset(
-    {
-        "backport-conflict-resolver",
-        "pr-comment-fixer",
-        "release-fix-applier",
-        "releaser",
-        "review-fixer",
-        "git-cleanup",
-    }
-)
-# Targets whose skills also resolve from the cross-tool ~/.agents/skills.
-AGENTS_SKILLS_READERS = frozenset({"codex", "cursor"})
 
 Ref = tuple[str, bool]  # (referenced name, written as '/ycc:<name>')
 
@@ -44,12 +31,8 @@ def print_dependency_warnings(
     specs: Mapping[tuple[str, str], Sequence[U]],
     ctx: ContextLike,
 ) -> None:
-    """After a clean selective install of ``kind`` on ``args.target``, print its dependency warnings.
-
-    Commands get none: the only command slice is a strict carrier (cursor) that
-    already failed closed on a missing skill.
-    """
-    if conflicts or args.action != "install" or args.entries is None or kind == "commands":
+    """After a clean selective install of ``kind`` on ``args.target``, print its dependency warnings."""
+    if conflicts or args.action != "install" or args.entries is None:
         return
     dests = {k: specs[(args.target, k)][0].dest for k in KINDS if (args.target, k) in specs}
     lines = dependency_warnings(repo_root, ctx.home, args.target, kind, parse_entries(args.entries), ctx.state, dests)
@@ -98,10 +81,6 @@ class References:
             kinds = ["skills"]  # '/ycc:<name>' is a slash command
         return kinds
 
-    def dispatchers(self, agent: str) -> list[str]:
-        """Skills that reference the agent as 'ycc:<agent>' (not as a slash command)."""
-        return sorted(s for s in self.names["skills"] if (agent, False) in self.of("skills", s))
-
 
 class Availability:
     """Whether a skill or agent is usable on one target after the install.
@@ -120,32 +99,20 @@ class Availability:
         pending: bool = True,
     ) -> None:
         self.home = home
-        self.target = target
         self.state = state
         self.dests = dests
         self.pending = {
             kind: set(parse_entries(os.environ.get(f"YCC_PENDING_{kind.upper()}", "") if pending else ""))
             for kind in KINDS
         }
-        self.plugin = False
-        if target == "claude":
-            plugins = home / ".claude/plugins/installed_plugins.json"
-            try:
-                self.plugin = plugins.is_file() and '"ycc@ycc"' in plugins.read_text(encoding="utf-8")
-            except (UnicodeDecodeError, OSError):
-                self.plugin = False
-        elif target == "codex":
-            self.plugin = (home / ".codex/plugins/ycc").exists()
+        self.plugin = target == "codex" and (home / ".codex/plugins/ycc").exists()
 
     def has(self, kind: str, name: str) -> bool:
         if self.plugin or name in self.pending[kind] or "*" in self.pending[kind]:
             return True
         dest = self.home / self.dests[kind]
         recorded = self.state.get(str(dest), [])
-        if any(c in recorded or (dest / c).exists() for c in (name, f"{name}.md", f"{name}.toml")):
-            return True
-        shared_home = self.home / ".agents/skills" / name
-        return kind == "skills" and self.target in AGENTS_SKILLS_READERS and shared_home.exists()
+        return any(c in recorded or (dest / c).exists() for c in (name, f"{name}.md", f"{name}.toml"))
 
     def owned(self, kind: str, name: str) -> bool:
         """True when ycc recorded the unit in installed-units.json for this target's destination."""
@@ -170,17 +137,8 @@ def dependency_warnings(
     missing: dict[tuple[str, str], set[str]] = {}
     lines: list[str] = []
     for name in sorted(set(selected)):
-        dispatched = kind == "agents" and name in DISPATCHED_AGENTS and "skills" in dests
-        skills = refs.dispatchers(name) if dispatched else []
-        if skills and not any(avail.has("skills", s) for s in skills):
-            lines.append(
-                f"[!!]  {target}: agent '{name}' is dispatched only by {', '.join(skills)}, none installed"
-                f" — add one: ycc sync --target {target} --intent skills --skills {skills[0]}"
-            )
         for ref in sorted(refs.of(kind, name)):
             kinds = [k for k in refs.kinds(ref, kind, name) if k in dests]
-            if ref[0] in skills and kinds == ["skills"]:
-                continue  # covered by the dispatcher warning above
             if kinds and not any(avail.has(k, ref[0]) for k in kinds):
                 missing.setdefault((kinds[0], ref[0]), set()).add(name)
     for (ref_kind, ref_name), referrers in sorted(missing.items()):
@@ -250,7 +208,7 @@ def print_closure(
     """``closure``: print ``<kind>\\t<added names>`` per selected kind the target has a slice for."""
     raw = {"skills": args.skills, "agents": args.agents}
     seeds = {k: parse_entries(raw[k]) for k in KINDS if raw[k] is not None and (args.target, k) in specs}
-    shipped = {k: selectable(entries_of(specs[(args.target, k)][0]), specs[(args.target, k)][0].extra) for k in seeds}
+    shipped = {k: selectable(entries_of(specs[(args.target, k)][0])) for k in seeds}
     dests = {k: specs[(args.target, k)][0].dest for k in KINDS if (args.target, k) in specs}
     avail = Availability(home, args.target, state, dests, pending=False)
     for kind, names in closure(repo_root, avail, seeds, shipped).items():

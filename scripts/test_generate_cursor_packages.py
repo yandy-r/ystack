@@ -267,24 +267,6 @@ class CursorNativePackageTests(unittest.TestCase):
             {"env": {"A": "${env:A}", "B": ["x${env:B}", 1], "C": "${env:C}"}},
         )
 
-    def test_installer_projection_restores_the_file_copy_init_bytes(self) -> None:
-        import generate_cursor_skills as skills
-        from cursor_native_resources import INIT_FILES, restore_installer_init
-
-        generator.write_all(self.dest)
-        staged = self.tmp / "skills"
-        staged.mkdir()
-        init = staged / "init"
-        init.mkdir()
-        for rel in INIT_FILES:
-            target = staged / rel
-            target.parent.mkdir(parents=True, exist_ok=True)
-            target.write_bytes((self.dest / YCC_ROOT / "skills" / rel).read_bytes())
-        restore_installer_init(staged)
-        for rel in INIT_FILES:
-            source = (REPO_ROOT / "ycc/skills" / rel).read_text(encoding="utf-8")
-            self.assertEqual((staged / rel).read_text(encoding="utf-8"), skills.transform_text_content(source, rel))
-
     def test_hooks_registers_only_session_start_and_preserves_script_mode(self) -> None:
         generator.write_all(self.dest)
         hooks = self.json_at(self.dest, HOOKS_ROOT / "hooks/hooks.json")

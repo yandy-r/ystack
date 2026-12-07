@@ -1,8 +1,7 @@
 """Cursor native-only init resources.
 
-The checked-in native package carries package-local init resources. The file-copy
-installer keeps its original ``~/.cursor`` bytes by projecting these files back
-from ``ycc/skills`` at install time, so no second checked-in tree exists.
+The checked-in native package carries package-local init resources: the init
+skill's installer-oriented files are rewritten to use them at generation time.
 """
 
 from __future__ import annotations
@@ -70,16 +69,3 @@ def native_text(text: str, rel: Path) -> str:
     if rel == INIT_FILES[2]:
         return MCP_CATALOG
     raise ValueError(f"not a native init resource: {rel}")
-
-
-def restore_installer_init(skills_root: Path) -> None:
-    """Rewrite packaged init files under ``skills_root`` with their file-copy bytes."""
-    import generate_cursor_skills as skills
-
-    for rel in INIT_FILES:
-        target = skills_root / rel
-        if not target.is_file():
-            continue
-        source = skills.SRC_DIR / rel
-        target.write_text(skills.transform_text_content(source.read_text(encoding="utf-8"), rel), encoding="utf-8")
-        target.chmod(source.stat().st_mode & 0o777)
