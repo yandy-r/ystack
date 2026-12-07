@@ -4,17 +4,22 @@
 ``antigravity_install.py`` and ``muse_install.py`` both place a ycc-owned copy
 of a generated package on disk, fingerprint it so edits are detected, and point
 its default home-folder references at a relocated folder when an override is
-set. These helpers hold that logic once, along with the ownership-state file and
-package-list parsing the two installers share.
+set. These helpers hold that logic once, along with what else the two installers
+share: the ownership-state file and its ownership verdict, manifest checks,
+package-list parsing, the per-package run loop and the common CLI skeleton.
+Each installer keeps its own install/remove steps, which differ in substance
+(agy versus ``muse plugins``, scopes and approval).
 """
 
 from __future__ import annotations
 
+import argparse
 import hashlib
 import json
 import os
 import shutil
 import stat
+import sys
 import tempfile
 from collections.abc import Callable, Sequence
 from pathlib import Path
@@ -117,3 +122,82 @@ def parse_packages(value: str | None, known: Sequence[str], label: str) -> tuple
     if unknown:
         raise SystemExit(f"{label}: unknown package(s) {', '.join(unknown)} (known: {', '.join(known)})")
     return names
+
+
+def check_manifest(manifest: Path, name: str, problem: str) -> None:
+    """Require ``manifest`` to parse and name ``name``; ``problem`` words a read failure."""
+    try:
+        data = json.loads(manifest.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise RuntimeError(f"{manifest}: {problem} plugin manifest ({exc})") from None
+    if data.get("name") != name:
+        raise RuntimeError(f"{manifest}: name {data.get('name')!r} must be {name!r}")
+
+
+def ownership(
+    state: dict[str, Any], name: str, dest: Path, src_digest: str | None, verb: str
+) -> tuple[bool, str | None]:
+    """Return (owned, reason-if-foreign) for the copy of ``name`` at ``dest``.
+
+    ``verb`` words how ycc puts a copy there ("installed", "placed").
+    """
+    current = tree_digest(dest)
+    record = state["packages"].get(name)
+    if current is None:
+        return (record is not None, None)
+    if record is not None:
+        if record.get("digest") not in (None, current):
+            return (True, f"{dest} was edited since ycc placed it")
+        return (True, None)
+    if current == src_digest:
+        return (True, None)  # an identical copy: adopt it
+    return (False, f"{dest} exists and was not {verb} by ycc")
+
+
+def run_each(
+    label: str,
+    state_file: Path,
+    state: dict[str, Any],
+    names: Sequence[str],
+    step: Callable[[str], None],
+    dry_run: bool,
+) -> int:
+    """Run ``step`` per package, report each failure and keep going, then save ``state``.
+
+    Returns 1 when any package failed, else 0. A dry run saves nothing.
+    """
+    failed = 0
+    for name in names:
+        try:
+            step(name)
+        except RuntimeError as exc:
+            print(f"[err] {label}: {exc}", file=sys.stderr)
+            failed += 1
+    if not dry_run and (state["packages"] or state_file.exists()):
+        save_state(state_file, state)
+    return 1 if failed else 0
+
+
+def build_parser(
+    description: str | None, packages: Sequence[str], default_source: Path, extra: Sequence[str] = ()
+) -> tuple[argparse.ArgumentParser, dict[str, argparse.ArgumentParser]]:
+    """The CLI both installers share: ``install``/``remove``, then ``extra``, then ``owned``.
+
+    Returns the parser and its subcommand parsers by name, for each installer's own flags.
+    """
+    parser = argparse.ArgumentParser(description=description, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = parser.add_subparsers(dest="action", required=True)
+    commands: dict[str, argparse.ArgumentParser] = {}
+    for action in ("install", "remove"):
+        cmd = commands[action] = sub.add_parser(action)
+        cmd.add_argument("--packages", help=f"comma-separated subset of {', '.join(packages)} (default: all)")
+        cmd.add_argument("--source", type=Path, default=default_source)
+        cmd.add_argument("--dry-run", action="store_true")
+        cmd.add_argument("--force", action="store_true")
+    for action in extra:
+        commands[action] = sub.add_parser(action)
+    owned = commands["owned"] = sub.add_parser(
+        "owned", help="exit 0 iff ycc's ownership record lists every --packages plugin"
+    )
+    owned.add_argument("--packages", required=True)
+    return parser, commands

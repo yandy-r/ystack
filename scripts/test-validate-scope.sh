@@ -145,6 +145,8 @@ expect_targets "install target libs also select the coverage validators" "openco
     scripts/lib/install/targets/agents.sh
 expect_targets "OMP install target lib also selects the coverage validators" "opencode agents config" \
     scripts/lib/install/targets/omp.sh
+expect_targets "shared owned-copy install lib selects the coverage validators and install tests" \
+    "opencode agents config" scripts/lib/install/targets/owned-copy.sh
 expect_targets "OMP install fixture suite selects config" "config" scripts/tests/install/omp.sh
 expect_targets "fake omp selects config and types (mypy files)" "config types" scripts/tests/install/fake_omp.py
 expect_targets "package install plan selects config and types" "config types" scripts/package_install_plan.py
