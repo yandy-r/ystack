@@ -57,7 +57,8 @@ See the Worktrees section of `ycc/settings/rules/CLAUDE.md` for placement policy
 ## Repository Model
 
 This repo ships the `ycc` Claude Code plugin — dev-focused workflows under `ycc/`,
-cross-generated to Cursor, Codex, and opencode. New functionality goes into `ycc/`
+cross-generated to the other runtimes listed in the
+[AGENTS.md target table](AGENTS.md#source-and-generated-targets). New functionality goes into `ycc/`
 as a new skill or agent. **New top-level plugins in this repo require
 PRD approval** — see Scope & Guardrails below for the decision gate.
 

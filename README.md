@@ -2,9 +2,6 @@
 
 A single Claude Code plugin (`ycc`) bundling workflow orchestration, parallel planning, documentation, research, and project management. The repository also generates native packages for Cursor, Codex, opencode (the npm plugin `@yandy-r/ycc-opencode`), OMP (oh-my-pi), Google Antigravity (experimental), and Muse Code.
 
-> **2.0.0 breaking change.** Versions ≤ 1.x shipped 9 separate plugins (`ask`, `plan-workflow`, `git-workflow`, `implement-plan`, `code-report`, `deep-research`, `orchestrate`, `write-docs`, `project`). 2.0.0 collapses all of them into a single `ycc` plugin so every skill is accessible via `ycc:{skill}`. Re-install after upgrading.
-> **Migration: `/ycc:ask` and `ycc:ask` retired.** For read-only codebase questions, ask the main session to delegate to `ycc:codebase-advisor`. Request explicit search gaps, assumptions, and analyzed/skipped scope in the answer. Request implementation separately.
-
 ## What's inside
 
 <!-- BEGIN:GENERATED-COUNTS -->
@@ -273,7 +270,7 @@ Those artifacts live in Linear by default, cached under `.ycc/artifacts/`. Opt o
 
 ## Development Sync
 
-Generated trees live under `packages/cursor/`, `packages/claude/`, `packages/omp/`, `packages/opencode/`, `.agents-plugin/`, `.codex-plugin/`, and `.opencode-plugin/`. The canonical source is the Claude-facing [`ycc/`](ycc/) tree. Do not hand-edit generated files.
+The canonical source is the Claude-facing [`ycc/`](ycc/) tree. The [AGENTS.md target table](AGENTS.md#source-and-generated-targets) lists every generated tree. Do not hand-edit generated files.
 
 Regenerate and validate derived artifacts with:
 

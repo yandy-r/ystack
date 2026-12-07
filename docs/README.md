@@ -57,18 +57,7 @@ referenced by `gh release create --notes-file`. Structure is enforced by the
 template in
 [`../ycc/skills/bundle-release/references/release-notes-template.md`](../ycc/skills/bundle-release/references/release-notes-template.md).
 
-Latest entries:
-
-- [`releases/6.5.0.md`](releases/6.5.0.md) computes the required semver bump from complete feature sets and hardens the generated lint-autofix workflow.
-- [`releases/6.4.0.md`](releases/6.4.0.md) adds the `mcp-parity` skill and maps the Haiku tier to `@task` for OMP.
-- [`releases/6.3.1.md`](releases/6.3.1.md) fixes duplicate ycc skills, agents, commands and MCP servers in opencode.
-- [`releases/6.2.1.md`](releases/6.2.1.md) removes the `linear-personal` MCP server; `linear` is the only Linear server.
-- [`releases/6.1.1.md`](releases/6.1.1.md) pins Node.js 22.23.4 and 24.22.1 and markdown-it 14.3.3. Plugin behavior is unchanged.
-- [`releases/6.1.0.md`](releases/6.1.0.md) adds OMP packages (`omp >= 18.12.2`), `install.sh` item selection, and opencode restricted-agent permission fixes.
-- [`releases/6.0.0.md`](releases/6.0.0.md) covers native packages in the Claude, Codex, and Cursor marketplaces, and the installer's migration onto them (automatic since v6.3.0).
-- [`releases/5.3.0.md`](releases/5.3.0.md) covers per-runtime worktree roots, `AGENTS.md` from `ycc:init`, and retired command wrappers.
-
-Older notes stay in [`releases/`](releases/).
+Notes for every release are in [`releases/`](releases/).
 
 ## PRP artifacts
 
