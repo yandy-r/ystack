@@ -76,7 +76,8 @@ run_muse_install() {
     [[ -n "${packages}" ]] && command+=(--packages "${packages}")
     [[ "${FORCE:-0}" == "1" ]] && command+=(--force)
     [[ "${DRY_RUN:-0}" == "1" ]] && command+=(--dry-run)
-    [[ "$1" == "install" && "${SCOPE:-}" == "project" ]] && command+=(--scope project)
+    # remove honours the scope too, so --project never takes a user-scope install.
+    [[ "${SCOPE:-}" == "project" ]] && command+=(--scope project)
     "${command[@]}"
 }
 

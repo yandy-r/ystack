@@ -167,6 +167,32 @@ class InstallHelperTests(unittest.TestCase):
         code, out = self.run_helper("remove")
         self.assertIn("nothing to remove", out)
 
+    def test_project_remove_keeps_a_user_install(self) -> None:
+        self.run_helper("install")
+        calls = len(self.log())
+        code, out = self.run_helper("remove", "--scope", "project")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(out.count("installed at user scope, not project; kept"), len(helper.PACKAGES))
+        self.assertFalse(any("plugins remove" in line for line in self.log()[calls:]))
+        for name in helper.PACKAGES:
+            self.assertTrue((self.copies / name).is_dir())
+        state = json.loads(helper.state_path().read_text(encoding="utf-8"))
+        self.assertEqual(set(state["packages"]), set(helper.PACKAGES))
+
+    def test_remove_matches_the_recorded_scope(self) -> None:
+        # Muse keeps one install per id: a project install replaces the user one,
+        # so only a project remove takes it back.
+        self.run_helper("install", "--packages", "ycc")
+        self.run_helper("install", "--packages", "ycc", "--scope", "project")
+        code, out = self.run_helper("remove", "--packages", "ycc")
+        self.assertEqual(code, 0, out)
+        self.assertIn("installed at project scope, not user; kept (remove it with --project)", out)
+        self.assertTrue((self.copies / "ycc").is_dir())
+        code, out = self.run_helper("remove", "--packages", "ycc", "--scope", "project")
+        self.assertEqual(code, 0, out)
+        self.assertIn("plugins remove ycc --json", self.log())
+        self.assertFalse((self.copies / "ycc").exists())
+
     def test_relocated_copies_rewrite_helper_paths(self) -> None:
         moved = self.home / "elsewhere"
         os.environ["YCC_MUSE_PACKAGE_DIR"] = str(moved)

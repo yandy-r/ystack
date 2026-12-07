@@ -134,6 +134,22 @@ assert_contains "$(cat "${home}/muse-calls.log")" "--scope project --json" "muse
 out="$(run_install "${home}" sync --target muse --intent rules --project)" && rc=0 || rc=$?
 [[ ${rc} -ne 0 ]] && ok "muse rejects --project for rules" || ko "muse rejects --project for rules" "${out}"
 assert_contains "${out}" "--project is not supported by step 'rules' for target 'muse'" "muse --project names the rules step"
+# remove --project takes back only a project-scope install (YAN-3155).
+home="$(new_home)"
+stub_muse "${home}"
+install_must_succeed "${home}" install --target muse
+: > "${home}/muse-calls.log"
+install_must_succeed "${home}" remove --target muse --intent base --project
+assert_not_contains "$(cat "${home}/muse-calls.log")" "plugins remove" "muse remove --project leaves a user-scope install registered"
+if [[ -d "${home}/.local/share/ycc/muse/ycc" && -d "${home}/.local/share/ycc/muse/ycc-rules" ]]; then ok "muse remove --project keeps the user-scope owned copies"; else ko "muse remove --project keeps the user-scope owned copies" "${INSTALL_OUT}"; fi
+install_must_succeed "${home}" remove --target muse --intent base
+assert_contains "$(cat "${home}/muse-calls.log")" "plugins remove ycc --json" "muse remove (user scope) still removes the user install"
+home="$(new_home)"
+stub_muse "${home}"
+install_must_succeed "${home}" install --target muse --project
+install_must_succeed "${home}" remove --target muse --intent base --project
+assert_contains "$(cat "${home}/muse-calls.log")" "plugins remove ycc --json" "muse remove --project removes a project-scope install"
+if [[ ! -e "${home}/.local/share/ycc/muse/ycc" ]]; then ok "muse remove --project deletes the project install's owned copy"; else ko "muse remove --project deletes the project install's owned copy" "${INSTALL_OUT}"; fi
 unset YCC_MUSE_BIN
 out="$(run_install "${home}" sync --target muse --intent base --mode repo)" && rc=0 || rc=$?
 [[ ${rc} -ne 0 ]] && ok "muse rejects --mode repo" || ko "muse rejects --mode repo" "${out}"
