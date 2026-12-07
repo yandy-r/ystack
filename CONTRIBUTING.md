@@ -68,9 +68,8 @@ PRD approval** — see Scope & Guardrails below for the decision gate.
 
 ## Scope & Guardrails
 
-New bundle additions are evaluated against written policy, not memory. These rules come from
-`research/plugin-additions/report.md` and apply to every proposal for a new skill
-or agent.
+New bundle additions are evaluated against written policy, not memory. These rules apply
+to every proposal for a new skill or agent.
 
 - **Do not add another wave of narrow expert skills.** The bundle already ships broad
   coverage; the current bottleneck is maintenance integrity (drift, inventory accuracy,
