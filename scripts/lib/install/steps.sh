@@ -372,6 +372,23 @@ preflight_targets() {
     preflight_selections
 }
 
+# project_steps_summary <target> <valid-steps-csv> — describe the steps of
+# <target> that accept --project, read from step_allows_project so the message
+# never drifts from the check that rejects a step.
+project_steps_summary() {
+    local target="$1" step steps=()
+    for step in ${2//,/ }; do
+        step_allows_project "${target}" "${step}" && steps+=("${step}")
+    done
+    if [[ ${#steps[@]} -eq 0 ]]; then
+        echo "target '${target}' has no project-scope steps"
+        return 0
+    fi
+    local list
+    list="$(printf ', %s' "${steps[@]}")"
+    echo "project scope for '${target}' supports: ${list#, }"
+}
+
 # preflight_step_support <target>
 # Every step selected for <target> must support project scope (explicit
 # --project), a project-capable settings step never runs from $HOME, and an
@@ -383,7 +400,7 @@ preflight_step_support() {
     for step in ${valid_csv//,/ }; do
         step_enabled "${step}" || continue
         if [[ "${SCOPE}" == "project" ]] && ! step_allows_project "${target}" "${step}"; then
-            err "--project is not supported by step '${step}' for target '${target}' (project scope currently supports: settings (claude, codex, opencode); mcp (claude); claude: hooks; omp: base, dedupe)"
+            err "--project is not supported by step '${step}' for target '${target}' ($(project_steps_summary "${target}" "${valid_csv}"))"
             err "  use --global, or select only project-capable steps with --only / --intent."
             if [[ "${step}" == "settings" ]] && declare -F "${target}_settings_scope_note" >/dev/null; then
                 err "  $("${target}_settings_scope_note")"

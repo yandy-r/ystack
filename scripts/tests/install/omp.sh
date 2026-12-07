@@ -172,7 +172,7 @@ if out="$(run_install "${home}" install --target cursor --only base --project)";
     ko "--project still rejects cursor base"
 else
     assert_contains "${out}" "--project is not supported by step 'base' for target 'cursor'" "--project still rejects cursor base"
-    assert_contains "${out}" "omp: base, dedupe" "--project rejection names omp's project-capable steps"
+    assert_contains "${out}" "target 'cursor' has no project-scope steps" "--project rejection names only the failing target's project-scope steps"
 fi
 
 echo

@@ -218,8 +218,16 @@ assert_contains "${scope_contract}" "omp settings supports=no scope=global" "ste
 
 home="$(new_home)"
 out="$(run_install "${home}" sync --target cursor --intent settings --project)"
-assert_contains "${out}" "project scope currently supports:" "project preflight lists the current scope support"
-assert_contains "${out}" "settings (claude, codex, opencode)" "project preflight names the settings targets"
+assert_contains "${out}" "target 'cursor' has no project-scope steps" "project preflight says a target has no project-scope steps"
+
+# The rejection names the failing target's own project-scope steps, read from
+# step_allows_project, so it cannot drift from the check (YAN-3159).
+home="$(new_home)"
+out="$(run_install "${home}" install --target muse --only rules --project --dry-run)"
+assert_contains "${out}" "project scope for 'muse' supports: base, mcp" "project preflight lists muse project-scope steps"
+home="$(new_home)"
+out="$(run_install "${home}" install --target omp --only rules --project --dry-run)"
+assert_contains "${out}" "project scope for 'omp' supports: base, dedupe, mcp" "project preflight lists omp project-scope steps"
 
 home="$(new_home)"
 install_must_succeed "${home}" sync --target all --intent settings
