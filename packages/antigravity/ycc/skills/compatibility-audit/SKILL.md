@@ -86,6 +86,8 @@ For each target `<t>`, invoke:
 `<validate-targets>` is `<t>` itself, except:
 
 - `claude` → `claude,claude-native`
+- `cursor` → `cursor,cursor-native` (native packages under `packages/cursor/`)
+- `codex` → `codex,codex-native` (plugin manifest, catalog and MCP configuration)
 - `pi` → `packages` (it checks the generated `packages/pi/` skills for drift)
 
 Capture stdout and stderr. A non-zero exit means drift or a validation failure

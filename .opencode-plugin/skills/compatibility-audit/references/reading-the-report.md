@@ -19,8 +19,8 @@ on the most common failure classes.
 
 The Markdown report has one section per target. Each section contains three subsections:
 
-**Validator sweep** — output of `./scripts/validate.sh --only <target>` (`claude,claude-native`
-for Claude, `packages` for pi). Runs the per-target validators, including each generator's
+**Validator sweep** — output of `./scripts/validate.sh --only <target>` (`<target>,<target>-native`
+for Claude, Cursor and Codex; `packages` for pi). Runs the per-target validators, including each generator's
 `--check` drift check, manifest JSON, executable bits, and file counts. Drift means the
 generated bundle is stale: a skill, agent, or rule file is missing or no longer matches the
 `ycc/` source. A failure here means the bundle cannot be trusted for release.
