@@ -222,11 +222,15 @@ def write_verified_toml(destination: Path, text: str, expected_marketplace: dict
     atomic_write(destination, text)
 
 
-def install(mode: str, packages: tuple[str, ...] = MIGRATION_PACKAGES) -> None:
-    """Register marketplace ycc and ``codex plugin add`` each of ``packages`` through the Codex CLI."""
+def install(mode: str, packages: tuple[str, ...] = MIGRATION_PACKAGES, *, dry_run: bool = False) -> None:
+    """Register marketplace ycc and ``codex plugin add`` each of ``packages`` through the Codex CLI.
+
+    With ``dry_run``, run the same read-only checks, then print the CLI calls and
+    the config merge instead of running them; no CLI is needed and nothing is written.
+    """
     if not repository_native_enabled(load_package_model().packages):
         raise ValueError("repository native Codex packages are not listed together")
-    if not cli_available():
+    if not dry_run and not cli_available():
         raise ValueError(
             "the Codex CLI with 'codex plugin' (Codex >= 0.160) is required to install ycc; "
             "install or upgrade Codex (https://developers.openai.com/codex) and rerun"
@@ -265,14 +269,31 @@ def install(mode: str, packages: tuple[str, ...] = MIGRATION_PACKAGES) -> None:
             if actual != inventory(source) and actual != state["caches"].get(snapshot_key(home, cache)):
                 raise ValueError(f"native cache is edited or foreign; retained: {cache}")
 
+    target = REPOSITORY if git_source else str(ROOT)
+    marketplace_add = ("plugin", "marketplace", "add", target, *(["--ref", "main"] if git_source else []))
+    if dry_run:
+        if registered is None:
+            print(f"[dry-run] would run: codex {' '.join(marketplace_add)}")
+            print(f"[dry-run] would record marketplace ycc ownership in {state_path()}")
+        for package in packages:
+            print(f"[dry-run] would run: codex plugin add {package}@ycc --json")
+        merge_config(
+            "plugins",
+            enablement_text(packages),
+            [f"{package}@ycc" for package in packages],
+            remove=False,
+            force=True,
+            dry_run=True,
+        )
+        return
+
     # Record registration ownership before a CLI that can partially succeed
     # runs; a registration the user already had is never claimed.
     if registered is None:
         state["marketplace"] = expected
         save_state(state)
 
-    target = REPOSITORY if git_source else str(ROOT)
-    cli("plugin", "marketplace", "add", target, *(["--ref", "main"] if git_source else []))
+    cli(*marketplace_add)
 
     for package in packages:
         package_root = home / "plugins/cache/ycc" / package
@@ -454,7 +475,9 @@ def main() -> int:
     parser.add_argument("--force", action="store_true")
     parser.add_argument("--entries", help="Comma-separated plugin keys to restrict the plugins group to")
     parser.add_argument("--list-entries", action="store_true", help="Print the managed plugin keys and exit")
-    parser.add_argument("--dry-run", action="store_true", help="Preview settings or removal without writing")
+    parser.add_argument(
+        "--dry-run", action="store_true", help="Preview installation, settings or removal without writing"
+    )
     args = parser.parse_args()
     entries = None if args.entries is None else [name.strip() for name in args.entries.split(",") if name.strip()]
     try:
@@ -465,9 +488,7 @@ def main() -> int:
             owned = load_state()["packages"] if state_path().exists() else []
             return 0 if all(package in owned for package in selected_packages(args.packages)) else 1
         if args.command == "install":
-            if args.dry_run:
-                raise ValueError("native Codex installation does not support --dry-run")
-            install(args.mode, selected_packages(args.packages))
+            install(args.mode, selected_packages(args.packages), dry_run=args.dry_run)
         elif args.command == "remove":
             remove(cli_available(), selected_packages(args.packages), dry_run=args.dry_run)
         else:

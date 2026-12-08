@@ -21,15 +21,9 @@ CODEX_AGENTS_DIR="${SCRIPT_DIR}/.codex-plugin/agents"
 # codex_valid_steps — comma-separated steps Codex accepts for --only.
 codex_valid_steps() { echo "base,agents,settings,rules,mcp"; }
 
-# codex_dry_run_steps — native installs need the Codex CLI, so only their
-# removal can be previewed.
-codex_dry_run_steps() {
-    if [[ "${COMMAND:-}" == remove ]]; then
-        echo "base,agents,settings,rules,mcp"
-    else
-        echo "settings,rules"
-    fi
-}
+# codex_dry_run_steps — every step previews: installs print the 'codex plugin'
+# calls and the agent copies they would make (the bundle build is skipped).
+codex_dry_run_steps() { codex_valid_steps; }
 
 # codex_intent_steps <intent> — steps <intent> maps to; empty means no-op.
 codex_intent_steps() {
@@ -145,7 +139,9 @@ sync_codex_target() {
     fi
 
     command -v python3 >/dev/null 2>&1 || { err "python3 is required but not found"; exit 1; }
-    [[ $do_base -eq 1 || $do_mcp -eq 1 ]] && codex_require_cli
+    if [[ $do_base -eq 1 || $do_mcp -eq 1 ]] && [[ "${DRY_RUN:-0}" != "1" ]]; then
+        codex_require_cli
+    fi
 
     # Generator/validator passes (generate-codex-<pass>.sh) for what this run
     # installs from the checkout: repo mode fetches the packages from GitHub.
@@ -156,6 +152,12 @@ sync_codex_target() {
         [[ $do_base -eq 1 || $do_mcp -eq 1 ]] && passes+=(plugin)
     elif [[ $do_agents -eq 1 ]]; then
         passes+=(agents)
+    fi
+    # Generating the bundle rewrites the checkout, so a preview skips it and
+    # previews against the committed bundle.
+    if [[ ${#passes[@]} -gt 0 && "${DRY_RUN:-0}" == "1" ]]; then
+        info "dry-run: codex bundle generation (${passes[*]}) has no preview — skipped (nothing built)"
+        passes=()
     fi
 
     local total=0
@@ -217,7 +219,7 @@ sync_codex_target() {
         step=$((step + 1))
         printf '\n%s[%d/%d] Install native Codex MCP package (ycc-mcp)%s\n' "${BOLD}" "$step" "$total" "${NC}"
         codex_native_packages install ycc-mcp
-        optin_record_step codex mcp
+        [[ "${DRY_RUN:-0}" == "1" ]] || optin_record_step codex mcp
     fi
 
     if [[ $do_settings -eq 1 ]]; then
@@ -256,6 +258,7 @@ sync_codex_target() {
     fi
 
     printf '\n%sCodex %s complete.%s\n' "${BOLD}" "${COMMAND}" "${NC}"
+    [[ "${DRY_RUN:-0}" == "1" ]] && return 0
     if [[ $do_base -eq 1 && $do_mcp -eq 1 ]]; then
         warn "Restart Codex; ycc@ycc and ycc-mcp@ycc are installed. Rerun these steps to refresh their snapshots."
     elif [[ $do_base -eq 1 ]]; then

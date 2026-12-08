@@ -29,6 +29,9 @@ AGENTS_BUNDLE_UNITS=(skills ycc-shared)
 # agents_valid_steps — comma-separated steps agents accepts for --only.
 agents_valid_steps() { echo "base,skills"; }
 
+# agents_dry_run_steps — both steps preview the skills slice (the bundle build is skipped).
+agents_dry_run_steps() { agents_valid_steps; }
+
 # agents_intent_steps <intent> — steps <intent> maps to; empty means no-op.
 # base and skills both install the whole skills slice; they stay distinct
 # steps so --skills narrows only the skills step (base is never filtered).
@@ -88,13 +91,18 @@ sync_agents_target() {
 
     require_scripts "${scripts_dir}/generate-agents-skills.sh" "${scripts_dir}/validate-agents-skills.sh"
 
-    mkdir -p "${agents_dir}"
+    if [[ "${DRY_RUN:-0}" == "1" ]]; then
+        # Generating the bundle rewrites the checkout: preview the committed one.
+        info "dry-run: agents bundle generation has no preview — skipped (nothing built)"
+    else
+        mkdir -p "${agents_dir}"
 
-    printf '\n%s[1/3] Generate agents-native bundle (skills)%s\n' "${BOLD}" "${NC}"
-    run_build_script "${scripts_dir}/generate-agents-skills.sh"
+        printf '\n%s[1/3] Generate agents-native bundle (skills)%s\n' "${BOLD}" "${NC}"
+        run_build_script "${scripts_dir}/generate-agents-skills.sh"
 
-    printf '\n%s[2/3] Validate generated bundle%s\n' "${BOLD}" "${NC}"
-    run_build_script "${scripts_dir}/validate-agents-skills.sh"
+        printf '\n%s[2/3] Validate generated bundle%s\n' "${BOLD}" "${NC}"
+        run_build_script "${scripts_dir}/validate-agents-skills.sh"
+    fi
 
     printf '\n%s[3/3] Sync skills to ~/.agents/skills (+ ycc-shared/)%s\n' "${BOLD}" "${NC}"
     # Per-entry slice installs, never rsync --delete: ~/.agents/skills is

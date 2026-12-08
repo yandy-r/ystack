@@ -150,12 +150,34 @@ class SelectionTest(unittest.TestCase):
         self.assertEqual(ctx.state, {key: ["implementor.toml"]})
         self.assertFalse((self.home / unit.dest).exists())
 
-    def test_install_dry_run_unsupported(self) -> None:
-        for target, slice_name in (("codex", "agents"), ("agents", "skills")):
-            with self.subTest(target=target), self.assertRaises(SystemExit) as caught:
-                self.run_cli("install", "--target", target, "--slice", slice_name, "--dry-run")
-            self.assertEqual(caught.exception.code, 2)
+    def test_install_dry_run_lists_writes_without_touching_home(self) -> None:
+        for target, slice_name, entry in (
+            ("codex", "agents", ".codex/agents/implementor.toml"),
+            ("agents", "skills", ".agents/skills/git-workflow"),
+        ):
+            with self.subTest(target=target):
+                code, out, err = self.run_cli("install", "--target", target, "--slice", slice_name, "--dry-run")
+                self.assertEqual(code, 0, err)
+                self.assertIn(f"[dry-run] would write {self.home / entry}", out)
+                self.assertIn("would be up to date in", out)
         self.assertEqual(sorted(p.name for p in self.home.iterdir()), [])
+
+    def test_install_dry_run_reports_replacements_and_stale_entries(self) -> None:
+        self.assertEqual(self.run_cli("install", "--target", "codex", "--slice", "agents")[0], 0)
+        unit = install_slices.SPECS[("codex", "agents")][0]
+        dest = self.home / unit.dest
+        (dest / "implementor.toml").write_text("edited\n", encoding="utf-8")
+        (dest / "retired.toml").write_text("old\n", encoding="utf-8")
+        state = json.loads(self.state_file.read_text(encoding="utf-8"))
+        state["units"][str(dest)].append("retired.toml")
+        self.state_file.write_text(json.dumps(state), encoding="utf-8")
+        before = {path: path.read_bytes() for path in self.home.rglob("*") if path.is_file()}
+        code, out, err = self.run_cli("install", "--target", "codex", "--slice", "agents", "--dry-run")
+        self.assertEqual(code, 0, err)
+        self.assertIn(f"[dry-run] would replace {dest / 'implementor.toml'}", out)
+        self.assertIn(f"[dry-run] would remove {dest / 'retired.toml'} (no longer shipped)", out)
+        self.assertNotIn("would write", out)
+        self.assertEqual({path: path.read_bytes() for path in self.home.rglob("*") if path.is_file()}, before)
 
     def test_remove_helper_unit_with_last_owned_entry(self) -> None:
         base = ("--target", "agents", "--slice", "skills", "--entries")
