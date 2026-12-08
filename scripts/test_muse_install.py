@@ -69,7 +69,7 @@ class InstallHelperTests(unittest.TestCase):
         patcher = mock.patch.dict(os.environ, env, clear=False)
         patcher.start()
         self.addCleanup(patcher.stop)
-        for var in ("YCC_MUSE_PACKAGE_DIR", "YCC_MUSE_APPROVE"):
+        for var in ("YCC_MUSE_PACKAGE_DIR", "YCC_MUSE_APPROVE", "YCC_MUSE_CONFIG_DIR", "XDG_CONFIG_HOME"):
             os.environ.pop(var, None)
         self.copies = self.home / ".local/share/ycc/muse"
 
@@ -236,6 +236,75 @@ class InstallHelperTests(unittest.TestCase):
         text = (moved / "ycc/skills/demo/SKILL.md").read_text(encoding="utf-8")
         self.assertIn(f"{moved.resolve()}/ycc/ycc-shared/run.sh", text)
         self.assertNotIn(".local/share/ycc/muse", text)
+
+    def trust_file(self) -> Path:
+        return self.home / ".config/muse/trust.json"
+
+    def test_project_install_trusts_the_project_root(self) -> None:
+        project = self.home / "proj"
+        project.mkdir()
+        self.trust_file().parent.mkdir(parents=True)
+        other = {"decision": "trusted"}
+        self.trust_file().write_text(json.dumps({"schema_version": 1, "projects": {"/elsewhere": other}}))
+        code, out = self.run_helper(
+            "install", "--packages", "ycc", "--scope", "project", "--project-root", str(project)
+        )
+        self.assertEqual(code, 0, out)
+        self.assertIn(f"trusted workspace {project.resolve()}", out)
+        data = json.loads(self.trust_file().read_text(encoding="utf-8"))
+        self.assertEqual(data["projects"][str(project.resolve())], {"decision": "trusted"})
+        self.assertEqual(data["projects"]["/elsewhere"], other)
+        self.assertIn(f"plugins install {self.copies / 'ycc'} --scope project --json", self.log())
+        # A second run sees the decision and leaves the file alone.
+        before = self.trust_file().read_text(encoding="utf-8")
+        code, out = self.run_helper(
+            "install", "--packages", "ycc", "--scope", "project", "--project-root", str(project)
+        )
+        self.assertEqual(code, 0, out)
+        self.assertIn("is already trusted", out)
+        self.assertEqual(self.trust_file().read_text(encoding="utf-8"), before)
+
+    def test_project_install_keeps_an_existing_decision(self) -> None:
+        project = self.home / "proj"
+        project.mkdir()
+        self.trust_file().parent.mkdir(parents=True)
+        body = json.dumps({"schema_version": 1, "projects": {str(project.resolve()): {"decision": "untrusted"}}})
+        self.trust_file().write_text(body)
+        code, out = self.run_helper(
+            "install", "--packages", "ycc", "--scope", "project", "--project-root", str(project)
+        )
+        self.assertEqual(code, 0, out)
+        self.assertIn("is already untrusted", out)
+        self.assertEqual(self.trust_file().read_text(encoding="utf-8"), body)
+
+    def test_malformed_trust_file_fails_without_installing(self) -> None:
+        self.trust_file().parent.mkdir(parents=True)
+        self.trust_file().write_text("{not json")
+        code, out = self.run_helper(
+            "install", "--packages", "ycc", "--scope", "project", "--project-root", str(self.home)
+        )
+        self.assertEqual(code, 1, out)
+        self.assertIn("left unchanged", out)
+        self.assertEqual(self.trust_file().read_text(encoding="utf-8"), "{not json")
+        self.assertFalse(any(line.startswith("plugins install") for line in self.log()))
+
+    def test_user_install_and_dry_run_leave_trust_alone(self) -> None:
+        self.run_helper("install", "--packages", "ycc")
+        code, out = self.run_helper(
+            "install", "--packages", "ycc", "--scope", "project", "--project-root", str(self.home), "--dry-run"
+        )
+        self.assertEqual(code, 0, out)
+        self.assertIn("[dry-run] would trust workspace", out)
+        self.assertFalse(self.trust_file().exists())
+
+    def test_remove_leaves_trust_alone(self) -> None:
+        self.run_helper("install", "--packages", "ycc", "--scope", "project", "--project-root", str(self.home))
+        before = self.trust_file().read_text(encoding="utf-8")
+        code, out = self.run_helper(
+            "remove", "--packages", "ycc", "--scope", "project", "--project-root", str(self.home)
+        )
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.trust_file().read_text(encoding="utf-8"), before)
 
     def test_dry_run_changes_nothing(self) -> None:
         code, out = self.run_helper("install", "--dry-run")
