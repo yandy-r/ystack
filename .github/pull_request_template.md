@@ -20,13 +20,13 @@ Closes #<!-- issue number -->
 
 ## Testing
 
-- [ ] Linter passes
-- [ ] Tests pass
 - [ ] `npm run lint` passes
-- [ ] `npm test` passes
-- [ ] TypeScript strict mode checks pass (if applicable)
-- [ ] `ruff check .` passes (if Python files changed)
-- [ ] `mypy --strict` passes (if Python files changed)
+- [ ] `./scripts/sync.sh` run (no unexpected generated drift)
+- [ ] `./scripts/validate.sh` passes
+- [ ] Relevant `scripts/test_*` / `scripts/test-*` suites pass (if behavior changed)
+- [ ] `./scripts/eval.sh` plugin evals pass (if skill behavior changed)
+
+<!-- List any check you skipped and why under Reviewer Notes. -->
 
 ## Reviewer Notes
 
