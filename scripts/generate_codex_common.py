@@ -6,6 +6,7 @@ Shared helpers for Codex-native generation.
 from __future__ import annotations
 
 import re
+from collections.abc import Callable
 from functools import reduce
 from pathlib import Path
 from typing import Any
@@ -318,7 +319,17 @@ def map_namespaced_reference(name: str, aliases: dict[str, str]) -> str:
     return aliases.get(name, name)
 
 
-def apply_codex_text_transforms(text: str, aliases: dict[str, str]) -> str:
+def apply_codex_text_transforms(
+    text: str,
+    aliases: dict[str, str],
+    finalize: Callable[[str], str] | None = None,
+) -> str:
+    """Rewrite Claude-facing text for Codex, leaving marked verbatim blocks untouched.
+
+    ``finalize`` runs last, still inside the verbatim-protection window, so
+    output-path rewrites and the quoted-home ``${HOME}`` rewrite never reach a
+    ``<!-- ycc:verbatim-block -->`` body (YAN-1711).
+    """
     text, verbatim_blocks = protect_marked_verbatim_blocks(text)
     output = fix_mcp_malformed_tokens(text)
 
@@ -375,6 +386,8 @@ def apply_codex_text_transforms(text: str, aliases: dict[str, str]) -> str:
     )
     output = apply_literal_replacements(output, TOOL_WORDING_REPLACEMENTS)
     output = restore_codex_runtime_terms(output)
+    if finalize is not None:
+        output = finalize(output)
     output = restore_marked_verbatim_blocks(output, verbatim_blocks)
 
     if output and not output.endswith("\n"):

@@ -247,5 +247,24 @@ class CheckVersionTestCase(unittest.TestCase):
                 codex_native_smoke.check_version(version, "0.160.0")
 
 
+class InstalledHelperGuardTest(unittest.TestCase):
+    """resolve_installed_helper rejects installer symlink roots in either spelling."""
+
+    def write_skill(self, codex_home: Path, body: str) -> None:
+        skill = codex_home / "plugins/cache/ycc/ycc" / codex_native_smoke.canonical_version()
+        skill = skill / "skills/git-cleanup/SKILL.md"
+        skill.parent.mkdir(parents=True)
+        skill.write_text(body, encoding="utf-8")
+
+    def test_tilde_and_home_spellings_are_both_rejected(self) -> None:
+        guidance = "Bundled paths are relative to this SKILL.md's directory.\n"
+        for root in ("~/.codex/plugins/ycc", "${HOME}/.codex/plugins/ycc"):
+            with self.subTest(root=root), tempfile.TemporaryDirectory() as tmp:
+                codex_home = Path(tmp)
+                self.write_skill(codex_home, f'{guidance}Run `bash "{root}/shared/scripts/x.sh"`.\n')
+                with self.assertRaisesRegex(ValueError, "retains installer symlink paths"):
+                    codex_native_smoke.resolve_installed_helper(codex_home)
+
+
 if __name__ == "__main__":
     unittest.main()
