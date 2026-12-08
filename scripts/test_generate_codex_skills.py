@@ -324,6 +324,44 @@ class SelfFallbackTestCase(unittest.TestCase):
         self.assertNotIn("|| FORGE_LIB=", rendered)
 
 
+class VerbatimQuotedHomeTestCase(unittest.TestCase):
+    """The quoted-home rewrite runs inside the verbatim-protection window (YAN-1711)."""
+
+    SOURCE = (
+        'ROOT="~/.codex/outside"\n'
+        "<!-- ycc:verbatim-block:begin -->\n"
+        'KEEP="~/.codex/inside"\n'
+        "<!-- ycc:verbatim-block:end -->\n"
+    )
+
+    def test_shell_and_markdown_output_leave_verbatim_blocks_untouched(self) -> None:
+        for rel in (Path("skills/demo/scripts/run.sh"), Path("skills/demo/references/notes.md")):
+            for native in (False, True):
+                with self.subTest(rel=rel, native=native):
+                    rendered = skills.apply_codex_text_transforms(
+                        self.SOURCE, {}, skills.output_finalizer(rel, native_paths=native)
+                    )
+                    self.assertIn('ROOT="${HOME}/.codex/outside"', rendered)
+                    self.assertIn('KEEP="~/.codex/inside"', rendered)
+                    self.assertNotIn("ycc:verbatim-block", rendered)
+
+    def test_skill_markdown_body_keeps_verbatim_blocks(self) -> None:
+        raw = "---\nname: demo\ndescription: Demo skill.\n---\n" + self.SOURCE
+        for native in (False, True):
+            with self.subTest(native=native):
+                rendered = skills.transform_skill_markdown(
+                    raw, {}, native_paths=native, output_path=Path("skills/demo/SKILL.md")
+                )
+                self.assertIn('ROOT="${HOME}/.codex/outside"', rendered)
+                self.assertIn('KEEP="~/.codex/inside"', rendered)
+
+    def test_non_shell_output_keeps_the_tilde(self) -> None:
+        rendered = skills.apply_codex_text_transforms(
+            self.SOURCE, {}, skills.output_finalizer(Path("skills/demo/config.json"), native_paths=False)
+        )
+        self.assertIn('ROOT="~/.codex/outside"', rendered)
+
+
 class LegacyCompatibilityTestCase(unittest.TestCase):
     def test_default_and_explicit_legacy_trees_match(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

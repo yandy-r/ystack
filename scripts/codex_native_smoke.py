@@ -14,6 +14,10 @@ from pathlib import Path
 from generate_codex_common import HOME_INSTALL_PLUGIN_ROOT, SOURCE_PLUGIN_PATH
 from generate_codex_mcp import build_codex_mcp_config
 
+# The installer symlink root in both spellings: generators rewrite a quoted
+# "~/.codex/" to "${HOME}/.codex/" in shell and Markdown output (YAN-1711).
+INSTALLER_PLUGIN_ROOTS = (HOME_INSTALL_PLUGIN_ROOT, HOME_INSTALL_PLUGIN_ROOT.replace("~/", "${HOME}/", 1))
+
 
 def canonical_version() -> str:
     version = json.loads(SOURCE_PLUGIN_PATH.read_text(encoding="utf-8")).get("version")
@@ -288,7 +292,9 @@ def check_failed_install(codex_home: Path, stderr_path: Path) -> None:
 def resolve_installed_helper(codex_home: Path) -> Path:
     skill = codex_home / "plugins/cache/ycc/ycc" / canonical_version() / "skills/git-cleanup/SKILL.md"
     text = skill.read_text(encoding="utf-8")
-    if HOME_INSTALL_PLUGIN_ROOT in text or "Bundled paths are relative to this SKILL.md's directory" not in text:
+    if any(root in text for root in INSTALLER_PLUGIN_ROOTS) or (
+        "Bundled paths are relative to this SKILL.md's directory" not in text
+    ):
         raise ValueError(f"{skill} is missing native relative-path guidance or retains installer symlink paths")
     match = re.search(r"`((?:\.\./)+shared/scripts/release-state\.sh) get`", text)
     if not match:

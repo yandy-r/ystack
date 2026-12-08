@@ -12,6 +12,7 @@ import shutil
 import stat
 import sys
 import tempfile
+from collections.abc import Callable
 from pathlib import Path
 
 from generate_codex_common import (
@@ -192,6 +193,25 @@ def rewrite_shared_reference_paths(text: str, output_path: Path) -> str:
     return rendered
 
 
+def output_finalizer(output_path: Path, *, native_paths: bool) -> Callable[[str], str]:
+    """Return the output-path rewrites run inside the verbatim-protection window.
+
+    Path rewrites first (they match the quoted ``"~/.codex/`` spelling), then
+    SC2088: a quoted ``"~/.codex/`` never expands in shell code or in Markdown
+    shell snippets, so it becomes ``"${HOME}/.codex/``; native output has none left.
+    Running inside the window keeps ``<!-- ycc:verbatim-block -->`` bodies untouched.
+    """
+
+    def finalize(text: str) -> str:
+        if native_paths:
+            text = rewrite_native_paths(text, output_path)
+        else:
+            text = rewrite_shared_reference_paths(text, output_path)
+        return expand_quoted_home(text, ".codex/", output_path.suffix)
+
+    return finalize
+
+
 def transform_skill_markdown(
     raw: str,
     aliases: dict[str, str],
@@ -203,32 +223,28 @@ def transform_skill_markdown(
     name = str(frontmatter.get("name") or "skill")
     model_invocation_disabled(frontmatter, name)
     description = str(frontmatter.get("description") or "").strip()
+    resolved_output = output_path or Path("skills") / name / "SKILL.md"
+    if native_paths and output_path is None:
+        raise ValueError("native skill rendering requires its output path")
+    finalize = output_finalizer(resolved_output, native_paths=native_paths)
     transformed_description = apply_codex_text_transforms(
         rewrite_plugin_paths(description),
         aliases,
+        finalize,
     ).strip()
-    resolved_output = output_path or Path("skills") / name / "SKILL.md"
-    if native_paths:
-        if output_path is None:
-            raise ValueError("native skill rendering requires its output path")
-        transformed_description = rewrite_native_paths(transformed_description, output_path)
-    else:
-        transformed_description = rewrite_shared_reference_paths(transformed_description, resolved_output)
     transformed_description = compress_skill_description(transformed_description)
     transformed_body = apply_codex_text_transforms(
         rewrite_plugin_paths(body),
         aliases,
+        finalize,
     )
-    if native_paths and output_path is not None:
-        transformed_body = rewrite_native_paths(transformed_body, output_path)
+    if native_paths:
         transformed_body = (
             "\nBundled paths are relative to this SKILL.md's directory (the installed location "
             "shown by Codex); in reference documents, use that document's directory. Resolve "
             "them to absolute paths and run helpers by absolute path while keeping the user's "
             "project as cwd.\n\n" + transformed_body.lstrip("\n")
         )
-    else:
-        transformed_body = rewrite_shared_reference_paths(transformed_body, resolved_output)
     payload = {
         "name": name,
         "description": transformed_description,
@@ -336,14 +352,8 @@ def write_tree(
                     transformed = apply_codex_text_transforms(
                         rewrite_plugin_paths(text),
                         aliases,
+                        output_finalizer(out.relative_to(dest_root), native_paths=native_paths),
                     )
-                    if native_paths:
-                        transformed = rewrite_native_paths(transformed, out.relative_to(dest_root))
-                    else:
-                        transformed = rewrite_shared_reference_paths(transformed, out.relative_to(dest_root))
-                # SC2088: a quoted "~/.codex/" never expands in shell code
-                # or in Markdown shell snippets; native output has none left.
-                transformed = expand_quoted_home(transformed, ".codex/", out.suffix)
                 if rel.parts and rel.parts[0] == "bundle-release":
                     transformed = restore_bundle_release_source_paths(transformed)
                 transformed = transformed.replace("\x00RELEASE_MODEL_CLAUDE_FILE\x00", "CLAUDE.md")

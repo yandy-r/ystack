@@ -18,11 +18,17 @@ packages/; node_modules/ is skipped) and fail on:
   inner shell does expand the ``~``;
 - in every ``.sh``/``.bash`` file, a dead fallback ``[[ -f "$VAR" ]] || VAR="X"``
   directly after ``VAR="X"`` (see generate_codex_common.self_fallbacks);
-- in any other generated ``.opencode-plugin/`` file, a ``${HOME}/.config/opencode``
-  path. Only opencode output is checked here; the agents and Codex gates are
-  covered by their generator unit tests. The quote-aware ``"${HOME}`` rewrite is
-  limited to shell and Markdown (see generate_codex_common.expand_quoted_home)
-  and must never reach JSON, YAML, Python or other non-shell text.
+- shell-executed templates get the same shell checks: a ``.tmpl`` file whose
+  inner suffix is ``.sh``/``.bash``/``.mk``/``.just`` or whose first line is a
+  shell shebang, and ``Makefile``/``GNUmakefile``/``*.mk`` files. The generators
+  do not rewrite these (``QUOTED_HOME_SUFFIXES`` leaves them alone), so a quoted
+  ``~/`` there must be fixed at the source;
+- in any other generated file under ``.opencode-plugin/``, ``.agents-plugin/`` or
+  ``.codex-plugin/``, that root's ``${HOME}`` install path
+  (``${HOME}/.config/opencode``, ``${HOME}/.agents``, ``${HOME}/.codex``). The
+  quote-aware ``"${HOME}`` rewrite is limited to shell and Markdown (see
+  generate_codex_common.expand_quoted_home) and must never reach JSON, YAML,
+  TOML, Python or other non-shell text.
 
 Exit 0 when clean, 1 on any finding (findings go to stderr).
 """
@@ -40,6 +46,11 @@ from generate_codex_common import self_fallbacks
 REPO_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_ROOTS = tuple(REPO_ROOT / name for name in (".codex-plugin", ".opencode-plugin", ".agents-plugin", "packages"))
 SHELL_SUFFIXES = frozenset({".sh", ".bash"})
+TEMPLATE_SUFFIX = ".tmpl"
+# Inner suffixes of shell-executed templates (`x.sh.tmpl`, `makefile-snippet.mk.tmpl`, ...).
+SHELL_TEMPLATE_SUFFIXES = frozenset({".sh", ".bash", ".mk", ".just"})
+MAKEFILE_NAMES = frozenset({"Makefile", "GNUmakefile"})
+SHELL_SHEBANG = re.compile(r"^#!\S*(?:/|\s)(?:ba|z|da)?sh\b")
 MARKDOWN_SUFFIX = ".md"
 # An empty language is an untyped fence; generated docs use those for shell snippets.
 SHELL_FENCE_LANGUAGES = frozenset({"", "bash", "sh", "shell", "zsh", "console", "shell-session"})
@@ -51,6 +62,12 @@ DOUBLE_QUOTED_TILDE = re.compile(r"\"~/")
 STRIP_PATTERN = re.compile(r"\$\{[A-Za-z_][A-Za-z0-9_]*(?:##?|%%?|/#|/)([\"'])~/\1[^}]*\}")
 TRAILING_COMMENT = re.compile(r"\s+#.*$")
 HOME_OPENCODE = "${HOME}/.config/opencode"
+# Generated bundle root -> the ${HOME} install path the shell-only rewrite produces there.
+HOME_INSTALL_PATHS = {
+    ".opencode-plugin": HOME_OPENCODE,
+    ".agents-plugin": "${HOME}/.agents",
+    ".codex-plugin": "${HOME}/.codex",
+}
 FENCE_OPEN = re.compile(r"^\s*(?P<fence>`{3,}|~{3,})\s*(?P<lang>[A-Za-z0-9_+-]*)")
 QUOTED_TILDE_MESSAGE = "quoted '~' is never expanded by the shell"
 
@@ -104,16 +121,28 @@ def candidate_files(roots: Sequence[Path]) -> Iterator[Path]:
         )
 
 
+def is_shell_executed(path: Path, text: str) -> bool:
+    """True for shell scripts and the templates or Makefiles whose lines a shell runs."""
+    if path.suffix in SHELL_SUFFIXES or path.name in MAKEFILE_NAMES or path.suffix == ".mk":
+        return True
+    if path.suffix != TEMPLATE_SUFFIX:
+        return False
+    return Path(path.stem).suffix in SHELL_TEMPLATE_SUFFIXES or bool(SHELL_SHEBANG.match(text))
+
+
 def check_other(path: Path, text: str) -> list[str]:
-    """Flag the shell-only ``${HOME}`` rewrite leaking into a non-shell opencode file.
+    """Flag the shell-only ``${HOME}`` rewrite leaking into a non-shell bundle file.
 
     Scope: the ``"${HOME}`` expansion is deliberately limited to ``.sh``/``.bash``
     and Markdown output by the generators; every other file type keeps its literal
-    ``"~/`` text, so a ``${HOME}/.config/opencode`` sighting there is a leak.
+    ``"~/`` text, so a sighting of the bundle root's ``${HOME}`` install path there
+    is a leak.
     """
-    if ".opencode-plugin" in path.parts and HOME_OPENCODE in text:
-        return [f"{HOME_OPENCODE} belongs only in shell code, not a {path.suffix or 'suffixless'} file"]
-    return []
+    return [
+        f"{home} belongs only in shell code, not a {path.suffix or 'suffixless'} file"
+        for root, home in HOME_INSTALL_PATHS.items()
+        if root in path.parts and home in text
+    ]
 
 
 def validate(roots: Sequence[Path]) -> list[str]:
@@ -125,7 +154,7 @@ def validate(roots: Sequence[Path]) -> list[str]:
             continue
         if path.suffix == MARKDOWN_SUFFIX:
             found = check_markdown(text)
-        elif path.suffix in SHELL_SUFFIXES:
+        elif is_shell_executed(path, text):
             found = check_text(text)
         else:
             found = check_other(path, text)

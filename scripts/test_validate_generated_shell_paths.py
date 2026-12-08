@@ -12,7 +12,13 @@ from pathlib import Path
 SCRIPTS_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(SCRIPTS_DIR))
 
-from validate_generated_shell_paths import check_markdown, check_text, validate  # noqa: E402
+from validate_generated_shell_paths import (  # noqa: E402
+    check_markdown,
+    check_other,
+    check_text,
+    is_shell_executed,
+    validate,
+)
 
 CLEAN = (
     "#!/usr/bin/env bash\n"
@@ -123,6 +129,53 @@ class ValidateTests(unittest.TestCase):
                 f"{self.root / 'skills/a/scripts/run.bash'}: line 1: quoted '~' is never expanded by the shell",
             ],
         )
+
+    def test_home_install_path_leaks_are_flagged_per_bundle_root(self) -> None:
+        self.write(".agents-plugin/skills/a/config.json", '{"root": "${HOME}/.agents/skills"}\n')
+        self.write(".agents-plugin/skills/a/run.sh", 'LIB="${HOME}/.agents/ycc-shared/lib.sh"\n')
+        self.write(".codex-plugin/agents/a.toml", 'root = "${HOME}/.codex/skills"\n')
+        self.write(".codex-plugin/ycc/skills/a/SKILL.md", 'Run `bash "${HOME}/.codex/skills/a/run.sh"`.\n')
+        self.write(".codex-plugin/ycc/skills/a/agents/openai.yaml", "root: ${HOME}/.agents\n")
+        self.assertEqual(
+            validate([self.root]),
+            [
+                f"{self.root / '.agents-plugin/skills/a/config.json'}: ${{HOME}}/.agents belongs only in shell "
+                "code, not a .json file",
+                f"{self.root / '.codex-plugin/agents/a.toml'}: ${{HOME}}/.codex belongs only in shell code, "
+                "not a .toml file",
+            ],
+        )
+
+    def test_shell_executed_templates_and_makefiles_get_shell_checks(self) -> None:
+        bad = 'X="~/bad"\n'
+        for rel in (
+            "t/install-lefthook.sh.tmpl",
+            "t/makefile-snippet.mk.tmpl",
+            "t/justfile-snippet.just.tmpl",
+            "t/Makefile",
+            "t/rules.mk",
+        ):
+            self.write(rel, bad)
+        self.write("t/husky-pre-commit.tmpl", "#!/usr/bin/env sh\n" + bad)
+        self.write("t/settings.json.tmpl", '{"path": "~/bad"}\n')
+        self.write("t/lint.yml.tmpl", 'path: "~/bad"\n')
+        self.assertEqual(
+            validate([self.root]),
+            [
+                f"{self.root / 't/Makefile'}: line 1: quoted '~' is never expanded by the shell",
+                f"{self.root / 't/husky-pre-commit.tmpl'}: line 2: quoted '~' is never expanded by the shell",
+                f"{self.root / 't/install-lefthook.sh.tmpl'}: line 1: quoted '~' is never expanded by the shell",
+                f"{self.root / 't/justfile-snippet.just.tmpl'}: line 1: quoted '~' is never expanded by the shell",
+                f"{self.root / 't/makefile-snippet.mk.tmpl'}: line 1: quoted '~' is never expanded by the shell",
+                f"{self.root / 't/rules.mk'}: line 1: quoted '~' is never expanded by the shell",
+            ],
+        )
+
+    def test_check_other_and_shell_detection_units(self) -> None:
+        self.assertEqual(check_other(Path("packages/x/config.json"), "${HOME}/.codex"), [])
+        self.assertTrue(is_shell_executed(Path("hook.tmpl"), "#!/bin/bash\n"))
+        self.assertFalse(is_shell_executed(Path("notes.md.tmpl"), "# heading\n"))
+        self.assertFalse(is_shell_executed(Path("config.toml.tmpl"), 'a = "~/x"\n'))
 
     def test_cli_reports_failures_to_stderr(self) -> None:
         self.write("run.sh", 'X="~/bad"\n')
