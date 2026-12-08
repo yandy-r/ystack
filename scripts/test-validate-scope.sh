@@ -202,6 +202,7 @@ expect_targets "mixed paths union in target order" "inventory config mods" \
 expect_targets "one unrecognised path widens a narrow set" "${ALL}" docs/README.md pyproject.toml
 expect_targets "mypy pins select types" "types" scripts/requirements-mypy.txt
 expect_targets "mypy runner selects types" "types" scripts/validate-types.sh
+expect_targets "mypy runner tests select types" "types" scripts/test-validate-types.sh
 expect_targets "covered install modules select their targets and types" "config types" \
     scripts/install_slices.py scripts/merge_managed_config.py
 expect_targets "Python tests do not select types" "config" scripts/test_merge_managed_config.py

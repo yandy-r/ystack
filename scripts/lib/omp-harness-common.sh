@@ -120,14 +120,15 @@ omp_h_check_python_home() {
 
 # Bubblewrap layout (YAN-1905). The host tree is read-only; the real home, /run (user runtime
 # dir, system bus, container-engine sockets), /tmp and /var/tmp (X11 sockets, other users'
-# files) are hidden behind tmpfs; /dev and /proc are fresh; network, PID and IPC are private
+# files) and, when the host has it, /var/snap (snap daemons' world-writable sockets, ITC-2229)
+# are hidden behind tmpfs; /dev and /proc are fresh; network, PID and IPC are private
 # namespaces and the command runs in a new session, so host processes cannot be signalled,
 # the caller's terminal cannot be fed keystrokes, and nothing outlives a call. Each RO_PATH
 # (binaries, the checkout) is bound back read-only, then ROOT read-write.
 #
 # Path rules: REAL_HOME, ROOT and every RO_PATH must be absolute and not /. ROOT must not be
-# the real home or sit below it. No path may be or contain the real home, /run, /tmp or
-# /var/tmp (a later bind would re-expose the hidden host directory), and no RO_PATH may sit
+# the real home or sit below it. No path may be or contain the real home, /run, /tmp,
+# /var/tmp or /var/snap (a later bind would re-expose the hidden host directory), and no RO_PATH may sit
 # inside ROOT (the later ROOT bind would make it writable). An RO_PATH below the real home is
 # fine: only that subtree becomes visible. With bwrap present every path must also be
 # canonical, since these string checks do not hold for //, .. or symlinks.
@@ -146,7 +147,7 @@ omp_h_sandbox() {
   for path in "$root" "$@"; do
     [[ "$path" == /* && "$path" != / ]] ||
       omp_h_die "refusing to bind '$path' into the sandbox: it is not absolute or is /"
-    for hidden in "$real_home" /run /tmp /var/tmp; do
+    for hidden in "$real_home" /run /tmp /var/tmp /var/snap; do
       [[ "$path" != "$hidden" && "$hidden" != "$path"/* ]] ||
         omp_h_die "refusing to bind '$path' into the sandbox: it would re-expose $hidden"
     done
@@ -157,6 +158,8 @@ omp_h_sandbox() {
   done
   binds=(--ro-bind / / --dev /dev --proc /proc --tmpfs "$real_home" --tmpfs /run --tmpfs /tmp
     --tmpfs /var/tmp)
+  # bwrap cannot create a mount point on the read-only root, so hide /var/snap only where it exists.
+  [[ ! -d /var/snap ]] || binds+=(--tmpfs /var/snap)
   for path in "$@"; do binds+=(--ro-bind "$path" "$path"); done
   binds+=(--bind "$root" "$root" --unshare-net --unshare-pid --unshare-ipc --new-session
     --die-with-parent)

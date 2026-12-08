@@ -46,7 +46,8 @@
 #                scripts/practices-baseline.json (unit tests + validator + optional
 #                `claude plugin validate`) and checks standalone agent references
 #   - scope      tests the changed-path -> target mapping behind --changed
-#   - types      runs `mypy --strict` over the modules listed in pyproject.toml [tool.mypy]
+#   - types      tests the mypy runner selection (scripts/test-validate-types.sh), then runs
+#                `mypy --strict` over the modules listed in pyproject.toml [tool.mypy]
 #                (scripts/validate-types.sh; mypy pinned in scripts/requirements-mypy.txt)
 set -euo pipefail
 
@@ -465,6 +466,7 @@ run_target() {
             ;;
         types)
             echo "== validate: mypy --strict (pyproject.toml [tool.mypy]) =="
+            "${REPO_ROOT}/scripts/test-validate-types.sh" || fail "test-validate-types.sh"
             "${REPO_ROOT}/scripts/validate-types.sh" || fail "validate-types.sh"
             ;;
     esac
