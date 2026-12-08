@@ -18,8 +18,8 @@
 # muse call, the ownership record and the dry-run previews. The opt-in 'rules'
 # step links the shared ycc AGENTS.md to Muse's user rules file
 # ($XDG_CONFIG_HOME/muse/AGENTS.md). With --project, base registers the plugins
-# at Muse's project scope ('--scope project') after recording Muse's workspace
-# trust for the project root; the owned copies (which the
+# at Muse's project scope ('--scope project'), then runs Muse's workspace-trust
+# step for the project root; the owned copies (which the
 # skills' helper paths name) stay in the user's data folder either way.
 
 # shellcheck source=scripts/lib/install/targets/owned-copy.sh
@@ -59,8 +59,9 @@ muse_in_all() { command -v "$(muse_bin)" >/dev/null 2>&1; }
 muse_all_skip_reason() { echo "needs muse on PATH"; }
 
 # muse_helper_args — remove honours the scope too, so --project never takes a
-# user-scope install. A project install also records Muse workspace trust for
-# the project root (muse_install.py trust_project; remove leaves trust alone).
+# user-scope install. A project install also runs Muse's workspace-trust step
+# for the project root (muse_install.py trust_project): it reports trust, and
+# records it only with YCC_MUSE_TRUST_PROJECT=1; remove leaves trust alone.
 muse_helper_args() {
     if [[ "${SCOPE:-}" == "project" ]]; then
         printf '%s\n' --scope project --project-root "$(project_root)"

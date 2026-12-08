@@ -69,7 +69,13 @@ class InstallHelperTests(unittest.TestCase):
         patcher = mock.patch.dict(os.environ, env, clear=False)
         patcher.start()
         self.addCleanup(patcher.stop)
-        for var in ("YCC_MUSE_PACKAGE_DIR", "YCC_MUSE_APPROVE", "YCC_MUSE_CONFIG_DIR", "XDG_CONFIG_HOME"):
+        for var in (
+            "YCC_MUSE_PACKAGE_DIR",
+            "YCC_MUSE_APPROVE",
+            "YCC_MUSE_CONFIG_DIR",
+            "XDG_CONFIG_HOME",
+            "YCC_MUSE_TRUST_PROJECT",
+        ):
             os.environ.pop(var, None)
         self.copies = self.home / ".local/share/ycc/muse"
 
@@ -240,7 +246,28 @@ class InstallHelperTests(unittest.TestCase):
     def trust_file(self) -> Path:
         return self.home / ".config/muse/trust.json"
 
+    def test_project_install_without_consent_only_reports(self) -> None:
+        project = self.home / "proj"
+        project.mkdir()
+        code, out = self.run_helper(
+            "install", "--packages", "ycc", "--scope", "project", "--project-root", str(project)
+        )
+        self.assertEqual(code, 0, out)
+        self.assertIn("is not trusted in Muse", out)
+        self.assertIn("YCC_MUSE_TRUST_PROJECT=1", out)
+        self.assertFalse(self.trust_file().exists())
+
+    def test_failed_install_grants_no_trust(self) -> None:
+        os.environ["YCC_MUSE_TRUST_PROJECT"] = "1"
+        (self.home / "fail-install-once").touch()
+        code, out = self.run_helper(
+            "install", "--packages", "ycc", "--scope", "project", "--project-root", str(self.home)
+        )
+        self.assertEqual(code, 1, out)
+        self.assertFalse(self.trust_file().exists())
+
     def test_project_install_trusts_the_project_root(self) -> None:
+        os.environ["YCC_MUSE_TRUST_PROJECT"] = "1"
         project = self.home / "proj"
         project.mkdir()
         self.trust_file().parent.mkdir(parents=True)
@@ -265,6 +292,7 @@ class InstallHelperTests(unittest.TestCase):
         self.assertEqual(self.trust_file().read_text(encoding="utf-8"), before)
 
     def test_project_install_keeps_an_existing_decision(self) -> None:
+        os.environ["YCC_MUSE_TRUST_PROJECT"] = "1"
         project = self.home / "proj"
         project.mkdir()
         self.trust_file().parent.mkdir(parents=True)
@@ -277,7 +305,8 @@ class InstallHelperTests(unittest.TestCase):
         self.assertIn("is already untrusted", out)
         self.assertEqual(self.trust_file().read_text(encoding="utf-8"), body)
 
-    def test_malformed_trust_file_fails_without_installing(self) -> None:
+    def test_malformed_trust_file_is_left_unchanged(self) -> None:
+        os.environ["YCC_MUSE_TRUST_PROJECT"] = "1"
         self.trust_file().parent.mkdir(parents=True)
         self.trust_file().write_text("{not json")
         code, out = self.run_helper(
@@ -286,9 +315,9 @@ class InstallHelperTests(unittest.TestCase):
         self.assertEqual(code, 1, out)
         self.assertIn("left unchanged", out)
         self.assertEqual(self.trust_file().read_text(encoding="utf-8"), "{not json")
-        self.assertFalse(any(line.startswith("plugins install") for line in self.log()))
 
     def test_user_install_and_dry_run_leave_trust_alone(self) -> None:
+        os.environ["YCC_MUSE_TRUST_PROJECT"] = "1"
         self.run_helper("install", "--packages", "ycc")
         code, out = self.run_helper(
             "install", "--packages", "ycc", "--scope", "project", "--project-root", str(self.home), "--dry-run"
@@ -298,6 +327,7 @@ class InstallHelperTests(unittest.TestCase):
         self.assertFalse(self.trust_file().exists())
 
     def test_remove_leaves_trust_alone(self) -> None:
+        os.environ["YCC_MUSE_TRUST_PROJECT"] = "1"
         self.run_helper("install", "--packages", "ycc", "--scope", "project", "--project-root", str(self.home))
         before = self.trust_file().read_text(encoding="utf-8")
         code, out = self.run_helper(

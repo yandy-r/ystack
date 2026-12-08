@@ -11,12 +11,15 @@ copy:
 - install: place or refresh the owned copy, then ``muse plugins install <copy>
   --scope user`` (``--scope project`` for a project install; idempotent) and, unless ``--no-approve``, ``muse plugins
   approve <name>`` so the ycc agents and MCP servers leave Muse's review queue.
-- trust (``--scope project`` installs only): Muse's workspace-trust step. Muse
-  saves trust per project root in ``$XDG_CONFIG_HOME/muse/trust.json`` and no
-  ``muse`` subcommand writes it, so the helper records ``{"decision":
+- trust (``--scope project`` installs only): Muse's workspace-trust step, run
+  after every package installed. Muse saves trust per project root in
+  ``$XDG_CONFIG_HOME/muse/trust.json`` and no ``muse`` subcommand writes it.
+  Trust lets Muse load the project's own skills and rules, so it needs explicit
+  consent: with ``YCC_MUSE_TRUST_PROJECT=1`` the helper records ``{"decision":
   "trusted"}`` for ``--project-root`` (default: the git toplevel of the current
-  directory) before installing. An existing decision is never changed, a
-  malformed file is never rewritten, and remove leaves trust alone.
+  directory); without it, it only reports the project's trust state and how to
+  grant it (Muse's own prompt, or that variable). An existing decision is never
+  changed, a malformed file is never rewritten, and remove leaves trust alone.
   ``YCC_MUSE_CONFIG_DIR`` moves Muse's config folder.
 - remove: ``muse plugins remove <name>`` (only a ycc-owned install at the
   requested ``--scope``, default user), then delete the owned copy. Muse keeps
@@ -104,10 +107,11 @@ def default_project_root() -> Path:
     return Path(top or os.getcwd())
 
 
-def trust_project(root: Path, dry_run: bool) -> None:
-    """Record Muse workspace trust for ``root`` unless a decision already exists.
+def trust_project(root: Path, dry_run: bool, consent: bool) -> None:
+    """Report Muse workspace trust for ``root``; record it only with ``consent``.
 
-    Raises RuntimeError when ``trust.json`` is unreadable or not Muse's schema.
+    An existing decision is never changed. Raises RuntimeError when ``trust.json``
+    is unreadable or not Muse's schema.
     """
     root = root.resolve()
     path = muse_config_dir() / "trust.json"
@@ -130,6 +134,12 @@ def trust_project(root: Path, dry_run: bool) -> None:
         decision = entry["decision"]
         mark = "[ok] " if decision == "trusted" else "[!!] "
         print(f"{mark} muse: workspace {root} is already {decision} in {path}; left unchanged")
+        return
+    if not consent:
+        print(
+            f"[..]  muse: workspace {root} is not trusted in Muse; accept Muse's trust prompt there,"
+            " or re-run with YCC_MUSE_TRUST_PROJECT=1 to record trust now"
+        )
         return
     if dry_run:
         print(f"[dry-run] would trust workspace {root} in {path}")
@@ -165,6 +175,7 @@ class Context:
     muse: str
     scope: str = "user"
     project_root: Path | None = None
+    trust: bool = False
 
     def run_muse(self, *args: str, allow_codes: tuple[str, ...] = ()) -> dict[str, Any]:
         """Run ``muse plugins <args> --json``; tolerate the named error codes."""
@@ -310,18 +321,20 @@ def run(action: str, ctx: Context, names: Sequence[str]) -> int:
     except RuntimeError as exc:
         print(f"[err] muse: {exc}", file=sys.stderr)
         return 1
-    if action == "install" and ctx.scope == "project":
-        try:
-            trust_project(ctx.project_root or default_project_root(), ctx.dry_run)
-        except RuntimeError as exc:
-            print(f"[err] muse: {exc}", file=sys.stderr)
-            return 1
     step = install_one if action == "install" else remove_one
 
     def apply(name: str) -> None:
         step(ctx, state, name, installed)
 
-    return run_each("muse", state_path(), state, names, apply, ctx.dry_run)
+    code = run_each("muse", state_path(), state, names, apply, ctx.dry_run)
+    if code == 0 and action == "install" and ctx.scope == "project":
+        # Only after every package installed, so a failed install grants nothing.
+        try:
+            trust_project(ctx.project_root or default_project_root(), ctx.dry_run, ctx.trust)
+        except RuntimeError as exc:
+            print(f"[err] muse: {exc}", file=sys.stderr)
+            return 1
+    return code
 
 
 def status() -> int:
@@ -383,6 +396,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         muse=muse,
         scope=scope,
         project_root=args.project_root,
+        trust=os.environ.get("YCC_MUSE_TRUST_PROJECT") == "1",
     )
     return run(args.action, ctx, parse_packages(args.packages))
 
