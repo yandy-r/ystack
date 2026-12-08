@@ -16,12 +16,9 @@ source "${SCRIPT_DIR}/scripts/lib/install/targets/claude-mods.sh"
 # claude_valid_steps — comma-separated steps Claude accepts for --only.
 claude_valid_steps() { echo "base,settings,rules,mcp,hooks,mods"; }
 
-# Base installation still needs the CLI; only its removal can be previewed.
-claude_dry_run_steps() {
-    printf 'mcp,settings,rules,hooks'
-    [[ "${COMMAND}" != remove ]] || printf ',base'
-    echo
-}
+# claude_dry_run_steps — base previews its 'claude plugin' calls in both
+# directions; mods still needs its CLI and keeps the skip notice.
+claude_dry_run_steps() { echo "base,mcp,settings,rules,hooks"; }
 
 # claude_intent_steps <intent> — steps <intent> maps to; empty means no-op.
 claude_intent_steps() {
@@ -700,7 +697,7 @@ sync_claude_target() {
         warn "Claude target ran no steps (pass --settings, --rules, --mcp, --hooks, or --only ...)"
     fi
     printf '\n%sClaude %s complete.%s\n' "${BOLD}" "${COMMAND}" "${NC}"
-    if [[ $base_ran -eq 1 ]]; then
+    if [[ $base_ran -eq 1 && "${DRY_RUN:-0}" != "1" ]]; then
         if [[ "${MODE:-local}" == "repo" ]]; then
             warn "Run /reload-plugins or start a new Claude Code session. The 'ycc' marketplace in ~/.claude/settings.json now tracks the github source yandy-r/ystack."
             warn "Updates: rerun 'claude plugin install ycc@ycc --scope user' (or use the in-Claude /plugins UI) to pull the latest published commit."

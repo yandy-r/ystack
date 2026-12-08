@@ -57,38 +57,70 @@ assert_home_unchanged "${home}" "${before}" "sync --dry-run"
 assert_not_contains "$(cat "${home}/claude-calls.log" 2>/dev/null)" "plugin" "sync --dry-run runs no plugin CLI"
 
 echo
-echo "== install.sh --dry-run: steps without a preview are skipped =="
+echo "== install.sh --dry-run: base, skills and agents steps preview their writes =="
 
 home="$(new_home)"
 before="$(tree_digest "${home}")"
 install_must_succeed "${home}" install --target claude --dry-run
 out="${INSTALL_OUT}"
-assert_contains "${out}" "dry-run: claude base step has no preview" "install --dry-run says claude base cannot preview"
+assert_contains "${out}" "would run: claude plugin marketplace add " "install --dry-run previews the claude marketplace registration"
+assert_contains "${out}" "would run: claude plugin install ycc@ycc --scope user" "install --dry-run previews the claude base plugin install"
+assert_not_contains "${out}" "claude base step has no preview" "claude base no longer reports a missing preview"
+assert_not_contains "${out}" "Run /reload-plugins" "claude base preview does not claim an install happened"
 assert_not_contains "$(cat "${home}/claude-calls.log" 2>/dev/null)" "plugin" "install --dry-run runs no claude plugin command"
+assert_home_unchanged "${home}" "${before}" "install --target claude --dry-run"
+
+home="$(new_home)"
+before="$(tree_digest "${home}")"
+install_must_succeed "${home}" install --target codex,agents --dry-run
+out="${INSTALL_OUT}"
+assert_contains "${out}" "dry-run: codex bundle generation" "codex preview skips the bundle build with a notice"
+assert_contains "${out}" "dry-run: agents bundle generation has no preview" "agents preview skips the bundle build with a notice"
+assert_contains "${out}" "would write ${home}/.codex/agents/code-reviewer.toml" "codex preview lists each custom agent it would copy"
+assert_contains "${out}" "would run: codex plugin marketplace add " "codex preview lists the marketplace registration"
+assert_contains "${out}" "would run: codex plugin add ycc@ycc" "codex preview lists the native package install"
+assert_contains "${out}" "would write ${home}/.agents/skills/" "agents preview lists each skill it would copy"
+assert_contains "${out}" "would write ${home}/.agents/ycc-shared" "agents preview lists the shared helpers"
+assert_not_contains "${out}" "step has no preview" "codex and agents steps all preview"
+assert_not_contains "${out}" "Restart Codex" "codex preview does not claim an install happened"
+assert_not_contains "$(cat "${home}/claude-calls.log" 2>/dev/null)" "plugin" "codex/agents preview runs no plugin CLI"
+assert_home_unchanged "${home}" "${before}" "install --target codex,agents --dry-run"
+
+# Steps that still need side effects keep the skip notice.
+home="$(new_home)"
+before="$(tree_digest "${home}")"
+install_must_succeed "${home}" install --target claude --only mods --dry-run
+assert_contains "${INSTALL_OUT}" "dry-run: claude mods step has no preview" "claude mods keeps the skip notice"
+assert_home_unchanged "${home}" "${before}" "claude mods --dry-run"
+
+echo
+echo "== install.sh --dry-run: mixed previews across targets =="
+
+home="$(new_home)"
+before="$(tree_digest "${home}")"
 
 install_must_succeed "${home}" sync --target codex,opencode,cursor,agents --intent skills,settings,rules,mcp --dry-run
 out="${INSTALL_OUT}"
 assert_contains "${out}" "cursor: settings have no project scope" "cursor default settings dry-run explains the project-scope skip"
 assert_not_contains "${out}" "dry-run: cursor settings step has no preview" "skipped cursor settings does not also report a missing preview"
 assert_contains "${out}" "would add the @yandy-r/ycc-opencode plugins entry" "sync --dry-run previews opencode skills as the package entry"
-for pair in "codex base" "agents skills"; do
-    assert_contains "${out}" "dry-run: ${pair% *} ${pair#* } step has no preview" "sync --dry-run skips ${pair}"
-done
+assert_contains "${out}" "would run: codex plugin add ycc@ycc" "sync --dry-run previews codex base"
+assert_contains "${out}" "would write ${home}/.agents/skills/" "sync --dry-run previews agents skills"
 assert_contains "${out}" "would run: agent plugin marketplace add" "sync --dry-run previews the cursor marketplace step"
 assert_contains "${out}" "would set" "sync --dry-run still previews the mcp step alongside skipped steps"
 assert_not_contains "$(cat "${home}/claude-calls.log" 2>/dev/null)" "plugin" "sync --dry-run runs no plugin CLI"
 after="$(tree_digest "${home}")"
 if [[ "${before}" == "${after}" ]]; then
-    ok "skipped dry-run steps write nothing"
+    ok "mixed dry-run previews write nothing"
 else
-    ko "skipped dry-run steps write nothing" "$(diff <(echo "${before}") <(echo "${after}"))"
+    ko "mixed dry-run previews write nothing" "$(diff <(echo "${before}") <(echo "${after}"))"
 fi
 
 home="$(new_home)"
 before="$(tree_digest "${home}")"
 install_must_succeed "${home}" install --target claude,cursor --package ycc,ycc-mcp --dry-run
 out="${INSTALL_OUT}"
-assert_contains "${out}" "dry-run: claude base step has no preview" "install --package --dry-run skips claude base"
+assert_contains "${out}" "would run: claude plugin install ycc@ycc --scope user" "install --package --dry-run previews claude base"
 assert_not_contains "$(cat "${home}/claude-calls.log" 2>/dev/null)" "plugin" "install --package --dry-run runs no claude plugin command"
 after="$(tree_digest "${home}")"
 if [[ "${before}" == "${after}" ]]; then

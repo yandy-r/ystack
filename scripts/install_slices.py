@@ -212,14 +212,19 @@ def stage(
 
 
 def install_unit(unit: Unit, ctx: Context, pick: frozenset[str] | None = None) -> int:
-    """Install the unit's entries; with pick, only those names, merging state and pruning nothing."""
+    """Install the unit's entries; with pick, only those names, merging state and pruning nothing.
+
+    With ``ctx.dry_run``, stage and compare as usual but only print what would be
+    written, replaced or removed; the destination and the state are left alone.
+    """
     dest = ctx.home / unit.dest
     key = str(dest)
     owned = set(ctx.state.get(key, []))
     entries = {name: src for name, src in shipped_entries(unit).items() if pick is None or name in pick}
     conflicts = 0
     installed: set[str] = set()
-    dest.mkdir(parents=True, exist_ok=True)
+    if not ctx.dry_run:
+        dest.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory() as tmp:
         staging = Path(tmp)
         for name, src in entries.items():
@@ -237,16 +242,30 @@ def install_unit(unit: Unit, ctx: Context, pick: frozenset[str] | None = None) -
                     )
                     conflicts += 1
                     continue
+                if ctx.dry_run:
+                    print(f"[dry-run] would replace {target}")
+                    installed.add(name)
+                    continue
                 delete_entry(target)
+            elif ctx.dry_run:
+                print(f"[dry-run] would write {target}")
+                installed.add(name)
+                continue
             shutil.move(str(staged), str(target))
             installed.add(name)
     for name in sorted(owned - set(entries)) if pick is None else ():
         stale = dest / name
         if exists(stale):
+            if ctx.dry_run:
+                print(f"[dry-run] would remove {stale} (no longer shipped)")
+                continue
             delete_entry(stale)
             print(f"[ok]  removed {stale} (no longer shipped)")
+    count = f"{len(installed)} entr{'y' if len(installed) == 1 else 'ies'}"
+    # A dry run updates the in-memory state too (it is never saved), so the
+    # dependency warnings that follow see what the real run would record.
     ctx.state[key] = sorted(installed if pick is None else owned | installed)
-    print(f"[ok]  {len(installed)} entr{'y' if len(installed) == 1 else 'ies'} up to date in {dest}")
+    print(f"[dry-run] {count} would be up to date in {dest}" if ctx.dry_run else f"[ok]  {count} up to date in {dest}")
     return conflicts
 
 
@@ -308,7 +327,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--slice", choices=SLICES, help="Required except for 'closure'")
     parser.add_argument("--force", action="store_true")
     parser.add_argument("--entries", help="Comma-separated names to install or remove (see 'list'); helpers follow")
-    parser.add_argument("--dry-run", action="store_true", help="remove: preview removals without writing")
+    parser.add_argument("--dry-run", action="store_true", help="preview installs or removals without writing")
     parser.add_argument("--skills", help="closure: comma-separated selected skills")
     parser.add_argument("--agents", help="closure: comma-separated selected agents")
     args = parser.parse_args(argv)
@@ -328,8 +347,6 @@ def main(argv: list[str] | None = None) -> int:
     if units is None:
         print(f"[err] target '{args.target}' has no '{args.slice}' slice", file=sys.stderr)
         return 1
-    if args.dry_run and install:
-        parser.error("--dry-run applies to 'remove' only")
     home = Path.home()
     path = state_path()
     ctx = Context(

@@ -434,11 +434,12 @@ Options:
   --dry-run           install / sync / remove: preview without writing any
                       config, file, plugin install or ownership state. Each
                       target previews the steps it can (settings, rules;
-                      claude mcp/hooks plugin calls; cursor base; opencode
-                      base, which skips the local package build;
-                      remove-only base on claude/codex; every omp step),
-                      including the legacy cleanup it would run. Steps
-                      without a preview say so and skip.
+                      claude base/mcp/hooks plugin calls; codex base/mcp
+                      plugin calls and agents copies; agents skills copies;
+                      cursor base; opencode base; every omp step), including
+                      the legacy cleanup it would run. A preview skips the
+                      bundle build. Steps without a preview (claude mods)
+                      say so and skip.
   --only <steps>      Exclusive: run only the comma-separated steps
                       (e.g. --only settings, --only rules,settings).
                       Overrides defaults and --settings/--rules/--mcp/--hooks.

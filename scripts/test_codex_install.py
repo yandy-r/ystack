@@ -195,6 +195,38 @@ class NativeInstallSafetyTests(unittest.TestCase):
         self.assertEqual(self.snapshot(), before)
         self.assertFalse(installer.state_path().exists())
 
+    def test_install_dry_run_previews_cli_calls_without_cli_or_writes(self) -> None:
+        before = self.snapshot()
+        paths = set(self.home.rglob("*"))
+        out = io.StringIO()
+        with (
+            patch.object(installer, "cli_available", return_value=False),
+            patch.object(installer, "cli") as cli,
+            patch.object(installer, "merge_config") as merge,
+            redirect_stdout(out),
+        ):
+            installer.install("local", dry_run=True)
+        cli.assert_not_called()
+        self.assertEqual(self.snapshot(), before)
+        self.assertEqual(set(self.home.rglob("*")), paths)
+        self.assertFalse(installer.state_path().exists())
+        self.assertIn(f"would run: codex plugin marketplace add {self.root}", out.getvalue())
+        for package in installer.MIGRATION_PACKAGES:
+            self.assertIn(f"would run: codex plugin add {package}@ycc --json", out.getvalue())
+        self.assertTrue(merge.call_args.kwargs["dry_run"])
+
+    def test_install_dry_run_mirrors_the_real_calls_when_registered(self) -> None:
+        with patch.object(installer, "cli", side_effect=self.cli):
+            installer.install("local")
+        out = io.StringIO()
+        with patch.object(installer, "cli") as cli, redirect_stdout(out):
+            installer.install("local", dry_run=True)
+        cli.assert_not_called()
+        # The real run re-adds the (already registered) marketplace; only ownership is new-only.
+        self.assertIn(f"would run: codex plugin marketplace add {self.root}", out.getvalue())
+        self.assertNotIn("would record marketplace ycc ownership", out.getvalue())
+        self.assertIn("would run: codex plugin add ycc@ycc --json", out.getvalue())
+
     def test_mcp_only_install_adds_only_ycc_mcp_and_removal_keeps_ycc(self) -> None:
         calls: list[tuple[str, ...]] = []
 
@@ -367,12 +399,11 @@ class NativeSettingsSelectionTests(unittest.TestCase):
         self.assertEqual({path: path.read_bytes() for path in home.rglob("*") if path.is_file()}, before)
         self.assertEqual(set(home.rglob("*")), paths)
 
-    def test_native_install_dry_run_is_rejected_before_installing(self) -> None:
+    def test_native_install_dry_run_is_forwarded(self) -> None:
         with patch.object(installer, "install") as install:
-            code, _, err = self.run_main("install", "--dry-run")
-        self.assertEqual(code, 2)
-        self.assertIn("does not support --dry-run", err)
-        install.assert_not_called()
+            code, _, err = self.run_main("install", "--packages", "ycc", "--dry-run")
+        self.assertEqual(code, 0, err)
+        install.assert_called_once_with("local", ("ycc",), dry_run=True)
 
     def test_remove_dry_run_and_packages_are_forwarded(self) -> None:
         with patch.object(installer, "remove") as remove, patch.object(installer, "cli_available", return_value=False):

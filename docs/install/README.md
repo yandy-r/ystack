@@ -604,15 +604,20 @@ taken back:
 
 `--dry-run` works with `install`, `sync` and `remove` and writes no config,
 file, plugin install or ownership state. Each target previews the steps it can:
-`settings` and `rules` preview their managed-key and link changes; Claude `mcp`
-and `hooks` print the plugin calls they would run; Cursor `base` prints the
+`settings` and `rules` preview their managed-key and link changes; Claude
+`base`, `mcp` and `hooks` print the `claude plugin` calls they would run; Codex
+`base` and `mcp` print the `codex plugin` calls and the config merge, and Codex
+`agents` lists each custom agent it would copy; agents `base` and `skills` list
+each skill and shared helper they would copy; Cursor `base` prints the
 marketplace call and the `/plugins` hint; opencode `base` previews the
-`plugins` entry it would add or replace (and skips the local package build);
-`remove --only base` previews on Claude, Codex and opencode; every OMP step
-previews itself (see the [OMP guide](omp.md)). Each preview includes the legacy
-cleanup it would run.
-Any step without a preview prints
-`dry-run: <target> <step> step has no preview — skipped` and does not run.
+`plugins` entry it would add or replace; `remove --only base` previews on
+Claude, Codex and opencode; every OMP step previews itself (see the
+[OMP guide](omp.md)). Each preview includes the legacy cleanup it would run.
+A preview never runs the bundle build: it prints
+`dry-run: <target> bundle generation ... has no preview — skipped` and previews
+against the committed bundle. Any step without a preview (such as Claude
+`mods`) prints `dry-run: <target> <step> step has no preview — skipped` and
+does not run.
 Scope applies as usual: a default settings preview targets the project file and
 creates no directories, and Cursor and OMP settings print the
 `settings have no project scope` notice instead of a preview.

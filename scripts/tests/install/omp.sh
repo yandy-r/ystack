@@ -196,7 +196,7 @@ fi
 # Other targets now dry-run too (dry-run.sh); omp still makes no omp call.
 home="$(new_home)"
 install_must_succeed "${home}" install --target codex --dry-run
-assert_contains "${INSTALL_OUT}" "dry-run: codex base step has no preview" "--target codex --dry-run skips the codex base step"
+assert_contains "${INSTALL_OUT}" "would run: codex plugin add ycc@ycc" "--target codex --dry-run previews the codex base step"
 assert_not_contains "$(omp_log "${home}")" "omp plugin" "--target codex --dry-run runs no omp plugin call"
 
 echo
