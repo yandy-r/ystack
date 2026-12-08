@@ -26,3 +26,11 @@ packages/pi/
 packages/antigravity/
 packages/muse/
 .agents-plugin/
+
+# Lockfiles are written by their package managers (ITC-2097). Dependabot rewrites
+# them in each tool's own style, so a prettier-formatted copy fails the
+# "Docs: prettier" check on every dependency bump. Let each tool own its format.
+package-lock.json
+pnpm-lock.yaml
+yarn.lock
+bun.lock
