@@ -125,7 +125,9 @@ PYEOF
     fi
 
     mkdir -p "$(dirname "$dest")"
-    printf '%s' "$rendered" > "$dest"
+    # Command substitution strips the template's trailing newlines; restore
+    # exactly one so prettier's YAML check passes in consumer repos (ITC-1468).
+    printf '%s\n' "$rendered" > "$dest"
     info "wrote $dest"
 }
 
