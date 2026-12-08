@@ -216,6 +216,23 @@ assert_contains "${scope_contract}" "opencode settings supports=yes scope=projec
 assert_contains "${scope_contract}" "cursor settings supports=no scope=global" "step_supports_project leaves cursor settings global-only"
 assert_contains "${scope_contract}" "omp settings supports=no scope=global" "step_supports_project leaves omp settings global-only"
 
+# A default-scope settings run inside this checkout writes project files here;
+# .gitignore must cover each one so it is never committed (YAN-1731).
+project_settings="$(cd "${REPO_ROOT}" && bash -c 'REPO_ROOT="$1"; INSTALL="$2"; '"$(declare -f source_install_libs)"'
+    source_install_libs
+    SCOPE=""
+    claude_settings_file
+    codex_config_file' _ "${REPO_ROOT}" "${INSTALL}")"
+repo_top="$(git -C "${REPO_ROOT}" rev-parse --show-toplevel)"
+while IFS= read -r dest; do
+    rel="${dest#"${repo_top}"/}"
+    if [[ "${rel}" != "${dest}" ]] && git -C "${REPO_ROOT}" check-ignore -q --no-index -- "${rel}"; then
+        ok ".gitignore covers project settings file ${rel}"
+    else
+        ko ".gitignore covers project settings file ${rel}" "dest=${dest}"
+    fi
+done <<< "${project_settings}"
+
 home="$(new_home)"
 out="$(run_install "${home}" sync --target cursor --intent settings --project)"
 assert_contains "${out}" "target 'cursor' has no project-scope steps" "project preflight says a target has no project-scope steps"
