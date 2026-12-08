@@ -10,6 +10,7 @@ import unittest
 from dataclasses import replace
 from pathlib import Path
 from types import SimpleNamespace
+from typing import Any
 from unittest.mock import patch
 
 import codex_marketplace as marketplace
@@ -26,7 +27,7 @@ class CodexMarketplaceSchemaTests(unittest.TestCase):
         self.path = self.root / generator.NATIVE_MARKETPLACE
 
     @staticmethod
-    def catalog(source: object | None = None) -> dict:
+    def catalog(source: object | None = None) -> dict[str, Any]:
         return {
             "name": "fixture",
             "plugins": [{"name": "fixture-plugin", "source": source or {"source": "local", "path": "./plugin"}}],
@@ -36,7 +37,7 @@ class CodexMarketplaceSchemaTests(unittest.TestCase):
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self.path.write_text(json.dumps(catalog), encoding="utf-8")
 
-    def assert_invalid_catalog(self, catalog: object, message: str) -> None:
+    def assert_invalid_catalog(self, catalog: Any, message: str) -> None:
         with self.assertRaisesRegex(ValueError, message):
             validator.check_catalog_structure(catalog, self.path)
 
@@ -61,7 +62,7 @@ class CodexMarketplaceSchemaTests(unittest.TestCase):
                 self.assertEqual(source, before)
 
     def test_source_tag_and_shape_failures(self) -> None:
-        cases = (
+        cases: tuple[tuple[object, str], ...] = (
             ("./plugin", "source must be an object"),
             ({}, "source tag must be a string"),
             ({"source": []}, "source tag must be a string"),
@@ -139,7 +140,7 @@ class CodexMarketplaceSchemaTests(unittest.TestCase):
 
     def test_catalog_structural_failures(self) -> None:
         entry = self.catalog()["plugins"][0]
-        cases = (
+        cases: tuple[tuple[object, str], ...] = (
             ([], "catalog must be a JSON object"),
             ({"plugins": []}, "name must be a non-empty string"),
             ({"name": [], "plugins": []}, "name must be a non-empty string"),

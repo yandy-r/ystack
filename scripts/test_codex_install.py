@@ -6,6 +6,7 @@ from __future__ import annotations
 import io
 import json
 import shutil
+import subprocess
 import sys
 import tempfile
 import tomllib
@@ -16,6 +17,7 @@ from unittest.mock import patch
 
 import codex_install as installer
 import merge_managed_config as managed_config
+from generate_codex_plugin import MIGRATION_PACKAGES
 
 MERGE_CONFIG = installer.merge_config
 SHIPPED = (
@@ -44,13 +46,13 @@ class NativeInstallSafetyTests(unittest.TestCase):
             patcher = patch.object(installer, name, value)
             patcher.start()
             self.addCleanup(patcher.stop)
-        patcher = patch.object(Path, "home", return_value=self.home)
-        patcher.start()
-        self.addCleanup(patcher.stop)
+        home_patcher = patch.object(Path, "home", return_value=self.home)
+        home_patcher.start()
+        self.addCleanup(home_patcher.stop)
         self.version("1.0.0")
 
     def version(self, version: str) -> None:
-        for package in installer.MIGRATION_PACKAGES:
+        for package in MIGRATION_PACKAGES:
             root = self.root / ".codex-plugin" / package
             (root / ".codex-plugin").mkdir(parents=True, exist_ok=True)
             (root / ".codex-plugin/plugin.json").write_text(json.dumps({"name": package, "version": version}))
@@ -173,7 +175,7 @@ class NativeInstallSafetyTests(unittest.TestCase):
         with patch.object(installer, "cli", side_effect=fetching_cli):
             for self.fetched in ("first", "second", "third"):
                 installer.install("repo")
-            for package in installer.MIGRATION_PACKAGES:
+            for package in MIGRATION_PACKAGES:
                 key = f"plugins/cache/ycc/{package}/1.0.1"
                 self.assertEqual(
                     installer.load_state()["caches"][key],
@@ -211,7 +213,7 @@ class NativeInstallSafetyTests(unittest.TestCase):
         self.assertEqual(set(self.home.rglob("*")), paths)
         self.assertFalse(installer.state_path().exists())
         self.assertIn(f"would run: codex plugin marketplace add {self.root}", out.getvalue())
-        for package in installer.MIGRATION_PACKAGES:
+        for package in MIGRATION_PACKAGES:
             self.assertIn(f"would run: codex plugin add {package}@ycc --json", out.getvalue())
         self.assertTrue(merge.call_args.kwargs["dry_run"])
 
@@ -252,7 +254,7 @@ class NativeInstallSafetyTests(unittest.TestCase):
         self.assertFalse((self.home / ".codex/plugins/cache/ycc/ycc-mcp").exists())
 
     def test_selected_packages_rejects_unknown_names(self) -> None:
-        self.assertEqual(installer.selected_packages(None), installer.MIGRATION_PACKAGES)
+        self.assertEqual(installer.selected_packages(None), MIGRATION_PACKAGES)
         self.assertEqual(installer.selected_packages("ycc-mcp,ycc"), ("ycc", "ycc-mcp"))
         for names in ("ycc-hooks", ",", ""):
             with self.subTest(names=names), self.assertRaisesRegex(ValueError, "unknown native Codex packages"):
@@ -280,7 +282,7 @@ class NativeInstallSafetyTests(unittest.TestCase):
         cli.assert_not_called()
         self.assertEqual(self.snapshot(), before)
         self.assertEqual(set(self.home.rglob("*")), paths)
-        for package in installer.MIGRATION_PACKAGES:
+        for package in MIGRATION_PACKAGES:
             cache = self.home / ".codex/plugins/cache/ycc" / package / "1.0.0"
             self.assertIn(f"would remove native cache {cache}", out.getvalue())
         self.assertIn("would remove /marketplaces/ycc", out.getvalue())
@@ -342,7 +344,7 @@ class NativeSettingsSelectionTests(unittest.TestCase):
         merge.assert_not_called()
 
     def test_entries_narrow_only_the_plugins_group(self) -> None:
-        with patch.object(installer.subprocess, "run") as run:
+        with patch.object(subprocess, "run") as run:
             with patch.object(installer, "merge_config", MERGE_CONFIG):
                 code, _, err = self.run_main(
                     "settings", "--groups", "settings,plugins", "--remove", "--entries", "cloudflare@openai-curated"
@@ -356,7 +358,7 @@ class NativeSettingsSelectionTests(unittest.TestCase):
 
     def test_settings_dry_run_forwards_selection_and_removal(self) -> None:
         for remove in (False, True):
-            with self.subTest(remove=remove), patch.object(installer.subprocess, "run") as run:
+            with self.subTest(remove=remove), patch.object(subprocess, "run") as run:
                 with patch.object(installer, "merge_config", MERGE_CONFIG):
                     args = ["settings", "--groups", "plugins", "--entries", "ycc@ycc", "--dry-run"]
                     if remove:
@@ -381,7 +383,7 @@ class NativeSettingsSelectionTests(unittest.TestCase):
         with (
             patch.object(Path, "home", return_value=home),
             patch.object(installer, "merge_config", MERGE_CONFIG),
-            patch.object(installer.subprocess, "run", side_effect=merge_in_process),
+            patch.object(subprocess, "run", side_effect=merge_in_process),
         ):
             code, out, err = self.run_main("settings", "--groups", "settings", "--dry-run")
             self.assertEqual(code, 0, err)

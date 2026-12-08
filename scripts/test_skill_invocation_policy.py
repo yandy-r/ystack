@@ -36,7 +36,8 @@ class StrictTypesTest(unittest.TestCase):
         self.assertFalse(model_invocation_disabled({}, "x"))
 
     def test_rejects_non_booleans(self) -> None:
-        for value in ("true", 1, 0, None, [], {}):
+        values: tuple[object, ...] = ("true", 1, 0, None, [], {})
+        for value in values:
             with self.subTest(value=value):
                 with self.assertRaisesRegex(ValueError, "disable-model-invocation"):
                     model_invocation_disabled({"disable-model-invocation": value}, "x")

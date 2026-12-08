@@ -14,12 +14,15 @@ import unittest
 from collections.abc import Callable
 from dataclasses import replace
 from pathlib import Path
+from typing import Any
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import generate_cursor_packages as generator  # noqa: E402
-from package_model import REPO_ROOT, PackageModel, load_package_model  # noqa: E402
+from jsonschema import Draft7Validator  # noqa: E402
+from mcp_secret_audit import audit_no_secret_literals  # noqa: E402
+from package_model import REPO_ROOT, PackageModel, RuntimePackage, load_package_model  # noqa: E402
 
 SCRIPT = REPO_ROOT / "scripts/generate_cursor_packages.py"
 
@@ -32,8 +35,8 @@ MANIFEST = Path(".cursor-plugin/plugin.json")
 LEGACY_ROOT = Path(".cursor-plugin")
 
 
-def with_cursor_runtime(model: PackageModel, key: str, **changes: object) -> PackageModel:
-    def runtimes_of(entry):
+def with_cursor_runtime(model: PackageModel, key: str, **changes: Any) -> PackageModel:
+    def runtimes_of(entry: RuntimePackage) -> RuntimePackage:
         return replace(entry, **changes) if entry.runtime == "cursor" else entry
 
     packages = tuple(
@@ -70,8 +73,9 @@ class CursorNativePackageTests(unittest.TestCase):
         return {path.relative_to(root): path.read_bytes() for path in root.rglob("*") if path.is_file()}
 
     @staticmethod
-    def json_at(root: Path, rel: Path) -> dict:
-        return json.loads((root / rel).read_text(encoding="utf-8"))
+    def json_at(root: Path, rel: Path) -> dict[str, Any]:
+        payload: dict[str, Any] = json.loads((root / rel).read_text(encoding="utf-8"))
+        return payload
 
     def patch_generator(self, name: str, value: object) -> None:
         patcher = patch.object(generator, name, value)
@@ -204,7 +208,7 @@ class CursorNativePackageTests(unittest.TestCase):
         }.items():
             with self.subTest(label=label):
                 config = {"mcpServers": {"svc": {"type": "http", "url": "https://example.invalid", **server}}}
-                generator.audit_no_secret_literals(config, label)
+                audit_no_secret_literals(config, label)
 
     def test_native_init_uses_package_local_agents_and_mcp_without_home_dependencies(self) -> None:
         generator.write_all(self.dest)
@@ -235,12 +239,15 @@ class CursorNativePackageTests(unittest.TestCase):
         project = self.tmp / "project/.cursor/mcp.json"
         project.parent.mkdir(parents=True)
         project.write_text(json.dumps({"x": 1, "mcpServers": {"mine": {"url": "u"}}}), encoding="utf-8")
-        run = lambda *args: subprocess.run(  # noqa: E731
-            [sys.executable, str(helper), "--destination", str(project), *args],
-            capture_output=True,
-            text=True,
-            check=False,
-        )
+
+        def run(*args: str) -> subprocess.CompletedProcess[str]:
+            return subprocess.run(
+                [sys.executable, str(helper), "--destination", str(project), *args],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+
         self.assertEqual(run("--dry-run", "context7").returncode, 0)
         self.assertEqual(json.loads(project.read_text())["mcpServers"], {"mine": {"url": "u"}})
         self.assertEqual(run("context7", "xero").returncode, 0)
@@ -260,7 +267,7 @@ class CursorNativePackageTests(unittest.TestCase):
     def test_standalone_translation_rewrites_bare_placeholders_without_materializing(self) -> None:
         helper = self.tmp / "select-mcp.py"
         helper.write_bytes((REPO_ROOT / "ycc/settings/cursor/select-mcp.py").read_bytes())
-        namespace = {"__file__": str(helper)}
+        namespace: dict[str, Any] = {"__file__": str(helper)}
         exec(compile(helper.read_bytes(), str(helper), "exec"), namespace)
         self.assertEqual(
             namespace["standalone"]({"env": {"A": "${A}", "B": ["x${B}", 1], "C": "${env:C}"}}),
@@ -355,7 +362,7 @@ class CursorNativePackageTests(unittest.TestCase):
         marketplace = self.json_at(self.dest, generator.MARKETPLACE_PATH)
         self.assertEqual(marketplace, generator.build_marketplace(model.packages))
         schema = generator.read_json(generator.SCHEMA_DIR / "marketplace.schema.json")
-        self.assertEqual(list(generator.Draft7Validator(schema).iter_errors(marketplace)), [])
+        self.assertEqual(list(Draft7Validator(schema).iter_errors(marketplace)), [])
         entries = marketplace["plugins"]
         self.assertEqual({entry["name"] for entry in entries}, {"ycc", "ycc-rules", "ycc-mcp", "ycc-hooks"})
         self.assertEqual(len(entries), len({entry["source"] for entry in entries}))

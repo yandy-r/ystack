@@ -22,10 +22,12 @@ from generate_codex_common import (  # noqa: E402
     PLUGIN_ROOT,
     SRC_SKILLS_DIR,
     VERBATIM_SKILL_FILES,
+    apply_codex_text_transforms,
     drop_self_fallbacks,
     parse_frontmatter,
     self_fallbacks,
 )
+from package_model import load_package_model  # noqa: E402
 
 
 def without_dropped_fallbacks(rel: Path, legacy: str) -> str:
@@ -46,6 +48,11 @@ def without_dropped_fallbacks(rel: Path, legacy: str) -> str:
 
 
 class NativeResourceTestCase(unittest.TestCase):
+    temp: tempfile.TemporaryDirectory[str]
+    root: Path
+    written: set[Path]
+    legacy_root: Path
+
     @classmethod
     def setUpClass(cls) -> None:
         cls.temp = tempfile.TemporaryDirectory()
@@ -247,6 +254,7 @@ class SharedReferenceRelocationTestCase(unittest.TestCase):
                 self.assertIn("Before forwarding any prompt", forwarded)
                 prompt_root = re.search(r"\(resolve `([^`]+)` from this document's directory\)", forwarded)
                 self.assertIsNotNone(prompt_root)
+                assert prompt_root is not None
                 absolute_root = (relocated / "skills/plan-workflow/references" / prompt_root.group(1)).resolve()
                 self.assertEqual(absolute_root, relocated)
                 placeholders = re.findall(re.escape(skills.NATIVE_PLUGIN_PLACEHOLDER) + r"/([\w./-]+)", forwarded)
@@ -318,7 +326,7 @@ class SelfFallbackTestCase(unittest.TestCase):
         rel = Path("skills/research-to-issues/scripts/validate-prerequisites.sh")
         source = (SRC_SKILLS_DIR / "research-to-issues/scripts/validate-prerequisites.sh").read_text(encoding="utf-8")
         rendered = skills.rewrite_native_paths(
-            skills.apply_codex_text_transforms(skills.rewrite_plugin_paths(source), {}), rel
+            apply_codex_text_transforms(skills.rewrite_plugin_paths(source), {}), rel
         )
         self.assertIn('FORGE_LIB="${SCRIPT_DIR}/../../../shared/scripts/lib/forge.sh"\n# shellcheck', rendered)
         self.assertNotIn("|| FORGE_LIB=", rendered)
@@ -338,7 +346,7 @@ class VerbatimQuotedHomeTestCase(unittest.TestCase):
         for rel in (Path("skills/demo/scripts/run.sh"), Path("skills/demo/references/notes.md")):
             for native in (False, True):
                 with self.subTest(rel=rel, native=native):
-                    rendered = skills.apply_codex_text_transforms(
+                    rendered = apply_codex_text_transforms(
                         self.SOURCE, {}, skills.output_finalizer(rel, native_paths=native)
                     )
                     self.assertIn('ROOT="${HOME}/.codex/outside"', rendered)
@@ -356,7 +364,7 @@ class VerbatimQuotedHomeTestCase(unittest.TestCase):
                 self.assertIn('KEEP="~/.codex/inside"', rendered)
 
     def test_non_shell_output_keeps_the_tilde(self) -> None:
-        rendered = skills.apply_codex_text_transforms(
+        rendered = apply_codex_text_transforms(
             self.SOURCE, {}, skills.output_finalizer(Path("skills/demo/config.json"), native_paths=False)
         )
         self.assertIn('ROOT="~/.codex/outside"', rendered)
@@ -389,7 +397,7 @@ class LegacyCompatibilityTestCase(unittest.TestCase):
             self.assertEqual(skills.compare_trees(root, PLUGIN_ROOT, written), [])
 
     def test_repository_native_paths_tracks_codex_listing(self) -> None:
-        model = skills.load_package_model()
+        model = load_package_model()
         expected = all(
             any(
                 row.runtime == "codex" and row.status == "included" and row.mechanism == "native" and row.listed
