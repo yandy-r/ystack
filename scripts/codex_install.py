@@ -272,8 +272,8 @@ def install(mode: str, packages: tuple[str, ...] = MIGRATION_PACKAGES, *, dry_ru
     target = REPOSITORY if git_source else str(ROOT)
     marketplace_add = ("plugin", "marketplace", "add", target, *(["--ref", "main"] if git_source else []))
     if dry_run:
+        print(f"[dry-run] would run: codex {' '.join(marketplace_add)}")
         if registered is None:
-            print(f"[dry-run] would run: codex {' '.join(marketplace_add)}")
             print(f"[dry-run] would record marketplace ycc ownership in {state_path()}")
         for package in packages:
             print(f"[dry-run] would run: codex plugin add {package}@ycc --json")

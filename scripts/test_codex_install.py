@@ -215,14 +215,16 @@ class NativeInstallSafetyTests(unittest.TestCase):
             self.assertIn(f"would run: codex plugin add {package}@ycc --json", out.getvalue())
         self.assertTrue(merge.call_args.kwargs["dry_run"])
 
-    def test_install_dry_run_skips_marketplace_add_when_registered(self) -> None:
+    def test_install_dry_run_mirrors_the_real_calls_when_registered(self) -> None:
         with patch.object(installer, "cli", side_effect=self.cli):
             installer.install("local")
         out = io.StringIO()
         with patch.object(installer, "cli") as cli, redirect_stdout(out):
             installer.install("local", dry_run=True)
         cli.assert_not_called()
-        self.assertNotIn("marketplace add", out.getvalue())
+        # The real run re-adds the (already registered) marketplace; only ownership is new-only.
+        self.assertIn(f"would run: codex plugin marketplace add {self.root}", out.getvalue())
+        self.assertNotIn("would record marketplace ycc ownership", out.getvalue())
         self.assertIn("would run: codex plugin add ycc@ycc --json", out.getvalue())
 
     def test_mcp_only_install_adds_only_ycc_mcp_and_removal_keeps_ycc(self) -> None:

@@ -262,11 +262,10 @@ def install_unit(unit: Unit, ctx: Context, pick: frozenset[str] | None = None) -
             delete_entry(stale)
             print(f"[ok]  removed {stale} (no longer shipped)")
     count = f"{len(installed)} entr{'y' if len(installed) == 1 else 'ies'}"
-    if ctx.dry_run:
-        print(f"[dry-run] {count} would be up to date in {dest}")
-        return conflicts
+    # A dry run updates the in-memory state too (it is never saved), so the
+    # dependency warnings that follow see what the real run would record.
     ctx.state[key] = sorted(installed if pick is None else owned | installed)
-    print(f"[ok]  {count} up to date in {dest}")
+    print(f"[dry-run] {count} would be up to date in {dest}" if ctx.dry_run else f"[ok]  {count} up to date in {dest}")
     return conflicts
 
 

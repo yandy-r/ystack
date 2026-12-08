@@ -240,6 +240,17 @@ class SelectionTest(unittest.TestCase):
         self.assertEqual(rc, 0)
         self.assertNotIn("[!!]", out)
 
+    def test_dry_run_dependency_warnings_match_the_real_run(self) -> None:
+        base = ("install", "--target", "agents", "--slice", "skills", "--dry-run", "--entries")
+        rc, out, _ = self.run_cli(*base, "code-review")
+        self.assertEqual(rc, 0)
+        self.assertIn("skill 'review-fix' is referenced by code-review but not installed", out)
+        # Entries the same run would install count as installed, as in a real run.
+        rc, out, _ = self.run_cli(*base, "code-review,review-fix")
+        self.assertEqual(rc, 0)
+        self.assertNotIn("'review-fix' is referenced", out)
+        self.assertFalse(self.state_file.exists())
+
     def test_codex_agent_dependency_warning_silent_with_plugin(self) -> None:
         args = ("install", "--target", "codex", "--slice", "agents", "--entries", "release-fix-applier")
         rc, out, _ = self.run_cli(*args)
