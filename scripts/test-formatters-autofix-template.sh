@@ -140,6 +140,22 @@ for pair in "all:$wf_all" "none:$wf_none"; do
   if check_structure "${pair#*:}" "${pair%%:*}"; then pass "structure (${pair%%:*})"; else fail "structure (${pair%%:*})"; fi
 done
 
+# Rendered workflows end with exactly one newline, so prettier's YAML check
+# passes in consumer repos without a local format pass (ITC-1468).
+ends_with_one_newline() {
+  [[ -s "$1" && "$(tail -c 1 "$1" | od -An -c | tr -d ' ')" == '\n' ]] || return 1
+  [[ "$(tail -c 2 "$1" | od -An -c | tr -d ' ')" != '\n\n' ]]
+}
+for name in all none; do
+  for wf in lint-autofix.yml lint.yml; do
+    if ends_with_one_newline "${SCRATCH}/render-${name}/.github/workflows/${wf}"; then
+      pass "final newline (${wf}, ${name})"
+    else
+      fail "final newline (${wf}, ${name})"
+    fi
+  done
+done
+
 # Language setup (package installs) belongs to the format job only.
 if grep -q 'npm ci' "$wf_all" && ! grep -q 'npm ci' "$wf_none"; then
   pass "language conditionals render"
