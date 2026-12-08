@@ -13,11 +13,13 @@ import tempfile
 import unittest
 from dataclasses import replace
 from pathlib import Path
+from typing import Any
 from unittest.mock import patch
 
 import generate_codex_plugin as generator
 from generate_codex_common import SOURCE_MCP_PATH
 from generate_codex_mcp import CODEX_MCP_PATH, build_codex_mcp_config
+from generate_codex_skills import write_tree
 from package_model import PackageModel, load_package_model
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -47,8 +49,9 @@ class NativeExportTests(unittest.TestCase):
         return {path.relative_to(root): path.read_bytes() for path in root.rglob("*") if path.is_file()}
 
     @staticmethod
-    def json_at(root: Path, rel: Path) -> dict:
-        return json.loads((root / rel).read_text(encoding="utf-8"))
+    def json_at(root: Path, rel: Path) -> dict[str, Any]:
+        payload: dict[str, Any] = json.loads((root / rel).read_text(encoding="utf-8"))
+        return payload
 
     def test_native_tree_ownership_credentials_and_dormant_parity(self) -> None:
         with patch.dict(os.environ, {"XERO_CLIENT_ID": "SENTINEL"}):
@@ -405,7 +408,7 @@ class NativeExportTests(unittest.TestCase):
             self.assertFalse(excluded.exists())
 
     def test_legacy_builders_and_bytes_unchanged(self) -> None:
-        def serialized(payload: dict) -> bytes:
+        def serialized(payload: dict[str, Any]) -> bytes:
             return (json.dumps(payload, indent=2) + "\n").encode("utf-8")
 
         model = load_package_model()
@@ -474,7 +477,7 @@ class NativeExportTests(unittest.TestCase):
         unlisted = self.model_with_listed()
         with patch.object(generator, "load_package_model", return_value=unlisted):
             generator.write_all(repo, dry_run=False)
-            generator.write_tree(repo / SKILLS_ROOT, False, native_paths=False)
+            write_tree(repo / SKILLS_ROOT, False, native_paths=False)
             unlisted_snapshot = self.snapshot(repo)
             self.assertEqual(generator.run_check(repo), 0)
 

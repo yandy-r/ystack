@@ -12,6 +12,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from typing import Any
 
 SCRIPTS_DIR = Path(__file__).resolve().parent
 REPO_ROOT = SCRIPTS_DIR.parent
@@ -31,7 +32,7 @@ SCHEMA = json.loads(DEFAULT_SCHEMA_PATH.read_text(encoding="utf-8"))
 RUNTIME = ("claude", "codex", "cursor", "opencode", "agents", "omp", "pi", "antigravity", "muse")
 
 
-def clone() -> dict:
+def clone() -> dict[str, Any]:
     return copy.deepcopy(MANIFEST)
 
 
@@ -150,7 +151,7 @@ class CheckedInModelTests(unittest.TestCase):
 
 
 class NegativeTests(unittest.TestCase):
-    def expect(self, data: dict, fragment: str) -> None:
+    def expect(self, data: dict[str, Any], fragment: str) -> None:
         errors = validate_package_model(data, repo_root=REPO_ROOT, schema=SCHEMA)
         self.assertTrue(errors, "expected errors but got none")
         self.assertTrue(any(fragment in e for e in errors), f"{fragment!r} not in {errors}")
@@ -366,13 +367,13 @@ class CliAndImportTests(unittest.TestCase):
         assert spec and spec.loader
         module = importlib.util.module_from_spec(spec)
         sys.modules["package_model_direct"] = module
-        spec.loader.exec_module(module)  # type: ignore[union-attr]
+        spec.loader.exec_module(module)
         self.assertEqual(module.DEFAULT_MANIFEST_PATH, DEFAULT_MANIFEST_PATH)
         self.assertTrue(module.load_package_model().lookup("ycc", "claude").listed)
 
     def test_jsonschema_cross_check_if_available(self) -> None:
         try:
-            import jsonschema  # type: ignore[import-not-found]
+            import jsonschema
         except ImportError:
             self.skipTest("jsonschema not installed")
         jsonschema.validate(MANIFEST, SCHEMA)
@@ -386,7 +387,7 @@ class CliAndImportTests(unittest.TestCase):
             assert spec and spec.loader
             module = importlib.util.module_from_spec(spec)
             sys.modules["package_model_fresh"] = module
-            spec.loader.exec_module(module)  # type: ignore[union-attr]
+            spec.loader.exec_module(module)
             self.assertEqual(module.DEFAULT_MANIFEST_PATH, DEFAULT_MANIFEST_PATH)
             self.assertTrue(module.load_package_model().lookup("ycc", "claude").listed)
         finally:

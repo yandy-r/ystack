@@ -10,8 +10,10 @@ import shutil
 import sys
 import tempfile
 import unittest
+from collections.abc import Callable
 from dataclasses import replace
 from pathlib import Path
+from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
@@ -161,7 +163,7 @@ class ValidatePackagesTests(unittest.TestCase):
     def errors(self, model: PackageModel | None = None) -> list[str]:
         return validator.validate(self.root, model if model is not None else self.model)
 
-    def rewrite(self, relative: Path, change) -> None:
+    def rewrite(self, relative: Path, change: Callable[[Any], object]) -> None:
         path = self.root / relative
         payload = json.loads(path.read_text(encoding="utf-8"))
         change(payload)
