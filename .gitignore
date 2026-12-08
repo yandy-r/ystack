@@ -20,6 +20,11 @@ node_modules/
 # CLAUDE
 /.claude/settings.local.json
 
+# Project-scope settings a default-scope `./install.sh sync --intent settings`
+# writes when run inside this checkout (YAN-1731); per-user, never committed.
+/.claude/settings.json
+/.codex/config.toml
+
 # IDE
 .idea/
 .vscode/
