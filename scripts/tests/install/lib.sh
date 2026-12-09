@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Shared harness for the install.sh test suites under scripts/tests/install/:
-# sandbox HOMEs, stub claude/codex CLIs, run_install and pass/fail counters.
+# sandbox HOMEs, stub claude/codex/opencode CLIs, run_install and pass/fail counters.
 #
 # Every test runs against a throwaway HOME so the caller's real ~/.claude,
 # ~/.codex, ~/.cursor and ~/.config/opencode are never touched. Sourced once
@@ -111,7 +111,15 @@ cat > "${STUB_BIN}/black" <<'SH'
 #!/usr/bin/env bash
 exit 0
 SH
-chmod +x "${STUB_BIN}/claude" "${STUB_BIN}/codex" "${STUB_BIN}/ruff" "${STUB_BIN}/black"
+# Stub 'opencode' (YAN-3368): opencode_package.py check runs 'opencode --version',
+# and a real opencode writes its cache, log and state under the sandbox HOME, so
+# every suite (not only opencode.sh) needs it shadowed. OC_OPENCODE_VERSION is
+# the version it prints.
+cat > "${STUB_BIN}/opencode" <<'SH'
+#!/usr/bin/env bash
+printf 'opencode v%s\n' "${OC_OPENCODE_VERSION:-2.2.5}"
+SH
+chmod +x "${STUB_BIN}/claude" "${STUB_BIN}/codex" "${STUB_BIN}/ruff" "${STUB_BIN}/black" "${STUB_BIN}/opencode"
 # Stateful fake omp (fake_omp.py, version 18.12.3 unless FAKE_OMP_VERSION says
 # otherwise). It shadows a real omp on PATH; its state lives in FAKE_OMP_HOME
 # and every call is logged to CLAUDE_STUB_LOG as 'omp <args>'.
