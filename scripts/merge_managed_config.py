@@ -66,6 +66,7 @@ from managed_config_entries import (
     available_entries,
     expand_leaf_rules,
     narrow_profile,
+    owned_entries,
     select_source_entries,
     selected_state,
 )
@@ -121,6 +122,14 @@ def main() -> int:
         "--list-entries",
         action="store_true",
         help="Print the entry names the source manages for the entry groups, one per line, and exit",
+    )
+    parser.add_argument(
+        "--list-owned-entries",
+        action="store_true",
+        help=(
+            "Print the entry names the ownership state records for the destination under the entry groups "
+            "(including ones the source no longer ships), one per line, and exit"
+        ),
     )
     parser.add_argument(
         "--owned-only",
@@ -201,6 +210,7 @@ def main() -> int:
     if (
         args.remove
         and not args.list_entries
+        and not args.list_owned_entries
         and args.entries is None
         and remove_owns_nothing(args.profile, profile, groups, source_path, destination_path, STATE_PATH)
     ):
@@ -240,10 +250,19 @@ def main() -> int:
         for name in managed_entries:
             print(name)
         return 0
+    state_scope = f"[{args.state_scope}]" if args.state_scope is not None else ""
+    recorded = load_state().get(f"{args.profile}{state_scope}:{destination_path}", {})
+    recorded_entries = owned_entries(profile, entry_groups, recorded if isinstance(recorded, dict) else {})
+    if args.list_owned_entries:
+        for name in recorded_entries:
+            print(name)
+        return 0
     entries: list[str] | None = None
     if args.entries is not None:
         entries = [name.strip() for name in args.entries.split(",") if name.strip()]
-        unknown = [name for name in entries if name not in managed_entries]
+        # A recorded entry the source dropped stays selectable, so sync and
+        # remove can take back what an earlier run wrote.
+        unknown = [name for name in entries if name not in managed_entries and name not in recorded_entries]
         if not entries or unknown:
             print(
                 f"merge_managed_config: unknown entries {', '.join(unknown) or '(none given)'} "
@@ -316,7 +335,10 @@ def main() -> int:
     for path, value in updates:
         key = pointer(path)
         if key not in managed_keys:
-            # Migration rewrites of user-owned extras (e.g. env_vars) stay user-owned.
+            # Migration rewrites of user-owned extras (e.g. env_vars) stay
+            # user-owned; a dropped list's leftover items were never ycc's.
+            if ADDED_ITEMS_KEY in state_entry.get(key, {}):
+                state_entry.pop(key, None)
             continue
         ownership: dict[str, Any] = {"last_applied_sha256": value_hash(value)}
         if key in owned_lists:

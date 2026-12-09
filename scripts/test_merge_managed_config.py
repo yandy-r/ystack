@@ -1667,6 +1667,134 @@ class MarketplaceRetentionTestCase(MergeBase):
         self.assertIn("claude-plugins-official", json.loads(self.dest.read_text())["extraKnownMarketplaces"])
 
 
+class PluginsProjectGroupTestCase(MergeBase):
+    """``plugins-project``: claude's opt-in project plugins group (YAN-1730)."""
+
+    OFFICIAL = {"source": {"source": "github", "repo": "anthropics/claude-plugins-official"}}
+    YCC = {"source": {"source": "github", "repo": "yandy-r/ystack"}}
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.source = self.write_json(
+            self.tmp / "settings-src.json",
+            {
+                "enabledPlugins": {"ycc@ycc": True, "superpowers@claude-plugins-official": True},
+                "extraKnownMarketplaces": {"ycc": self.YCC, "claude-plugins-official": self.OFFICIAL},
+            },
+        )
+        self.dest = self.write_json(self.tmp / "project-settings.json", {"keep": True})
+        self.select = ("--entry-groups", "plugins-project", "--entries", "superpowers@claude-plugins-official")
+
+    def merge(self, *extra: str) -> subprocess.CompletedProcess[str]:
+        return self.run_merge(
+            "claude-settings", self.source, self.dest, "plugins-project", extra=(*self.select, "--owned-only", *extra)
+        )
+
+    def test_group_manages_plugins_and_marketplaces_only(self) -> None:
+        paths = [tuple(rule["path"]) for rule in PROFILES["claude-settings"]["groups"]["plugins-project"]]
+        self.assertEqual(paths, [("enabledPlugins",), ("extraKnownMarketplaces",)])
+
+    def test_owned_only_remove_takes_back_the_marketplace_object(self) -> None:
+        self.merge()
+        self.assertEqual(
+            json.loads(self.dest.read_text()),
+            {
+                "keep": True,
+                "enabledPlugins": {"superpowers@claude-plugins-official": True},
+                "extraKnownMarketplaces": {"claude-plugins-official": self.OFFICIAL},
+            },
+        )
+
+        result = self.merge("--remove")
+
+        self.assertNotIn("kept your local value", result.stdout)
+        self.assertEqual(json.loads(self.dest.read_text()), {"keep": True})
+
+    def test_owned_only_remove_keeps_an_edited_marketplace(self) -> None:
+        self.merge()
+        settings = json.loads(self.dest.read_text())
+        settings["extraKnownMarketplaces"]["claude-plugins-official"]["source"]["ref"] = "pinned"
+        self.write_json(self.dest, settings)
+
+        result = self.merge("--remove")
+
+        self.assertIn("kept your local value at /extraKnownMarketplaces/claude-plugins-official", result.stdout)
+
+    def test_a_recorded_entry_the_source_dropped_stays_selectable(self) -> None:
+        self.merge()
+        listed = self.run_merge(
+            "claude-settings", self.source, self.dest, "plugins-project", extra=("--list-owned-entries",)
+        )
+        self.assertEqual(listed.stdout.split(), ["superpowers@claude-plugins-official"])
+        self.source = self.write_json(
+            self.tmp / "settings-src.json", {"enabledPlugins": {"ycc@ycc": True}, "extraKnownMarketplaces": {}}
+        )
+
+        self.merge()
+
+        self.assertEqual(json.loads(self.dest.read_text()), {"keep": True})
+
+    def test_sync_keeps_a_retired_marketplace_a_team_plugin_uses(self) -> None:
+        retired = {"source": {"source": "github", "repo": "example/retired"}}
+        old = self.write_json(
+            self.tmp / "old-src.json",
+            {"enabledPlugins": {"old@retired": True}, "extraKnownMarketplaces": {"retired": retired}},
+        )
+        self.run_merge(
+            "claude-settings",
+            old,
+            self.dest,
+            "plugins-project",
+            extra=("--entry-groups", "plugins-project", "--entries", "old@retired", "--owned-only"),
+        )
+        settings = json.loads(self.dest.read_text())
+        settings["enabledPlugins"]["team@retired"] = True
+        self.write_json(self.dest, settings)
+
+        self.run_merge(
+            "claude-settings",
+            self.source,
+            self.dest,
+            "plugins-project",
+            extra=("--entry-groups", "plugins-project", "--entries", "old@retired", "--owned-only"),
+        )
+
+        settings = json.loads(self.dest.read_text())
+        self.assertEqual(settings["enabledPlugins"], {"team@retired": True})
+        self.assertEqual(settings["extraKnownMarketplaces"], {"retired": retired})
+
+    def test_sync_retracts_a_legacy_plugin_marketplaces_item(self) -> None:
+        legacy = {"name": "claude-plugins-official", "url": "https://official"}
+        old = self.write_json(
+            self.tmp / "old-src.json",
+            {"enabledPlugins": {"superpowers@claude-plugins-official": True}, "pluginMarketplaces": [legacy]},
+        )
+        dest = self.write_json(self.tmp / "user-settings.json", {})
+        self.run_merge("claude-settings", old, dest, "plugins")
+        self.assertEqual(json.loads(dest.read_text())["pluginMarketplaces"], [legacy])
+
+        self.run_merge("claude-settings", self.source, dest, "plugins")
+
+        self.assertNotIn("pluginMarketplaces", json.loads(dest.read_text()))
+
+    def test_legacy_retraction_keeps_a_team_item(self) -> None:
+        team = {"name": "team", "url": "https://team"}
+        legacy = {"name": "claude-plugins-official", "url": "https://official"}
+        old = self.write_json(
+            self.tmp / "old-src.json",
+            {"enabledPlugins": {"superpowers@claude-plugins-official": True}, "pluginMarketplaces": [legacy]},
+        )
+        dest = self.write_json(self.tmp / "team-settings.json", {"pluginMarketplaces": [team]})
+        self.run_merge("claude-settings", old, dest, "plugins")
+        self.assertEqual(json.loads(dest.read_text())["pluginMarketplaces"], [team, legacy])
+
+        self.run_merge("claude-settings", self.source, dest, "plugins")
+
+        self.assertEqual(json.loads(dest.read_text())["pluginMarketplaces"], [team])
+        entry = json.loads(self.state.read_text()).get(f"claude-settings:{dest}", {})
+        self.assertNotIn("/pluginMarketplaces", entry)
+
+
 class ProjectSettingsGroupTestCase(MergeBase):
     """``settings-project``: fail-closed allowlists for project-scope settings (YAN-218)."""
 

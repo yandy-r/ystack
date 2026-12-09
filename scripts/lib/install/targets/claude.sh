@@ -41,10 +41,52 @@ claude_intent_steps() {
 claude_config_groups() { echo "settings,plugins"; }
 
 # claude_project_groups — settings-file config groups mergeable at project
-# scope (<project>/.claude/settings.json): 'settings' only, through the
-# helper's settings-project allowlist (preference keys; no statusLine,
-# permissions, skip*PermissionPrompt). plugins stays global-only.
-claude_project_groups() { echo "settings"; }
+# scope (<project>/.claude/settings.json): 'settings' through the helper's
+# settings-project allowlist (preference keys; no statusLine, permissions,
+# skip*PermissionPrompt). 'plugins' is opt-in (YAN-1730): only an explicit
+# --project run that asks for it (--intent plugins or --plugins) merges the
+# plugins-project group, narrowed by claude_project_entries.
+claude_project_groups() {
+    if [[ "${SCOPE:-}" == "project" ]] && { intent_requested plugins || has_selection plugins; }; then
+        echo "settings,plugins"
+    else
+        echo "settings"
+    fi
+}
+
+# claude_project_entries <group> <selected csv> — the project-safe entries of
+# <group> (core.sh config_group_selection). Returns 1 for a group it does not
+# narrow. For plugins: the selected names (when none were selected, every
+# shipped name plus every name the project file's ownership state records)
+# minus every ycc@... plugin, so the project file never collides with
+# the ycc marketplace declaration the native ycc packages write at project
+# scope through the claude CLI (claude_project_install_plugin).
+claude_project_entries() {
+    [[ "$1" == plugins ]] || return 1
+    local name
+    local -a names=() keep=() dropped=()
+    if [[ -n "$2" ]]; then
+        IFS=',' read -r -a names <<< "$2"
+    else
+        # Every shipped name plus every name this project file records, so a
+        # plugin the repo dropped is still taken back.
+        mapfile -t names < <({
+            plugins_names claude
+            python3 "${CONFIG_MERGE_HELPER}" --profile claude-settings \
+                --source "${SCRIPT_DIR}/ycc/settings/settings.json" \
+                --destination "$(claude_settings_file)" --groups plugins-project --list-owned-entries
+        } | awk 'NF && !seen[$0]++')
+    fi
+    for name in "${names[@]}"; do
+        [[ -n "${name}" ]] || continue
+        if [[ "${name}" == *@ycc ]]; then dropped+=("${name}"); else keep+=("${name}"); fi
+    done
+    if [[ ${#dropped[@]} -gt 0 && -n "$2" ]]; then
+        warn "claude: ${dropped[*]} not merged at project scope: the ycc marketplace there belongs to the native ycc packages (install ycc with --only base at user scope; ycc-mcp and ycc-hooks with --intent mcp,hooks --project)" >&2
+    fi
+    local IFS=','
+    echo "${keep[*]:-}"
+}
 
 # claude_settings_global_dest — the user-scope settings file (legacy-hint
 # target and the default-scope skip destination).

@@ -285,7 +285,12 @@ else
     ko "project settings resolve the git toplevel from a subdirectory" "${INSTALL_OUT}"
 fi
 
-for target in claude codex opencode; do
+# claude opts in to its plugins-project group at an explicit --project
+# (YAN-1730; claude.sh covers it); codex and opencode still reject.
+home="$(new_home)"
+install_must_succeed "${home}" sync --target claude --intent settings,plugins --project
+assert_contains "${INSTALL_OUT}" "settings-project, plugins-project" "claude --project merges the opt-in plugins-project group"
+for target in codex opencode; do
     home="$(new_home)"
     out="$(run_install "${home}" sync --target "${target}" --intent settings,plugins --project)"
     assert_contains "${out}" "--project cannot carry the plugins group for target '${target}' (global-only)" "${target} --project rejects an explicitly requested global-only plugins group"

@@ -79,11 +79,5 @@
     }
   },
   "skipDangerousModePermissionPrompt": true,
-  "skipAutoPermissionPrompt": true,
-  "pluginMarketplaces": [
-    {
-      "name": "claude-plugins-official",
-      "url": "https://raw.githubusercontent.com/anthropics/claude-plugins-official/main/marketplace.json"
-    }
-  ]
+  "skipAutoPermissionPrompt": true
 }

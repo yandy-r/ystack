@@ -183,7 +183,10 @@ def plan_remove(
         if source_value is not None and dest_value == source_value and not candidate.get("owned_only"):
             owned = True
         else:
-            leaves = flatten_leaves(entry_path, dest_value, str(candidate["policy"]))
+            # A map-entries candidate is one entry, recorded whole: its value
+            # (a marketplace object) must not expand into child leaves.
+            policy = "scalar" if candidate["policy"] == "map-entries" else str(candidate["policy"])
+            leaves = flatten_leaves(entry_path, dest_value, policy)
             owned = bool(leaves) and all(
                 state_entry.get(pointer(leaf_path), {}).get("last_applied_sha256") == value_hash(leaf_value)
                 for leaf_path, leaf_value in leaves

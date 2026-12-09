@@ -143,7 +143,7 @@ merge_settings_config() {
     # At project scope the destination is usually committed and written by the
     # team, so a value matching the repo proves nothing: remove (and adoption
     # on sync) must touch only keys the state records as ycc-written.
-    if [[ ",${groups}," == *",settings-project,"* && " $* " != *" --owned-only "* ]]; then
+    if [[ ",${groups}," == *"-project,"* && " $* " != *" --owned-only "* ]]; then
         command+=(--owned-only)
     fi
     "${command[@]}"
@@ -284,9 +284,11 @@ config_group_selection() {
         info "${SELECTION_NOUNS[${kind}]^}: ${selection//,/, }"
     done
     if [[ ${#narrowed[@]} -gt 0 ]]; then
-        local IFS=','
+        # Join in subshells: a function-local IFS=',' would leak into the
+        # space-split group loops below (project scope).
         # shellcheck disable=SC2034  # CONFIG_SELECT is read by the target libs.
-        CONFIG_SELECT=(--entry-groups "${narrowed[*]}" --entries "${names[*]}")
+        CONFIG_SELECT=(--entry-groups "$(IFS=','; echo "${narrowed[*]}")" \
+            --entries "$(IFS=','; echo "${names[*]}")")
     fi
 
     # Project scope: drop every group the target's project allowlist does not
@@ -312,16 +314,48 @@ config_group_selection() {
                 info "${message}"
             fi
         done
+        # A target may narrow a kept group to its project-safe entries:
+        # <t>_project_entries <group> <selected csv> prints the csv to keep
+        # (empty drops the group) or returns 1 to keep the group whole.
+        if declare -F "${target}_project_entries" >/dev/null; then
+            local safe
+            local -a still=()
+            for group in ${kept[@]+"${kept[@]}"}; do
+                if ! safe="$("${target}_project_entries" "${group}" "${CONFIG_GROUP_ENTRIES[${group}]:-}")"; then
+                    still+=("${group}")
+                    continue
+                fi
+                if [[ -z "${safe}" ]]; then
+                    warn "${target}: no project-safe ${group} entries — the ${group} group is skipped at project scope."
+                    unset "CONFIG_GROUP_ENTRIES[${group}]"
+                    continue
+                fi
+                CONFIG_GROUP_ENTRIES[${group}]="${safe}"
+                still+=("${group}")
+            done
+            kept=(${still[@]+"${still[@]}"})
+        fi
         CONFIG_GROUPS="$(IFS=','; echo "${kept[*]:-}")"
         CONFIG_GROUPS="${CONFIG_GROUPS%,}"
         if [[ -n "${CONFIG_GROUPS}" ]]; then
             # Merge each kept base group through its fail-closed g-project
-            # subset (merge_managed_config.py's settings-project group).
-            local -a projected=()
+            # subset (merge_managed_config.py's settings-project group), and
+            # narrow the same g-project names.
+            local -a projected=() entry_groups=() entry_names=()
             for group in ${CONFIG_GROUPS//,/ }; do
                 projected+=("${group}-project")
+                if [[ -n "${CONFIG_GROUP_ENTRIES[${group}]:-}" ]]; then
+                    entry_groups+=("${group}-project")
+                    entry_names+=("${CONFIG_GROUP_ENTRIES[${group}]}")
+                fi
             done
             CONFIG_GROUPS="$(IFS=','; echo "${projected[*]}")"
+            CONFIG_SELECT=()
+            if [[ ${#entry_groups[@]} -gt 0 ]]; then
+                # shellcheck disable=SC2034  # CONFIG_SELECT is read by the target libs.
+                CONFIG_SELECT=(--entry-groups "$(IFS=','; echo "${entry_groups[*]}")" \
+                    --entries "$(IFS=','; echo "${entry_names[*]}")")
+            fi
         fi
     fi
 }
