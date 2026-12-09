@@ -29,7 +29,7 @@ validate_scope_owned_targets() {
     case "$1" in
         # The type-check pins and runner. pyproject.toml (the mypy config)
         # stays on the catch-all, which includes `types`.
-        scripts/requirements-mypy.txt | scripts/validate-types.sh) echo "types" ;;
+        scripts/requirements-mypy.txt | scripts/validate-types.sh | scripts/test-validate-types.sh) echo "types" ;;
 
         # Generated artifacts and docs owned by a single target.
         docs/inventory.json | README.md) echo "inventory" ;;

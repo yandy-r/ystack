@@ -58,6 +58,7 @@ expect_refused 'RO path contains the real home' "re-expose $REAL_HOME" \
 expect_refused 'RO path is /tmp' 're-expose /tmp' "$ROOT" "$REAL_HOME" /tmp
 expect_refused 'RO path contains /run' 're-expose /run' "$ROOT" "$REAL_HOME" /run
 expect_refused 'RO path contains /var/tmp' 're-expose /var/tmp' "$ROOT" "$REAL_HOME" /var
+expect_refused 'RO path is /var/snap' 're-expose /var/snap' "$ROOT" "$REAL_HOME" /var/snap
 expect_refused 'RO path inside the writable root' 'inside the writable sandbox root' \
   "$ROOT" "$REAL_HOME" "${ROOT}/bin"
 expect_refused 'root under the real home' 'must not be or live under the real HOME' \
@@ -65,6 +66,27 @@ expect_refused 'root under the real home' 'must not be or live under the real HO
 expect_refused 'real home is /' 'absolute path other than /' "$ROOT" /
 expect_refused 'no bwrap fails closed' 'refusing to run without network/home isolation' \
   "$ROOT" "$REAL_HOME"
+
+# /var/snap holds snap daemons' world-writable sockets (ITC-2229): the layout hides it behind
+# tmpfs wherever the host has it, and adds no mount point where it does not. A stub bwrap that
+# accepts any argv lets this run on every host; the real probe runs in the live checks below.
+FAKEBWRAP="${SCRATCH}/fakebwrap"
+mkdir -p "$FAKEBWRAP"
+printf '#!/bin/sh\nexit 0\n' >"${FAKEBWRAP}/bwrap"
+chmod +x "${FAKEBWRAP}/bwrap"
+out=$(PATH="${FAKEBWRAP}:${NOBWRAP}" "$BASH" -c '
+  set -euo pipefail
+  source "$1"; shift
+  omp_h_sandbox "$@"
+  printf "wrap=%s\n" "${wrap[*]}"
+' test-sandbox "$LIB" 0 "$ROOT" "$REAL_HOME" /usr/bin 2>&1) || true
+if [[ -d /var/snap ]]; then want_snap=1; else want_snap=0; fi
+if [[ "$out" == *'--tmpfs /var/snap '* ]]; then got_snap=1; else got_snap=0; fi
+if [[ "$out" == wrap=* ]] && ((want_snap == got_snap)); then
+  ok "layout hides /var/snap only where the host has it (host has it: $want_snap)"
+else
+  bad "/var/snap layout (host has it: $want_snap): $out"
+fi
 
 out=$(run_helper "$NOBWRAP" 1 "$ROOT" "$REAL_HOME" /usr/bin) || true
 if [[ "$out" == *'sandbox=env-i wrap=0'* ]]; then ok 'no bwrap + --allow-env-i selects env-i'; else
