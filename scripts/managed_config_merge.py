@@ -22,7 +22,7 @@ from managed_config_core import (
     value_hash,
     write_nested,
 )
-from managed_config_entries import plan_keyed_list, selection
+from managed_config_entries import is_derived, plan_keyed_list, retained_marketplaces, selection
 from managed_config_formats import (
     check_cursor_hooks_ownership,
     load_json_config,
@@ -177,6 +177,13 @@ def plan_merge(
             continue
         if found and last_applied == value_hash(current_value):
             deletions.append(path)
+
+    # A stale derived marketplace stays while a plugin this run keeps (a team's
+    # own entry) still uses it, as remove does.
+    derived = {tuple(path) for path in deletions if (rule := rule_for(profile, groups, path)) and is_derived(rule)}
+    if derived:
+        retained = retained_marketplaces(profile, groups, destination, {tuple(path) for path in deletions})
+        deletions = [path for path in deletions if not (tuple(path) in derived and path[-1] in retained)]
 
     return updates, conflicts, deletions, owned_lists
 

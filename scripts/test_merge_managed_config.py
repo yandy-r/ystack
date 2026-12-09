@@ -1734,6 +1734,35 @@ class PluginsProjectGroupTestCase(MergeBase):
 
         self.assertEqual(json.loads(self.dest.read_text()), {"keep": True})
 
+    def test_sync_keeps_a_retired_marketplace_a_team_plugin_uses(self) -> None:
+        retired = {"source": {"source": "github", "repo": "example/retired"}}
+        old = self.write_json(
+            self.tmp / "old-src.json",
+            {"enabledPlugins": {"old@retired": True}, "extraKnownMarketplaces": {"retired": retired}},
+        )
+        self.run_merge(
+            "claude-settings",
+            old,
+            self.dest,
+            "plugins-project",
+            extra=("--entry-groups", "plugins-project", "--entries", "old@retired", "--owned-only"),
+        )
+        settings = json.loads(self.dest.read_text())
+        settings["enabledPlugins"]["team@retired"] = True
+        self.write_json(self.dest, settings)
+
+        self.run_merge(
+            "claude-settings",
+            self.source,
+            self.dest,
+            "plugins-project",
+            extra=("--entry-groups", "plugins-project", "--entries", "old@retired", "--owned-only"),
+        )
+
+        settings = json.loads(self.dest.read_text())
+        self.assertEqual(settings["enabledPlugins"], {"team@retired": True})
+        self.assertEqual(settings["extraKnownMarketplaces"], {"retired": retired})
+
     def test_sync_retracts_a_legacy_plugin_marketplaces_item(self) -> None:
         legacy = {"name": "claude-plugins-official", "url": "https://official"}
         old = self.write_json(
