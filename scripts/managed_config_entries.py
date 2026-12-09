@@ -28,6 +28,8 @@ from __future__ import annotations
 from collections.abc import Callable, Mapping
 from typing import Any
 
+from managed_config_core import parse_pointer
+
 ENTRY_POLICIES = ("deep", "map-entries")
 ITEM_KEYS = ("package", "name")
 
@@ -161,6 +163,26 @@ def available_entries(profile: dict[str, Any], groups: list[str], source: dict[s
         else:
             keys = []
         names.extend(key for key in dict.fromkeys(keys) if key not in names)
+    return names
+
+
+def owned_entries(profile: dict[str, Any], groups: list[str], state_entry: Mapping[str, Any]) -> list[str]:
+    """Entry names the ownership state records under the groups' map-shaped entry rules.
+
+    These include entries the source no longer ships, so a selective sync or
+    remove can still take back what an earlier run wrote.
+    """
+    names: list[str] = []
+    for rule in _rules(profile, groups):
+        if rule["policy"] not in ENTRY_POLICIES or is_derived(rule):
+            continue
+        depth = len(rule["path"])
+        for key in state_entry:
+            if not key.startswith("/"):
+                continue
+            parts = parse_pointer(key)
+            if len(parts) > depth and parts[:depth] == list(rule["path"]) and parts[depth] not in names:
+                names.append(parts[depth])
     return names
 
 

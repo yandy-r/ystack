@@ -1720,6 +1720,20 @@ class PluginsProjectGroupTestCase(MergeBase):
 
         self.assertIn("kept your local value at /extraKnownMarketplaces/claude-plugins-official", result.stdout)
 
+    def test_a_recorded_entry_the_source_dropped_stays_selectable(self) -> None:
+        self.merge()
+        listed = self.run_merge(
+            "claude-settings", self.source, self.dest, "plugins-project", extra=("--list-owned-entries",)
+        )
+        self.assertEqual(listed.stdout.split(), ["superpowers@claude-plugins-official"])
+        self.source = self.write_json(
+            self.tmp / "settings-src.json", {"enabledPlugins": {"ycc@ycc": True}, "extraKnownMarketplaces": {}}
+        )
+
+        self.merge()
+
+        self.assertEqual(json.loads(self.dest.read_text()), {"keep": True})
+
     def test_sync_retracts_a_legacy_plugin_marketplaces_item(self) -> None:
         legacy = {"name": "claude-plugins-official", "url": "https://official"}
         old = self.write_json(

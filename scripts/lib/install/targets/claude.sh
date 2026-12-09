@@ -56,8 +56,9 @@ claude_project_groups() {
 
 # claude_project_entries <group> <selected csv> — the project-safe entries of
 # <group> (core.sh config_group_selection). Returns 1 for a group it does not
-# narrow. For plugins: the selected names (all shipped ones when none were
-# selected) minus every ycc@... plugin, so the project file never collides with
+# narrow. For plugins: the selected names (when none were selected, every
+# shipped name plus every name the project file's ownership state records)
+# minus every ycc@... plugin, so the project file never collides with
 # the ycc marketplace declaration the native ycc packages write at project
 # scope through the claude CLI (claude_project_install_plugin).
 claude_project_entries() {
@@ -67,7 +68,14 @@ claude_project_entries() {
     if [[ -n "$2" ]]; then
         IFS=',' read -r -a names <<< "$2"
     else
-        mapfile -t names < <(plugins_names claude)
+        # Every shipped name plus every name this project file records, so a
+        # plugin the repo dropped is still taken back.
+        mapfile -t names < <({
+            plugins_names claude
+            python3 "${CONFIG_MERGE_HELPER}" --profile claude-settings \
+                --source "${SCRIPT_DIR}/ycc/settings/settings.json" \
+                --destination "$(claude_settings_file)" --groups plugins-project --list-owned-entries
+        } | awk 'NF && !seen[$0]++')
     fi
     for name in "${names[@]}"; do
         [[ -n "${name}" ]] || continue

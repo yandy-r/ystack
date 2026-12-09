@@ -756,6 +756,28 @@ assert_contains "${summary}" "ycc=None mine=None context7=None superpowers=True 
 install_must_succeed "${home}" remove --target claude --intent plugins --project
 if [[ ! -e "${project_settings}" ]]; then ok "project plugins remove deletes the file it created"; else ko "project plugins remove deletes the file it created" "$(cat "${project_settings}")"; fi
 
+# A plugin the repo later drops is still taken back by an unfiltered project
+# sync (and never resurrected by remove).
+home="$(new_home)"
+project_settings="${home}/project/.claude/settings.json"
+legacy_src="${SANDBOX_ROOT}/settings-with-retired-plugin.json"
+python3 - "${REPO_ROOT}/ycc/settings/settings.json" "${legacy_src}" <<'PY'
+import json, sys
+d = json.load(open(sys.argv[1], encoding="utf-8"))
+d["enabledPlugins"]["retired@claude-plugins-official"] = True
+json.dump(d, open(sys.argv[2], "w", encoding="utf-8"), indent=2)
+PY
+(
+    cd "${home}/project" || exit 1
+    HOME="${home}" YCC_MANAGED_CONFIG_STATE="${home}/.config/ycc/managed-config-state.json" \
+        python3 "${REPO_ROOT}/scripts/merge_managed_config.py" --profile claude-settings --source "${legacy_src}" \
+        --destination "${project_settings}" --groups plugins-project --owned-only \
+        --entry-groups plugins-project --entries retired@claude-plugins-official,context7@claude-plugins-official >/dev/null
+)
+install_must_succeed "${home}" sync --target claude --intent plugins --project
+assert_not_contains "$(cat "${project_settings}")" "retired@claude-plugins-official" "project sync takes back a plugin the repo dropped"
+assert_contains "$(cat "${project_settings}")" "context7@claude-plugins-official" "project sync keeps the shipped plugins"
+
 # settings and a --plugins selection in one --project run: both groups merge.
 home="$(new_home)"
 project_settings="${home}/project/.claude/settings.json"
