@@ -335,7 +335,10 @@ def main() -> int:
     for path, value in updates:
         key = pointer(path)
         if key not in managed_keys:
-            # Migration rewrites of user-owned extras (e.g. env_vars) stay user-owned.
+            # Migration rewrites of user-owned extras (e.g. env_vars) stay
+            # user-owned; a dropped list's leftover items were never ycc's.
+            if ADDED_ITEMS_KEY in state_entry.get(key, {}):
+                state_entry.pop(key, None)
             continue
         ownership: dict[str, Any] = {"last_applied_sha256": value_hash(value)}
         if key in owned_lists:

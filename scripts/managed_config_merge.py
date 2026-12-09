@@ -160,6 +160,21 @@ def plan_merge(
             continue
         found, current_value = read_nested(destination, path)
         last_applied = ownership.get("last_applied_sha256") if isinstance(ownership, dict) else None
+        recorded_items = ownership.get(ADDED_ITEMS_KEY) if isinstance(ownership, dict) else None
+        if (
+            rule["policy"] == "list-union"
+            and found
+            and isinstance(current_value, list)
+            and isinstance(recorded_items, list)
+        ):
+            # A list the source dropped: take back only the items this tool
+            # added, never items that were there before (a team's own entries).
+            kept = [item for item in current_value if value_hash(item) not in set(recorded_items)]
+            if not kept:
+                deletions.append(path)
+            elif kept != current_value:
+                updates.append((path, kept))
+            continue
         if found and last_applied == value_hash(current_value):
             deletions.append(path)
 

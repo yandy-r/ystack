@@ -535,11 +535,11 @@ ycc list plugins --target claude
 committing plugin enablement for a team. It merges the repo's
 `enabledPlugins` entries, minus every `ycc@…` plugin, plus the
 `extraKnownMarketplaces` entries they use, into `<project>/.claude/settings.json`.
-The ycc marketplace stays with the native ycc packages, which declare it at
-project scope through the `claude` CLI (`--only base --project`), so the two
-never collide. `--plugins` narrows the run; a `ycc@…` name is skipped with a
-notice. Without an explicit `--project` (default scope), the group is skipped
-as before.
+The ycc marketplace stays with the native ycc packages: the `mcp` and `hooks`
+steps declare it at project scope through the `claude` CLI, and `base`
+installs the ycc plugin at user scope, so the two never collide. `--plugins`
+narrows the run; a `ycc@…` name is skipped with a notice. Without an explicit
+`--project` (default scope), the group is skipped as before.
 
 The project file is usually committed by the team, so a value equal to the
 repo's proves nothing: `sync` adopts nothing it did not write, and

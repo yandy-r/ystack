@@ -1748,6 +1748,23 @@ class PluginsProjectGroupTestCase(MergeBase):
 
         self.assertNotIn("pluginMarketplaces", json.loads(dest.read_text()))
 
+    def test_legacy_retraction_keeps_a_team_item(self) -> None:
+        team = {"name": "team", "url": "https://team"}
+        legacy = {"name": "claude-plugins-official", "url": "https://official"}
+        old = self.write_json(
+            self.tmp / "old-src.json",
+            {"enabledPlugins": {"superpowers@claude-plugins-official": True}, "pluginMarketplaces": [legacy]},
+        )
+        dest = self.write_json(self.tmp / "team-settings.json", {"pluginMarketplaces": [team]})
+        self.run_merge("claude-settings", old, dest, "plugins")
+        self.assertEqual(json.loads(dest.read_text())["pluginMarketplaces"], [team, legacy])
+
+        self.run_merge("claude-settings", self.source, dest, "plugins")
+
+        self.assertEqual(json.loads(dest.read_text())["pluginMarketplaces"], [team])
+        entry = json.loads(self.state.read_text()).get(f"claude-settings:{dest}", {})
+        self.assertNotIn("/pluginMarketplaces", entry)
+
 
 class ProjectSettingsGroupTestCase(MergeBase):
     """``settings-project``: fail-closed allowlists for project-scope settings (YAN-218)."""

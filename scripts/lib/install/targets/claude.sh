@@ -82,7 +82,7 @@ claude_project_entries() {
         if [[ "${name}" == *@ycc ]]; then dropped+=("${name}"); else keep+=("${name}"); fi
     done
     if [[ ${#dropped[@]} -gt 0 && -n "$2" ]]; then
-        warn "claude: ${dropped[*]} not merged at project scope: the native ycc packages declare the ycc marketplace there (use --only base --project for the ycc plugin)" >&2
+        warn "claude: ${dropped[*]} not merged at project scope: the ycc marketplace there belongs to the native ycc packages (install ycc with --only base at user scope; ycc-mcp and ycc-hooks with --intent mcp,hooks --project)" >&2
     fi
     local IFS=','
     echo "${keep[*]:-}"
