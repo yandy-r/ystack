@@ -131,8 +131,10 @@ the file Claude Code reads from the session's working directory and that
 outranks `~/.claude/settings.json`. Only preference keys go there.
 `statusLine` (it points at a script only the global step installs),
 `permissions`, `skipAutoPermissionPrompt` and
-`skipDangerousModePermissionPrompt` stay global, as does the `plugins` config
-group: `--intent plugins` without `--global` is skipped with a notice.
+`skipDangerousModePermissionPrompt` stay global. The `plugins` config group is
+skipped with a notice at default scope. An explicit `--project` opts in: it
+merges the non-ycc plugins and their marketplaces into the project file (see
+[Claude Project Plugin Enablement](README.md#claude-project-plugin-enablement)).
 
 `.claude/settings.json` is usually committed, so its values apply to everyone
 who works in the repository. Review the diff before committing, or keep these

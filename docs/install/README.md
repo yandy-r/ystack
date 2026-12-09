@@ -304,7 +304,8 @@ project counterparts) are **merged**, not copied:
 - Ownership is tracked by hash in `~/.config/ycc/managed-config-state.json`
   (hashes only, never values, so tokens never leak into state), separately per
   destination file, so a project file and the global file never share state.
-- Plugin list items (opencode `plugins`, claude `pluginMarketplaces`) are
+- Plugin list items (opencode `plugins`; claude's legacy `pluginMarketplaces`,
+  which the installer now only takes back) are
   keyed by package name (version stripped) or `name`. When the repo bumps a
   version (`pkg@1.0.0` → `pkg@1.1.0`), the item the installer added is
   replaced in place, never duplicated. A same-name item you wrote yourself is
@@ -361,7 +362,8 @@ The `settings` step writes a project file with preference keys only:
   `<target>: the plugins group is global-only — skipped at project scope. Pass --global to merge it.`;
   an explicit `--project` with `--intent plugins` or `--plugins` is rejected
   before anything runs. opencode catalog plugins are the exception and install
-  per project.
+  per project. Claude opts in with an explicit `--project`: see
+  [Claude Project Plugin Enablement](#claude-project-plugin-enablement).
 - **Committed files.** `<project>/.claude/settings.json`,
   `<project>/.codex/config.toml` and `<project>/opencode.json` are usually
   committed and shared with everyone who works in the repository. Project
@@ -437,7 +439,8 @@ rejected before anything runs: the error is about `rules`, not `mcp`. Drop
 `--project` to get project MCP plus global rules in one run. The same applies to
 Cursor and OMP `settings`, Codex `mcp`, and to an explicitly requested
 global-only group (opencode project plugins accept catalog `--plugins` names
-only). An OMP project install shadows the user install inside that project, and
+only, and Claude merges its project plugins with an explicit `--project`). An
+OMP project install shadows the user install inside that project, and
 `--project` at `$HOME` is refused (see [`omp.md`](omp.md#project-scope)).
 
 ### MCP Servers
@@ -481,7 +484,8 @@ your config wins over the package's, so remove such a leftover by hand (see
 By default the `plugins` intent merges every plugin entry the repo manages for
 a target. `--plugins <names>` (comma-separated) narrows `install`, `sync`, and
 `remove` to just those entries. The `plugins` config group is global-only, so
-pass `--global`; only opencode catalog plugins also install per project:
+pass `--global`; only opencode catalog plugins and, with an explicit
+`--project`, Claude's non-ycc plugins also install per project:
 
 ```bash
 ycc sync   --target claude   --intent plugins --plugins superpowers@claude-plugins-official,context7@claude-plugins-official --global
@@ -492,11 +496,11 @@ ycc sync   --target opencode --intent plugins --plugins oh-my-opencode-slim --gl
 ycc list plugins --target claude
 ```
 
-| Target   | Names                                                         | What a name selects                                                                                       |
-| -------- | ------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| claude   | `enabledPlugins` keys (`name@mkt`)                            | the `enabledPlugins` key plus its marketplace (`extraKnownMarketplaces` entry, `pluginMarketplaces` item) |
-| codex    | `[plugins."name@mkt"]` table names                            | that table in `~/.codex/config.toml`                                                                      |
-| opencode | `plugins` package names (version dropped), then catalog names | that `plugins` item; a catalog name installs that opt-in third-party plugin                               |
+| Target   | Names                                                         | What a name selects                                                            |
+| -------- | ------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| claude   | `enabledPlugins` keys (`name@mkt`)                            | the `enabledPlugins` key plus its marketplace (`extraKnownMarketplaces` entry) |
+| codex    | `[plugins."name@mkt"]` table names                            | that table in `~/.codex/config.toml`                                           |
+| opencode | `plugins` package names (version dropped), then catalog names | that `plugins` item; a catalog name installs that opt-in third-party plugin    |
 
 - Entries not named are left alone, along with their state. `settings` keys in
   the same run stay whole: `--intent settings,plugins --plugins x` still merges
@@ -513,6 +517,7 @@ ycc list plugins --target claude
   `<target>: the plugins group is global-only — skipped at project scope. Pass --global to merge it.`,
   and an explicit `--project` rejects it. opencode catalog names are the
   exception: they install into the project at default scope or `--project`.
+  Claude merges at an explicit `--project` (see below).
 - Each name must be managed for a selected target, else the run stops before
   writing anything. A target that manages none of the named entries skips its
   plugins group with a warning; cursor, agents and omp have no plugins group.
@@ -523,6 +528,26 @@ ycc list plugins --target claude
   Only `--plugins` installs one: its pinned `plugins` item, its managed keys
   and its companion config, plus printed manual follow-ups. See
   [Third-party plugins](opencode.md#third-party-plugins).
+
+### Claude Project Plugin Enablement
+
+`./install.sh sync --target claude --intent plugins --project` opts in to
+committing plugin enablement for a team. It merges the repo's
+`enabledPlugins` entries, minus every `ycc@…` plugin, plus the
+`extraKnownMarketplaces` entries they use, into `<project>/.claude/settings.json`.
+The ycc marketplace stays with the native ycc packages, which declare it at
+project scope through the `claude` CLI (`--only base --project`), so the two
+never collide. `--plugins` narrows the run; a `ycc@…` name is skipped with a
+notice. Without an explicit `--project` (default scope), the group is skipped
+as before.
+
+The project file is usually committed by the team, so a value equal to the
+repo's proves nothing: `sync` adopts nothing it did not write, and
+`remove --target claude --intent plugins --project` takes back only the entries
+the ownership state records. A marketplace that a remaining plugin still uses
+is kept. Claude Code honors a project's marketplace declarations only after
+each user accepts the folder's workspace trust prompt, and each user still
+installs the enabled plugins.
 
 ### Selecting Mods
 

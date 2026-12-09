@@ -123,7 +123,9 @@ plugins, mods):
   plugins   Merge plugin enablement and marketplace entries. Add 'base' too
             when you also want the target's CLI to perform registration.
             The plugins config group is global-only (pass --global); opencode
-            catalog plugins also install per project.
+            catalog plugins also install per project, and claude merges its
+            non-ycc plugins into <project>/.claude/settings.json with an
+            explicit --project.
   mods      Install the Claude Code mods under ycc/mods (claude only for now).
 
   Intents a target cannot execute are reported and skipped. 'sync' is exclusive:
@@ -370,7 +372,10 @@ Options:
                       plugins group is global-only: pass --global (default
                       scope skips it with a notice; an explicit --project
                       rejects --intent plugins / --plugins, except opencode
-                      catalog names).
+                      catalog names and claude, which then merges its
+                      non-ycc plugins and their marketplaces into
+                      <project>/.claude/settings.json; remove takes back only
+                      entries ycc recorded writing).
                       opencode also offers an opt-in catalog of pinned
                       third-party plugins (ycc/settings/opencode-plugins.json,
                       e.g. oh-my-opencode-slim): only --plugins installs one;
@@ -416,7 +421,8 @@ Options:
                       stay global). Claude project plugins and project
                       settings refuse \$HOME. Project settings carry
                       preference keys only and never the global-only plugins
-                      group (opencode catalog plugins excepted). cursor and
+                      group (opencode catalog plugins and claude --project
+                      plugins excepted). cursor and
                       omp settings and codex mcp reject it. omp base installs
                       at omp's project scope only with an explicit --project
                       (never at \$HOME).

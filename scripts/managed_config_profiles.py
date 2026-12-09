@@ -73,6 +73,11 @@ OPENCODE_SETTINGS_RULES: list[Rule] = [
 # ``settings-project`` group: a fail-closed allowlist of ``settings`` rules. A
 # rule added to ``settings`` stays global-only until it is listed here.
 PROJECT_GROUP = "settings-project"
+# Claude's opt-in project plugins group (install.sh --intent plugins --project,
+# YAN-1730): plugin enablement plus the marketplaces it needs. install.sh
+# always narrows it to project-safe entries (never the ycc marketplace, which
+# the native ycc packages declare at project scope through the claude CLI).
+PLUGINS_PROJECT_GROUP = "plugins-project"
 
 # Claude: statusLine points at a script only the global step installs;
 # permissions.defaultMode "auto" and skip*PermissionPrompt do not take effect
@@ -161,12 +166,20 @@ PROFILES: dict[str, dict[str, Any]] = {
             "plugins": [
                 {"path": ["enabledPlugins"], "policy": "map-entries"},
                 {"path": ["extraKnownMarketplaces"], "policy": "map-entries", "entry_key": "marketplace"},
+                # Legacy: pluginMarketplaces is not a Claude Code settings key
+                # and is gone from ycc/settings/settings.json (YAN-1730). The
+                # rule stays so sync and remove take back items earlier
+                # installs recorded writing.
                 {
                     "path": ["pluginMarketplaces"],
                     "policy": "list-union",
                     "item_key": "name",
                     "entry_key": "marketplace",
                 },
+            ],
+            PLUGINS_PROJECT_GROUP: [
+                {"path": ["enabledPlugins"], "policy": "map-entries"},
+                {"path": ["extraKnownMarketplaces"], "policy": "map-entries", "entry_key": "marketplace"},
             ],
         },
     },

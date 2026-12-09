@@ -658,7 +658,7 @@ install_must_succeed "${home}" sync --target claude --intent plugins \
     --plugins superpowers@claude-plugins-official,context7@claude-plugins-official --global
 assert_contains "${INSTALL_OUT}" "Plugins: superpowers@claude-plugins-official, context7@claude-plugins-official" "--plugins names the selection"
 keys="$(claude_plugin_keys "${home}/.claude/settings.json")"
-if [[ "${keys}" == "enabledPlugins=context7@claude-plugins-official,superpowers@claude-plugins-official markets=claude-plugins-official lists=claude-plugins-official" ]]; then
+if [[ "${keys}" == "enabledPlugins=context7@claude-plugins-official,superpowers@claude-plugins-official markets=claude-plugins-official lists=" ]]; then
     ok "--plugins writes exactly the selected plugins plus their marketplace"
 else
     ko "--plugins writes exactly the selected plugins plus their marketplace" "${keys}"
@@ -667,7 +667,7 @@ assert_not_contains "$(cat "${home}/.claude/settings.json")" '"model"' "--intent
 
 install_must_succeed "${home}" remove --target claude --intent plugins --plugins context7@claude-plugins-official --global
 keys="$(claude_plugin_keys "${home}/.claude/settings.json")"
-if [[ "${keys}" == "enabledPlugins=superpowers@claude-plugins-official markets=claude-plugins-official lists=claude-plugins-official" ]]; then
+if [[ "${keys}" == "enabledPlugins=superpowers@claude-plugins-official markets=claude-plugins-official lists=" ]]; then
     ok "remove --plugins takes one plugin and keeps the marketplace another still uses"
 else
     ko "remove --plugins takes one plugin and keeps the marketplace another still uses" "${keys}"
@@ -689,7 +689,7 @@ assert_contains "${out}" "unknown plugin 'claude-plugins-official'" "a marketpla
 if [[ ! -e "${home}/.claude/settings.json" ]]; then ok "unknown plugin writes nothing"; else ko "unknown plugin writes nothing"; fi
 
 # Default scope: the plugins group is global-only, so an unscoped plugins
-# intent is dropped with a notice and writes nothing; --project rejects it.
+# intent is dropped with a notice and writes nothing.
 home="$(new_home)"
 install_must_succeed "${home}" sync --target claude --intent plugins
 assert_contains "${INSTALL_OUT}" "the plugins group is global-only" "default plugins intent drops the group with a notice"
@@ -699,13 +699,67 @@ if [[ ! -e "${home}/.claude/settings.json" && ! -e "${home}/project/.claude/sett
 else
     ko "default plugins intent writes nothing"
 fi
-out="$(run_install "${home}" sync --target claude --intent plugins --project)"
-assert_contains "${out}" "--project cannot carry the plugins group for target 'claude' (global-only)" "--project rejects the plugins group"
-if [[ ! -e "${home}/.claude/settings.json" && ! -e "${home}/project/.claude/settings.json" ]]; then
-    ok "the --project plugins rejection writes nothing"
-else
-    ko "the --project plugins rejection writes nothing"
-fi
+
+# Explicit --project opts in to the plugins-project group (YAN-1730): the
+# project-safe plugins (never ycc@..., which the native packages declare
+# through the claude CLI) plus the marketplaces they use, merged and removed
+# by recorded ownership only.
+echo
+echo "== install.sh --intent plugins --project: claude =="
+# claude_project_summary <file> — enabledPlugins and extraKnownMarketplaces keys.
+claude_project_summary() {
+    python3 - "$1" <<'PY'
+import json, sys
+d = json.load(open(sys.argv[1], encoding="utf-8"))
+print("ycc=" + str(d.get("enabledPlugins", {}).get("ycc@ycc")),
+      "mine=" + str(d.get("enabledPlugins", {}).get("mine@claude-plugins-official")),
+      "context7=" + str(d.get("enabledPlugins", {}).get("context7@claude-plugins-official")),
+      "superpowers=" + str(d.get("enabledPlugins", {}).get("superpowers@claude-plugins-official")),
+      "plugins=" + str(len(d.get("enabledPlugins", {}))),
+      "markets=" + ",".join(sorted(d.get("extraKnownMarketplaces", {}))),
+      "lists=" + str("pluginMarketplaces" in d))
+PY
+}
+home="$(new_home)"
+project_settings="${home}/project/.claude/settings.json"
+mkdir -p "${home}/project/.claude"
+# A team file: the native ycc declaration, a team plugin, and a plugin that
+# equals the repo value but was committed by the team.
+cat > "${project_settings}" <<'JSON'
+{
+  "enabledPlugins": {"ycc@ycc": true, "mine@claude-plugins-official": true, "context7@claude-plugins-official": true},
+  "extraKnownMarketplaces": {"ycc": {"source": {"source": "github", "repo": "yandy-r/ystack"}}}
+}
+JSON
+install_must_succeed "${home}" sync --target claude --intent plugins --project
+summary="$(claude_project_summary "${project_settings}")"
+shipped="$(python3 -c 'import json,sys; print(sum(1 for k in json.load(open(sys.argv[1]))["enabledPlugins"] if not k.endswith("@ycc")))' "${REPO_ROOT}/ycc/settings/settings.json")"
+expected_plugins=$((shipped + 2))
+assert_contains "${summary}" "ycc=True mine=True context7=True" "project plugins keep the team's ycc declaration and plugins"
+assert_contains "${summary}" "plugins=${expected_plugins} markets=claude-plugins-official,ycc lists=False" "project plugins merge every non-ycc plugin and only the marketplaces they use"
+if [[ ! -e "${home}/.claude/settings.json" ]]; then ok "project plugins write no user settings"; else ko "project plugins write no user settings"; fi
+ycc_market="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["extraKnownMarketplaces"]["ycc"]["source"]["repo"])' "${project_settings}")"
+if [[ "${ycc_market}" == "yandy-r/ystack" ]]; then ok "project plugins leave the ycc marketplace declaration alone"; else ko "project plugins leave the ycc marketplace declaration alone" "${ycc_market}"; fi
+
+install_must_succeed "${home}" remove --target claude --intent plugins --project
+summary="$(claude_project_summary "${project_settings}")"
+assert_contains "${summary}" "ycc=True mine=True context7=True superpowers=None plugins=3" "project plugins remove takes back only recorded plugins"
+assert_contains "${summary}" "markets=claude-plugins-official,ycc" "project plugins remove keeps a marketplace a team plugin still uses"
+
+# --plugins narrows it; a ycc@... name is never merged at project scope.
+home="$(new_home)"
+project_settings="${home}/project/.claude/settings.json"
+install_must_succeed "${home}" sync --target claude --intent plugins --project --plugins ycc@ycc,superpowers@claude-plugins-official
+assert_contains "${INSTALL_OUT}" "ycc@ycc not merged at project scope" "project plugins name the skipped ycc plugin"
+summary="$(claude_project_summary "${project_settings}")"
+assert_contains "${summary}" "ycc=None mine=None context7=None superpowers=True plugins=1 markets=claude-plugins-official" "project --plugins merges only the selected project-safe plugin"
+install_must_succeed "${home}" remove --target claude --intent plugins --project
+if [[ ! -e "${project_settings}" ]]; then ok "project plugins remove deletes the file it created"; else ko "project plugins remove deletes the file it created" "$(cat "${project_settings}")"; fi
+
+home="$(new_home)"
+install_must_succeed "${home}" sync --target claude --intent plugins --project --plugins ycc@ycc
+assert_contains "${INSTALL_OUT}" "no project-safe plugins entries" "a ycc-only selection skips the project plugins group"
+if [[ ! -e "${home}/project/.claude/settings.json" ]]; then ok "a ycc-only project selection writes nothing"; else ko "a ycc-only project selection writes nothing"; fi
 
 echo
 echo "== install.sh --mods: claude =="
