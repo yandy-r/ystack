@@ -38,8 +38,8 @@ Muse stores each installed plugin in a cache folder whose name changes with
 every version. So skills cannot use a stable plugin path to reach their
 helpers. Instead, the installer keeps its own copy of each plugin in
 `~/.local/share/ycc/muse/<name>`, installs Muse's plugin from that copy, and
-the skills point at that copy. The copy is always per user; `--project` only
-changes the scope Muse installs the plugins at.
+the skills point at that copy. The copy is always per user, so a `--project`
+install is recorded as user-local too (see [Install](#install)).
 
 Not shipped:
 
@@ -64,7 +64,7 @@ Not shipped:
 ./install.sh install --target muse                           # ycc, ycc-rules
 ./install.sh install --target muse --mcp                     # ... + ycc-mcp (opt-in MCP servers)
 ./install.sh install --target muse --package ycc             # skills and agents only
-./install.sh install --target muse --project                 # Muse project scope
+./install.sh install --target muse --project                 # user-local records + workspace trust step
 ./install.sh install --target muse --dry-run                 # preview; no writes
 ./install.sh sync    --target muse --intent base,rules       # plugins + AGENTS.md link
 ./install.sh remove  --target muse --intent base,rules       # take back what ycc installed
@@ -97,8 +97,15 @@ Intent mapping:
 - **`rules`** (opt-in) links the shared ycc `AGENTS.md` to Muse's user rules
   file, `${XDG_CONFIG_HOME:-~/.config}/muse/AGENTS.md`. If you already have a
   rules file there, it is kept.
-- `--project` installs the plugins at Muse's project scope
-  (`muse plugins install --scope project`). `rules` stays user scope only.
+- `--project` runs `muse plugins install --scope project`, but for Muse it
+  installs as user-local, the same as a user-scope install: the owned copies
+  sit outside the project, so Muse records the plugins with `user-local`
+  trust. Nothing is copied into the project. After every package installs,
+  `--project` also runs Muse's workspace-trust step for the project root
+  (the git toplevel). By default it only reports whether the project is
+  trusted. With `YCC_MUSE_TRUST_PROJECT=1` it records trust in
+  `${XDG_CONFIG_HOME:-~/.config}/muse/trust.json`, and it never changes a
+  decision that is already there. `rules` stays user scope only.
 - `--mode repo` is rejected: the only marketplace file Muse reads at a
   repository root, `.agents/plugins/marketplace.json`, is this repository's
   Codex catalog.

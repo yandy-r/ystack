@@ -654,15 +654,18 @@ Target steps:
                       YCC_ANTIGRAVITY_AGY override the folder and the binary.
             rules:    opt-in. symlink ycc/settings/rules/AGENTS.md to
                       ~/.gemini/config/AGENTS.md.
-  muse      base | rules | mcp (--mode repo is rejected; --project applies to base and mcp)
+  muse      base | rules | mcp (--mode repo is rejected; --project applies to base and mcp,
+            installs as user-local and adds the workspace trust step)
             mcp:      opt-in. The ycc-mcp plugin, the same way as base.
             base:     copy the generated packages/muse plugins ycc and
                       ycc-rules
                       to ~/.local/share/ycc/muse/<name> (the folder the skills'
                       helper paths name), then 'muse plugins install <copy>
-                      --scope user' (--scope project with --project, which then
-                      reports the project's Muse workspace trust; with
-                      YCC_MUSE_TRUST_PROJECT=1 it records trust in
+                      --scope user' (--scope project with --project; for muse
+                      that still installs as user-local, the same as a user
+                      scope install, and nothing is copied into the project.
+                      --project then reports the project's Muse workspace
+                      trust; with YCC_MUSE_TRUST_PROJECT=1 it records trust in
                       \${XDG_CONFIG_HOME:-~/.config}/muse/trust.json unless a decision exists)
                       and 'muse plugins approve <name>' (trusts
                       the ycc agents and MCP servers; YCC_MUSE_APPROVE=0 skips
