@@ -11,6 +11,16 @@ copy:
 - install: place or refresh the owned copy, then ``muse plugins install <copy>
   --scope user`` (``--scope project`` for a project install; idempotent) and, unless ``--no-approve``, ``muse plugins
   approve <name>`` so the ycc agents and MCP servers leave Muse's review queue.
+- trust (``--scope project`` installs only): Muse's workspace-trust step, run
+  after every package installed. Muse saves trust per project root in
+  ``$XDG_CONFIG_HOME/muse/trust.json`` and no ``muse`` subcommand writes it.
+  Trust lets Muse load the project's own skills and rules, so it needs explicit
+  consent: with ``YCC_MUSE_TRUST_PROJECT=1`` the helper records ``{"decision":
+  "trusted"}`` for ``--project-root`` (default: the git toplevel of the current
+  directory); without it, it only reports the project's trust state and how to
+  grant it (Muse's own prompt, or that variable). An existing decision is never
+  changed, a malformed file is never rewritten, and remove leaves trust alone.
+  ``YCC_MUSE_CONFIG_DIR`` moves Muse's config folder.
 - remove: ``muse plugins remove <name>`` (only a ycc-owned install at the
   requested ``--scope``, default user), then delete the owned copy. Muse keeps
   one install per plugin id, so the ownership record's scope is the scope of
@@ -30,11 +40,13 @@ before exiting), 2 usage error.
 from __future__ import annotations
 
 import argparse
+import fcntl
 import json
 import os
 import shutil
 import subprocess
 import sys
+import tempfile
 from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
@@ -81,6 +93,83 @@ def state_path() -> Path:
     return Path.home() / ".config/ycc/muse-install.json"
 
 
+def muse_config_dir() -> Path:
+    """Muse's config folder (``YCC_MUSE_CONFIG_DIR``, else ``$XDG_CONFIG_HOME/muse``)."""
+    override = os.environ.get("YCC_MUSE_CONFIG_DIR")
+    if override:
+        return Path(override).expanduser()
+    xdg = os.environ.get("XDG_CONFIG_HOME")
+    return (Path(xdg) if xdg else Path.home() / ".config") / "muse"
+
+
+def default_project_root() -> Path:
+    """The git toplevel of the current directory, else the directory itself."""
+    result = subprocess.run(["git", "rev-parse", "--show-toplevel"], check=False, capture_output=True, text=True)
+    top = result.stdout.strip() if result.returncode == 0 else ""
+    return Path(top or os.getcwd())
+
+
+def trust_project(root: Path, dry_run: bool, consent: bool) -> None:
+    """Report Muse workspace trust for ``root``; record it only with ``consent``.
+
+    An existing decision is never changed. Raises RuntimeError when ``trust.json``
+    is unreadable or not Muse's schema.
+    """
+    root = root.resolve()
+    path = muse_config_dir() / "trust.json"
+    if not consent or dry_run:
+        _trust_project(root, path, dry_run, consent)
+        return
+    # Serialize ycc's read-modify-write of the trust store (Muse's own writes take no lock).
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(path.with_name(f".{path.name}.lock"), "w", encoding="utf-8") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        _trust_project(root, path, dry_run, consent)
+
+
+def _trust_project(root: Path, path: Path, dry_run: bool, consent: bool) -> None:
+    data: dict[str, Any] = {"schema_version": 1, "projects": {}}
+    if path.exists():
+        try:
+            loaded = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as exc:
+            raise RuntimeError(f"{path}: cannot read Muse's trust file ({exc}); left unchanged") from exc
+        if (
+            not isinstance(loaded, dict)
+            or loaded.get("schema_version") != 1
+            or not isinstance(loaded.get("projects", {}), dict)
+        ):
+            raise RuntimeError(f"{path}: not a schema_version 1 Muse trust file; left unchanged")
+        data = loaded
+        data.setdefault("projects", {})
+    entry = data["projects"].get(str(root))
+    if isinstance(entry, dict) and entry.get("decision"):
+        decision = entry["decision"]
+        mark = "[ok] " if decision == "trusted" else "[!!] "
+        print(f"{mark} muse: workspace {root} is already {decision} in {path}; left unchanged")
+        return
+    if not consent:
+        print(
+            f"[..]  muse: workspace {root} is not trusted in Muse; accept Muse's trust prompt there,"
+            " or re-run with YCC_MUSE_TRUST_PROJECT=1 to record trust now"
+        )
+        return
+    if dry_run:
+        print(f"[dry-run] would trust workspace {root} in {path}")
+        return
+    data["projects"][str(root)] = {"decision": "trusted"}
+    # A unique temp file, so concurrent runs never interleave writes into one.
+    fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.", suffix=".tmp")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as handle:
+            handle.write(json.dumps(data, indent=2) + "\n")
+        os.replace(tmp, path)
+    except BaseException:
+        Path(tmp).unlink(missing_ok=True)
+        raise
+    print(f"[ok]  muse: trusted workspace {root} in {path}")
+
+
 def resolve_muse() -> str | None:
     return os.environ.get("YCC_MUSE_BIN") or shutil.which("muse")
 
@@ -103,6 +192,8 @@ class Context:
     approve: bool
     muse: str
     scope: str = "user"
+    project_root: Path | None = None
+    trust: bool = False
 
     def run_muse(self, *args: str, allow_codes: tuple[str, ...] = ()) -> dict[str, Any]:
         """Run ``muse plugins <args> --json``; tolerate the named error codes."""
@@ -253,7 +344,15 @@ def run(action: str, ctx: Context, names: Sequence[str]) -> int:
     def apply(name: str) -> None:
         step(ctx, state, name, installed)
 
-    return run_each("muse", state_path(), state, names, apply, ctx.dry_run)
+    code = run_each("muse", state_path(), state, names, apply, ctx.dry_run)
+    if code == 0 and action == "install" and ctx.scope == "project":
+        # Only after every package installed, so a failed install grants nothing.
+        try:
+            trust_project(ctx.project_root or default_project_root(), ctx.dry_run, ctx.trust)
+        except RuntimeError as exc:
+            print(f"[err] muse: {exc}", file=sys.stderr)
+            return 1
+    return code
 
 
 def status() -> int:
@@ -284,6 +383,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     for action in ("install", "remove"):
         cmd = commands[action]
         cmd.add_argument("--scope", choices=("user", "project"), default="user", help=f"muse plugins {action} scope")
+        cmd.add_argument(
+            "--project-root", type=Path, help="project to trust for --scope project (default: git toplevel of cwd)"
+        )
         if action == "install":
             cmd.add_argument("--no-approve", action="store_true", help="leave agents and MCP servers in Muse review")
     commands["owned"].add_argument(
@@ -304,7 +406,16 @@ def main(argv: Sequence[str] | None = None) -> int:
             return 1
     approve = action_approve(args)
     scope = args.scope
-    ctx = Context(source=args.source, dry_run=args.dry_run, force=args.force, approve=approve, muse=muse, scope=scope)
+    ctx = Context(
+        source=args.source,
+        dry_run=args.dry_run,
+        force=args.force,
+        approve=approve,
+        muse=muse,
+        scope=scope,
+        project_root=args.project_root,
+        trust=os.environ.get("YCC_MUSE_TRUST_PROJECT") == "1",
+    )
     return run(args.action, ctx, parse_packages(args.packages))
 
 

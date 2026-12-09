@@ -660,7 +660,11 @@ Target steps:
                       ycc-rules
                       to ~/.local/share/ycc/muse/<name> (the folder the skills'
                       helper paths name), then 'muse plugins install <copy>
-                      --scope user' (--scope project with --project) and 'muse plugins approve <name>' (trusts
+                      --scope user' (--scope project with --project, which then
+                      reports the project's Muse workspace trust; with
+                      YCC_MUSE_TRUST_PROJECT=1 it records trust in
+                      \${XDG_CONFIG_HOME:-~/.config}/muse/trust.json unless a decision exists)
+                      and 'muse plugins approve <name>' (trusts
                       the ycc agents and MCP servers; YCC_MUSE_APPROVE=0 skips
                       it). Ownership is recorded in
                       ~/.config/ycc/muse-install.json; remove uninstalls and
