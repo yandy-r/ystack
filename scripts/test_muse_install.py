@@ -418,7 +418,9 @@ class LiveProjectInstallTests(unittest.TestCase):
         self.project = root / "project"
         self.home.mkdir()
         self.project.mkdir()
-        subprocess.run(["git", "init", "-q", str(self.project)], check=True)
+        # Drop GIT_* (set when this runs from a git hook) so `git init` targets the project.
+        git_env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+        subprocess.run(["git", "init", "-q", str(self.project)], check=True, env=git_env)
         self.env = {
             "PATH": os.environ.get("PATH", ""),
             "LANG": os.environ.get("LANG", "C.UTF-8"),
