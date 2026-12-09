@@ -382,6 +382,11 @@ def real_muse() -> tuple[str | None, str]:
     muse = os.environ.get("YCC_MUSE_BIN") or shutil.which("muse")
     if not muse:
         return None, "muse not on PATH (live --project check needs the real Muse CLI)"
+    found = shutil.which(muse)
+    if not found:
+        return None, f"{muse} is not an executable (live --project check needs the real Muse CLI)"
+    # Absolute, so the later runs from the project directory still find it.
+    muse = os.path.abspath(found)
     try:
         result = subprocess.run(
             [muse, "--version"],
