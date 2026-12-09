@@ -6,13 +6,16 @@ from __future__ import annotations
 import io
 import json
 import os
+import shutil
 import stat
+import subprocess
 import sys
 import tempfile
 import unittest
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
+from typing import Any
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -369,6 +372,103 @@ class InstallHelperTests(unittest.TestCase):
         self.assertEqual(helper.plugin_id({"plugin": {"id": "a"}}), "a")
         self.assertEqual(helper.plugin_id({"record": {"id": "b"}, "plugin": {"id": "a"}}), "b")
         self.assertEqual(helper.plugin_id({}), "")
+
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+
+
+def real_muse() -> tuple[str | None, str]:
+    """Return (path, "") for a real Muse CLI, or (None, skip reason) otherwise."""
+    muse = os.environ.get("YCC_MUSE_BIN") or shutil.which("muse")
+    if not muse:
+        return None, "muse not on PATH (live --project check needs the real Muse CLI)"
+    try:
+        result = subprocess.run(
+            [muse, "--version"],
+            capture_output=True,
+            text=True,
+            env={**os.environ, "MUSE_NO_AUTO_UPDATE": "1"},
+            timeout=60,
+            check=False,
+        )
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        return None, f"{muse} --version failed ({exc}); not a usable Muse CLI"
+    if result.returncode != 0 or not result.stdout.startswith("Muse Code"):
+        return None, f"{muse} is not the real Muse CLI (a test stub?); --version did not report 'Muse Code'"
+    return muse, ""
+
+
+class LiveProjectInstallTests(unittest.TestCase):
+    """YAN-3373: `install --target muse --project` against the real Muse CLI.
+
+    Decided Dec 9 2026 (Yandy): the plugin records stay `user-local`, the same as
+    a user-scope install. Runs only when a real `muse` is available, with isolated
+    HOME/XDG dirs so the real Muse profile is never touched.
+    """
+
+    def setUp(self) -> None:
+        muse, reason = real_muse()
+        if muse is None:
+            self.skipTest(reason)
+        self.muse = muse
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        root = Path(tmp.name)
+        self.home = root / "home"
+        self.project = root / "project"
+        self.home.mkdir()
+        self.project.mkdir()
+        subprocess.run(["git", "init", "-q", str(self.project)], check=True)
+        self.env = {
+            "PATH": os.environ.get("PATH", ""),
+            "LANG": os.environ.get("LANG", "C.UTF-8"),
+            "HOME": str(self.home),
+            "XDG_CONFIG_HOME": str(self.home / ".config"),
+            "XDG_DATA_HOME": str(self.home / ".local/share"),
+            "XDG_STATE_HOME": str(self.home / ".local/state"),
+            "XDG_CACHE_HOME": str(self.home / ".cache"),
+            "MUSE_NO_AUTO_UPDATE": "1",
+            "YCC_MUSE_BIN": self.muse,
+        }
+
+    def records(self) -> dict[str, dict[str, Any]]:
+        result = subprocess.run(
+            [self.muse, "plugins", "list", "--json"],
+            capture_output=True,
+            text=True,
+            cwd=self.project,
+            env=self.env,
+            timeout=120,
+            check=True,
+        )
+        payload = json.loads(result.stdout)
+        rows: dict[str, dict[str, Any]] = {}
+        for row in payload["plugins"]:
+            record = row.get("record") or {}
+            rows[str(record.get("id", ""))] = record
+        return rows
+
+    def test_project_install_records_stay_user_local(self) -> None:
+        result = subprocess.run(
+            [str(REPO_ROOT / "install.sh"), "install", "--target", "muse", "--project"],
+            capture_output=True,
+            text=True,
+            cwd=self.project,
+            env=self.env,
+            timeout=600,
+            check=False,
+        )
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        records = self.records()
+        for name in ("ycc", "ycc-rules"):
+            with self.subTest(package=name):
+                self.assertIn(name, records)
+                self.assertEqual(records[name].get("trust"), "user-local")
+                source = Path(str(records[name].get("source", {}).get("path", "")))
+                self.assertFalse(source.is_relative_to(self.project), source)
+        # No copy is placed inside the project, and trust is not granted without consent.
+        self.assertEqual(sorted(p.name for p in self.project.iterdir()), [".git"])
+        self.assertFalse((self.home / ".config/muse/trust.json").exists())
 
 
 if __name__ == "__main__":
