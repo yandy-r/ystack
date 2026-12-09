@@ -13,19 +13,15 @@ OC_LOCAL="file://${REPO_ROOT}/packages/opencode/ycc-opencode"
 OC_VERSION="$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["version"])' "${REPO_ROOT}/ycc/.claude-plugin/plugin.json")"
 OC_REPO="${OC_PKG}@${OC_VERSION}"
 
-# Stub npm/opencode so the package check (opencode_package.py check) is
-# deterministic: OC_NPM_VIEW is what 'npm view' prints (empty: lookup fails),
-# OC_OPENCODE_VERSION what 'opencode --version' prints.
+# Stub npm so the package check (opencode_package.py check) is deterministic:
+# OC_NPM_VIEW is what 'npm view' prints (empty: lookup fails). lib.sh stubs
+# opencode; OC_OPENCODE_VERSION is what 'opencode --version' prints.
 cat > "${STUB_BIN}/npm" <<'SH'
 #!/usr/bin/env bash
 [[ "$1" == view && -n "${OC_NPM_VIEW:-}" ]] || exit 1
 printf '%s\n' "${OC_NPM_VIEW}"
 SH
-cat > "${STUB_BIN}/opencode" <<'SH'
-#!/usr/bin/env bash
-printf 'opencode v%s\n' "${OC_OPENCODE_VERSION:-2.2.5}"
-SH
-chmod +x "${STUB_BIN}/npm" "${STUB_BIN}/opencode"
+chmod +x "${STUB_BIN}/npm"
 
 # oc_seed_legacy <home> — one byte-identical pre-native skill copy under ~/.config/opencode.
 oc_seed_legacy() {
