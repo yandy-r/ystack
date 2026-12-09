@@ -284,9 +284,11 @@ config_group_selection() {
         info "${SELECTION_NOUNS[${kind}]^}: ${selection//,/, }"
     done
     if [[ ${#narrowed[@]} -gt 0 ]]; then
-        local IFS=','
+        # Join in subshells: a function-local IFS=',' would leak into the
+        # space-split group loops below (project scope).
         # shellcheck disable=SC2034  # CONFIG_SELECT is read by the target libs.
-        CONFIG_SELECT=(--entry-groups "${narrowed[*]}" --entries "${names[*]}")
+        CONFIG_SELECT=(--entry-groups "$(IFS=','; echo "${narrowed[*]}")" \
+            --entries "$(IFS=','; echo "${names[*]}")")
     fi
 
     # Project scope: drop every group the target's project allowlist does not

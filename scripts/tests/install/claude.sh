@@ -756,6 +756,15 @@ assert_contains "${summary}" "ycc=None mine=None context7=None superpowers=True 
 install_must_succeed "${home}" remove --target claude --intent plugins --project
 if [[ ! -e "${project_settings}" ]]; then ok "project plugins remove deletes the file it created"; else ko "project plugins remove deletes the file it created" "$(cat "${project_settings}")"; fi
 
+# settings and a --plugins selection in one --project run: both groups merge.
+home="$(new_home)"
+project_settings="${home}/project/.claude/settings.json"
+install_must_succeed "${home}" sync --target claude --intent settings,plugins --project --plugins context7@claude-plugins-official
+assert_contains "${INSTALL_OUT}" "settings-project, plugins-project" "project --plugins with settings merges both groups"
+summary="$(claude_project_summary "${project_settings}")"
+assert_contains "${summary}" "context7=True superpowers=None plugins=1" "project --plugins with settings narrows only the plugins group"
+assert_contains "$(cat "${project_settings}")" '"effortLevel"' "project --plugins with settings keeps the settings group whole"
+
 home="$(new_home)"
 install_must_succeed "${home}" sync --target claude --intent plugins --project --plugins ycc@ycc
 assert_contains "${INSTALL_OUT}" "no project-safe plugins entries" "a ycc-only selection skips the project plugins group"
