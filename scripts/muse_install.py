@@ -40,6 +40,7 @@ before exiting), 2 usage error.
 from __future__ import annotations
 
 import argparse
+import fcntl
 import json
 import os
 import shutil
@@ -116,6 +117,17 @@ def trust_project(root: Path, dry_run: bool, consent: bool) -> None:
     """
     root = root.resolve()
     path = muse_config_dir() / "trust.json"
+    if not consent or dry_run:
+        _trust_project(root, path, dry_run, consent)
+        return
+    # Serialize ycc's read-modify-write of the trust store (Muse's own writes take no lock).
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(path.with_name(f".{path.name}.lock"), "w", encoding="utf-8") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        _trust_project(root, path, dry_run, consent)
+
+
+def _trust_project(root: Path, path: Path, dry_run: bool, consent: bool) -> None:
     data: dict[str, Any] = {"schema_version": 1, "projects": {}}
     if path.exists():
         try:
@@ -146,7 +158,6 @@ def trust_project(root: Path, dry_run: bool, consent: bool) -> None:
         print(f"[dry-run] would trust workspace {root} in {path}")
         return
     data["projects"][str(root)] = {"decision": "trusted"}
-    path.parent.mkdir(parents=True, exist_ok=True)
     # A unique temp file, so concurrent runs never interleave writes into one.
     fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.", suffix=".tmp")
     try:

@@ -10,6 +10,7 @@ import stat
 import sys
 import tempfile
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 from unittest import mock
@@ -325,6 +326,15 @@ class InstallHelperTests(unittest.TestCase):
         self.assertEqual(code, 0, out)
         self.assertIn("[dry-run] would trust workspace", out)
         self.assertFalse(self.trust_file().exists())
+
+    def test_concurrent_trust_grants_keep_both_projects(self) -> None:
+        roots = [self.home / f"proj{i}" for i in range(8)]
+        for root in roots:
+            root.mkdir()
+        with redirect_stdout(io.StringIO()), ThreadPoolExecutor(max_workers=len(roots)) as pool:
+            list(pool.map(lambda root: helper.trust_project(root, False, True), roots))
+        data = json.loads(self.trust_file().read_text(encoding="utf-8"))
+        self.assertEqual(set(data["projects"]), {str(root.resolve()) for root in roots})
 
     def test_remove_leaves_trust_alone(self) -> None:
         os.environ["YCC_MUSE_TRUST_PROJECT"] = "1"
