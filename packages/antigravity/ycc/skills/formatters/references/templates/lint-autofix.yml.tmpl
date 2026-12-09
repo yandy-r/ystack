@@ -122,12 +122,18 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+    defaults:
+      run:
+        # Explicit bash adds pipefail (the implicit default shell runs `bash -e` without it),
+        # so a failing command inside a pipe fails the step instead of passing a check.
+        shell: bash
     env:
       # 'true' once the autofix App is configured for this repository (see the mint step).
       AUTOFIX_APP_CONFIGURED: ${{ vars.AUTOFIX_APP_CLIENT_ID != '' && secrets.AUTOFIX_APP_PRIVATE_KEY != '' }}
     steps:
       - name: Download autofix patch
-        uses: actions/download-artifact@v8
+        # Pinned to a commit SHA: this job holds the App key. Bump the SHA and comment together.
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: lint-autofix-patch
           path: ${{ runner.temp }}/autofix-artifact
@@ -179,7 +185,8 @@ jobs:
         # Without the App variable and secret (or if minting fails) the job reports, not pushes.
         if: env.AUTOFIX_APP_CONFIGURED == 'true'
         continue-on-error: true
-        uses: actions/create-github-app-token@v3
+        # Pinned to a commit SHA: this step receives the App private key.
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
           client-id: ${{ vars.AUTOFIX_APP_CLIENT_ID }}
           private-key: ${{ secrets.AUTOFIX_APP_PRIVATE_KEY }}
@@ -195,9 +202,8 @@ jobs:
             echo
             echo "This workflow pushes with a GitHub App token. Set the \`AUTOFIX_APP_CLIENT_ID\` variable and \`AUTOFIX_APP_PRIVATE_KEY\` secret, or run the formatters locally."
             echo
-            echo '```'
-            (cd "$(mktemp -d)" && git apply --stat "$patch")
-            echo '```'
+            # An indented code block, not a fence: a file name with backticks cannot end it.
+            (cd "$(mktemp -d)" && git apply --stat "$patch") | sed 's/^/    /'
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Commit and push autofix patch
@@ -233,7 +239,7 @@ jobs:
           # Re-check what actually landed in the index: in-place edits to regular text files
           # only (a forced-text diff can hide binary content from the validate step), nothing
           # under .github/.
-          git diff --cached --raw -z --no-renames HEAD > "$RUNNER_TEMP/autofix.raw"
+          git diff --cached --raw -z --no-abbrev --no-renames HEAD > "$RUNNER_TEMP/autofix.raw"
           while IFS= read -r -d '' meta && IFS= read -r -d '' path; do
             read -r old_mode new_mode old_blob new_blob status <<< "${meta#:}"
             case "$old_mode:$new_mode:$status" in

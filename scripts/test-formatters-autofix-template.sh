@@ -104,6 +104,8 @@ check("needs.format.outputs.has_patch == 'true'" in push_if, "push job runs only
 perms = push.get("permissions")
 check(perms in ({"contents": "read"}, {}), f"push job GITHUB_TOKEN must stay read-only, got {perms}")
 allowed_uses = ("actions/download-artifact@", "actions/create-github-app-token@")
+# GitHub's implicit run shell is `bash -e` (no pipefail); the push job declares bash explicitly.
+check(push.get("defaults", {}).get("run", {}).get("shell") == "bash", "push job must default run steps to shell: bash")
 forbidden_run = ("style.sh", "npm ", "npm\n", "npx ", "pnpm", "yarn", "pip ", "pip3 ", "cargo", "go install",
                  "go run", "install-shellcheck", "make ", "just ", "./scripts/", "bash ./", "sh ./", "source ",
                  "git checkout", "git switch", "git worktree", "git clone", "checkout-index")
@@ -112,8 +114,12 @@ for s in push.get("steps", []):
     uses = str(s.get("uses", ""))
     if uses:
         check(uses.startswith(allowed_uses), f"push job must not use {uses}")
+        ref = uses.partition("@")[2]
+        check(len(ref) == 40 and all(c in "0123456789abcdef" for c in ref),
+              f"push job must pin {uses} to a full commit SHA")
         if uses.startswith("actions/create-github-app-token@"):
             mints.append(s)
+    check(s.get("shell") in (None, "bash"), f"push job step {s.get('name')!r} must not override shell")
     run = str(s.get("run", ""))
     for needle in forbidden_run:
         check(needle not in run, f"push job step {s.get('name')!r} must not run {needle.strip()!r}")
@@ -125,7 +131,7 @@ for m in mints:
     check(not any(k.startswith("permission-") and k != "permission-contents" for k in w),
           f"mint must request contents only, got {sorted(w)}")
     check(m.get("continue-on-error") is True, "a failed mint must report, not fail")
-    # actionlint's stale metadata errors on these inputs are ignored below, so check them here.
+    # actionlint does not check inputs of SHA-pinned actions, so check them here.
     check(bool(w.get("client-id") or w.get("app-id")), "mint passes a client-id or app-id")
     check(bool(w.get("private-key")), "mint passes a private-key")
 check("permission-workflows" not in open(path, encoding="utf-8").read(), "no permission-workflows anywhere")
@@ -208,6 +214,7 @@ ln -s app.txt "$seed/src/link"
 mkdir -p "$seed/.GitHub/Workflows"
 printf 'on:  push\n' >"$seed/.GitHub/Workflows/odd.yml"
 printf 'x\n' >"$seed/src/a"$'\n'"b"
+printf 'x  =  1\n' >"$seed/src/\`\`\`fence.txt"
 printf '#!/bin/sh\necho hi\n' >"$seed/run.sh"
 chmod +x "$seed/run.sh"
 printf 'name: ci\non:  push\n' >"$seed/.github/workflows/ci.yml"
@@ -382,17 +389,54 @@ else
   fail "report: missing warning or summary"; sed 's/^/    /' "${SCRATCH}/out" >&2
 fi
 
+# The job summary lists file names in an indented code block, so a name with
+# triple backticks cannot close a fence and spill into the summary as Markdown.
+rt_fence="$(make_patch fence "printf 'x = 1\n' > 'src/\`\`\`fence.txt'")"
+stage "$rt_fence"
+if run_step "$report_sh" "$rt_fence" >"${SCRATCH}/out" 2>&1 \
+  && grep -qF '    src/```fence.txt' "${rt_fence}/summary" \
+  && ! grep -q '^```' "${rt_fence}/summary"; then
+  pass "report: file names with backticks stay inside the code block"
+else
+  fail "report: backtick file name"; sed 's/^/    /' "${rt_fence}/summary" "${SCRATCH}/out" >&2
+fi
+
+# The index re-check reads full object IDs, and a failing `git cat-file` in its
+# NUL-count pipe fails the step (pipefail) instead of counting 0 and pushing.
+real_git="$(command -v git)"
+git_wrap="${SCRATCH}/git-wrap"
+mkdir -p "$git_wrap"
+cat >"${git_wrap}/git" <<EOF
+#!/usr/bin/env bash
+if [[ "\${1:-}" == cat-file && "\${2:-}" == blob ]]; then
+  [[ "\${GIT_WRAP_MODE:-}" != fail ]] || exit 1
+  [[ "\${3:-}" =~ ^[0-9a-f]{40}\$ ]] || { echo "abbreviated oid: \${3:-}" >&2; exit 1; }
+fi
+exec "$real_git" "\$@"
+EOF
+chmod +x "${git_wrap}/git"
+git -C "$origin" update-ref refs/heads/feature "$head_sha"
+rt_oid="$(make_patch oid "printf 'a = 1\n' > src/app.txt")"
+stage "$rt_oid"
+if run_step "$push_sh" "$rt_oid" "${push_env[@]}" "PATH=${git_wrap}:${PATH}" GIT_WRAP_MODE=fail >"${SCRATCH}/out" 2>&1; then
+  fail "push: a failing cat-file must fail the step"
+elif [[ "$(git -C "$origin" rev-parse refs/heads/feature)" == "$head_sha" ]]; then
+  pass "push: a failing cat-file in the re-check fails without pushing"
+else
+  fail "push: failing cat-file pushed"; sed 's/^/    /' "${SCRATCH}/out" >&2
+fi
+if run_step "$push_sh" "$rt_oid" "${push_env[@]}" "PATH=${git_wrap}:${PATH}" GIT_WRAP_MODE=strict >"${SCRATCH}/out" 2>&1 \
+  && [[ "$(git -C "$origin" rev-parse refs/heads/feature)" != "$head_sha" ]]; then
+  pass "push: re-check reads blobs by full object ID"
+else
+  fail "push: re-check with full object IDs"; sed 's/^/    /' "${SCRATCH}/out" >&2
+fi
+
 # --- actionlint, when it is already installed. ---
-# actionlint's bundled action metadata (v1.7.12, the latest release, and its main branch)
-# still lists only `app-id` for actions/create-github-app-token@v3, which also accepts
-# `client-id`. Ignore exactly those two stale-metadata errors; every other check still runs.
-# Drop these patterns once an actionlint release lists `client-id` for that action.
-actionlint_ignores=(
-  -ignore 'input "client-id" is not defined in action "actions/create-github-app-token@v3"'
-  -ignore 'missing input "app-id" which is required by action "actions/create-github-app-token@v3"'
-)
+# The push job's actions are SHA-pinned, so actionlint does not check their inputs
+# against its bundled (stale) metadata; the structure check above covers the mint inputs.
 if command -v actionlint >/dev/null 2>&1; then
-  if actionlint "${actionlint_ignores[@]}" "$wf_all" "$wf_none" >"${SCRATCH}/out" 2>&1; then
+  if actionlint "$wf_all" "$wf_none" >"${SCRATCH}/out" 2>&1; then
     pass "actionlint"
   else
     fail "actionlint"; sed 's/^/    /' "${SCRATCH}/out" >&2
