@@ -289,6 +289,31 @@ class NativeInstallSafetyTests(unittest.TestCase):
         self.assertIn("would remove ownership state", out.getvalue())
         self.assertTrue(merge.call_args.kwargs["dry_run"])
 
+    def test_remove_dry_run_lists_cli_removals_without_codex_or_a_probe(self) -> None:
+        with patch.object(installer, "cli", side_effect=self.cli):
+            installer.install("local")
+        config = self.home / ".codex/config.toml"
+        before = self.snapshot()
+        out, err = io.StringIO(), io.StringIO()
+        with (
+            patch.object(installer, "cli") as cli,
+            patch.object(installer, "cli_available", side_effect=AssertionError("probed codex")),
+            patch.object(shutil, "which", return_value=None),
+            patch.object(subprocess, "run", side_effect=AssertionError("ran a process")),
+            patch.object(installer, "merge_config"),
+            patch.object(sys, "argv", ["codex_install.py", "remove", "--dry-run"]),
+            redirect_stdout(out),
+            redirect_stderr(err),
+        ):
+            code = installer.main()
+        self.assertEqual(code, 0, err.getvalue())
+        cli.assert_not_called()
+        self.assertEqual(self.snapshot(), before)
+        self.assertTrue(config.exists())
+        for package in MIGRATION_PACKAGES:
+            self.assertIn(f"[dry-run] would run: codex plugin remove {package}@ycc", out.getvalue())
+        self.assertIn("[dry-run] would run: codex plugin marketplace remove ycc", out.getvalue())
+
     def test_remove_dry_run_retains_edited_and_foreign_snapshots(self) -> None:
         with patch.object(installer, "cli", side_effect=self.cli):
             installer.install("local")
@@ -407,11 +432,18 @@ class NativeSettingsSelectionTests(unittest.TestCase):
         self.assertEqual(code, 0, err)
         install.assert_called_once_with("local", ("ycc",), dry_run=True)
 
-    def test_remove_dry_run_and_packages_are_forwarded(self) -> None:
-        with patch.object(installer, "remove") as remove, patch.object(installer, "cli_available", return_value=False):
+    def test_remove_dry_run_and_packages_are_forwarded_without_probing_the_cli(self) -> None:
+        with patch.object(installer, "remove") as remove, patch.object(installer, "cli_available") as probe:
             code, _, err = self.run_main("remove", "--packages", "ycc-mcp", "--dry-run")
         self.assertEqual(code, 0, err)
-        remove.assert_called_once_with(False, ("ycc-mcp",), dry_run=True)
+        probe.assert_not_called()
+        remove.assert_called_once_with(True, ("ycc-mcp",), dry_run=True)
+
+    def test_real_remove_still_probes_the_cli(self) -> None:
+        with patch.object(installer, "remove") as remove, patch.object(installer, "cli_available", return_value=False):
+            code, _, err = self.run_main("remove", "--packages", "ycc-mcp")
+        self.assertEqual(code, 0, err)
+        remove.assert_called_once_with(False, ("ycc-mcp",), dry_run=False)
 
     def test_without_entries_all_native_keys_are_selected(self) -> None:
         with patch.object(installer, "merge_config") as merge:
