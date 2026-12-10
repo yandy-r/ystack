@@ -43,3 +43,51 @@ jobs:
 
       - name: Run unified validator
         run: ./scripts/validate.sh
+
+  # The shared helpers promise to run on macOS /bin/bash (bash 3.2). Run their
+  # regression suites there, with every `bash` on PATH resolving to /bin/bash, so
+  # a bash >=4-only construct (${x^^}, declare -A, mapfile, empty "${a[@]}" under
+  # set -u, ...) fails this job.
+  bash32-helpers:
+    name: bash32-helpers
+    runs-on: macos-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Pin bash to macOS /bin/bash (3.2)
+        run: |
+          set -euo pipefail
+          version="$(/bin/bash -c 'echo "${BASH_VERSINFO[0]}.${BASH_VERSINFO[1]}"')"
+          echo "/bin/bash is bash ${version}"
+          if [[ "${version}" != 3.2 ]]; then
+            echo "::error::expected bash 3.2 at /bin/bash, found ${version}"
+            exit 1
+          fi
+          shim="$RUNNER_TEMP/bash32-shim"
+          mkdir -p "$shim"
+          ln -sf /bin/bash "$shim/bash"
+          echo "$shim" >> "$GITHUB_PATH"
+
+      - name: Run shared helper suites under bash 3.2
+        env:
+          BASH_BIN: /bin/bash
+        run: |
+          set -euo pipefail
+          [[ "$(bash -c 'echo "${BASH_VERSINFO[0]}"')" == 3 ]] || { echo "::error::bash on PATH is not 3.2"; exit 1; }
+          failed=()
+          for suite in \
+            test-artifact-store \
+            test-artifact-store-pointer \
+            test-artifact-body \
+            test-collect-linear-keys \
+            test-implement-plan-scripts \
+            test-release-signals; do
+            echo "::group::${suite}"
+            /bin/bash "scripts/${suite}.sh" || failed+=("${suite}")
+            echo "::endgroup::"
+          done
+          if [[ ${#failed[@]} -gt 0 ]]; then
+            echo "::error::failed under bash 3.2: ${failed[*]}"
+            exit 1
+          fi
