@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
-# Regressions for the pr-evidence skill helpers: change classification and the
-# benchmark report. Hermetic: builds throwaway git repos and JSON fixtures.
+# Regressions for the pr-evidence skill helpers: change classification, the
+# benchmark report and capture-ui.mjs's Playwright lookup. Hermetic: builds
+# throwaway git repos, JSON fixtures and stub Playwright packages.
 set -euo pipefail
 SCRIPT_DIR="$(CDPATH='' cd -- "$(dirname "${BASH_SOURCE[0]}")" >/dev/null && pwd -P)"
 HELPERS="${SCRIPT_DIR}/../ycc/skills/pr-evidence/scripts"
 CLASSIFY="${HELPERS}/classify-change.sh"
 REPORT="${HELPERS}/bench_report.py"
+CAPTURE="${HELPERS}/capture-ui.mjs"
 SCRATCH="$(mktemp -d "${TMPDIR:-/tmp}/ycc-pr-evidence.XXXXXX")"
 trap 'rm -rf "$SCRATCH"' EXIT
 PASS=0 FAIL=0
@@ -138,6 +140,45 @@ echo '{"results": [{"command": "unnamed", "times": [1, 2]}]}' >"$SCRATCH/bad.jso
 if python3 "$REPORT" --hyperfine "$SCRATCH/bad.json" >/dev/null 2>"$SCRATCH/err"; then
   fail "unnamed hyperfine command should fail"
 elif grep -q 'base:<bench>' "$SCRATCH/err"; then pass "unnamed hyperfine command explains naming"; else fail "unnamed command: wrong diagnostic"; fi
+
+# --- capture-ui.mjs Playwright lookup -----------------------------------------
+# A stub package whose chromium.launch() prints a marker and exits, so `render`
+# proves which package loaded without a real browser.
+stub_playwright() {
+  local dir="$1/node_modules/$2"
+  mkdir -p "$dir"
+  printf '{"name":"%s","version":"0.0.0","main":"index.js"}\n' "$2" >"$dir/package.json"
+  printf 'module.exports = { chromium: { launch: async () => { console.log("STUB:%s"); process.exit(0); } } };\n' "$2" >"$dir/index.js"
+}
+render_in() { (cd "$1" && node "$2" render --input in.svg --out out.png 2>&1); }
+
+if command -v node >/dev/null 2>&1; then
+  proj="$SCRATCH/pw-project"
+  mkdir -p "$proj" && echo '<svg xmlns="http://www.w3.org/2000/svg"/>' >"$proj/in.svg"
+  stub_playwright "$proj" playwright
+  out="$(render_in "$proj" "$CAPTURE" || true)"
+  expect_line "capture-ui: loads cwd-local playwright" "STUB:playwright" "$out"
+
+  proj="$SCRATCH/pw-test-only"
+  mkdir -p "$proj" && echo '<svg xmlns="http://www.w3.org/2000/svg"/>' >"$proj/in.svg"
+  stub_playwright "$proj" @playwright/test
+  out="$(render_in "$proj" "$CAPTURE" || true)"
+  expect_line "capture-ui: loads cwd-local @playwright/test" "STUB:@playwright/test" "$out"
+
+  # Playwright next to the script but not in the project must not be used.
+  tool="$SCRATCH/pw-tool"
+  mkdir -p "$tool" && cp "$CAPTURE" "$tool/capture-ui.mjs"
+  stub_playwright "$tool" playwright
+  proj="$SCRATCH/pw-none"
+  mkdir -p "$proj" && echo '<svg xmlns="http://www.w3.org/2000/svg"/>' >"$proj/in.svg"
+  if out="$(render_in "$proj" "$tool/capture-ui.mjs")"; then
+    fail "capture-ui: script-relative-only Playwright should be rejected: $out"
+  elif grep -qF 'Playwright not found in this project. Install it here' <<<"$out"; then
+    pass "capture-ui: rejects script-relative-only Playwright with install message"
+  else fail "capture-ui: script-relative-only: wrong diagnostic: $out"; fi
+else
+  printf 'SKIP: capture-ui Playwright lookup (node not on PATH)\n'
+fi
 
 printf '\n%d passed, %d failed\n' "$PASS" "$FAIL"
 [[ "$FAIL" -eq 0 ]]
