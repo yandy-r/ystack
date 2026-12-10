@@ -490,7 +490,8 @@ def main() -> int:
         if args.command == "install":
             install(args.mode, selected_packages(args.packages), dry_run=args.dry_run)
         elif args.command == "remove":
-            remove(cli_available(), selected_packages(args.packages), dry_run=args.dry_run)
+            # A preview never probes the CLI and always lists the calls it would make.
+            remove(args.dry_run or cli_available(), selected_packages(args.packages), dry_run=args.dry_run)
         else:
             settings(
                 args.groups,

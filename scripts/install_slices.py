@@ -27,7 +27,7 @@ import re
 import shutil
 import sys
 import tempfile
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from slice_deps import print_closure, print_dependency_warnings
@@ -67,6 +67,9 @@ class Context:
     pattern: re.Pattern[str] | None
     state: dict[str, list[str]]
     dry_run: bool = False
+    # Paths a dry run would remove, shared across units so a parent unit's
+    # preview (``~/.agents`` after ``~/.agents/skills``) sees them.
+    removed: set[Path] = field(default_factory=set)
 
 
 def rewrites_for(target: str, home: Path) -> list[tuple[str, str]]:
@@ -282,7 +285,7 @@ def remove_unit(unit: Unit, ctx: Context, pick: frozenset[str] | None = None) ->
         return 0
     entries = shipped_entries(unit)
     removed = 0
-    removed_paths: set[Path] = set()
+    removed_paths = ctx.removed
     with tempfile.TemporaryDirectory() as tmp:
         staging = Path(tmp)
         for name in sorted(owned | set(entries) if pick is None else pick):
@@ -310,6 +313,7 @@ def remove_unit(unit: Unit, ctx: Context, pick: frozenset[str] | None = None) ->
                 print(f"[!!]  kept {target}: not installed by ycc (re-run with --force to remove it)")
     if ctx.dry_run:
         if dest != ctx.home and all(child in removed_paths for child in dest.iterdir()):
+            removed_paths.add(dest)
             print(f"[dry-run] would remove empty directory {dest}")
         return 0
     ctx.state[key] = left

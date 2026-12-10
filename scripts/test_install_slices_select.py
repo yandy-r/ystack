@@ -141,6 +141,35 @@ class SelectionTest(unittest.TestCase):
         self.assertEqual({path: path.read_bytes() for path in agents.iterdir()}, before)
         self.assertFalse(self.state_file.exists())
 
+    def test_agents_remove_dry_run_lists_every_empty_directory_the_real_run_removes(self) -> None:
+        args = ("--target", "agents", "--slice", "skills")
+        self.assertEqual(self.run_cli("install", *args, "--entries", "code-review")[0], 0)
+        root = self.home / ".agents"
+        paths = set(self.home.rglob("*"))
+        rc, out, err = self.run_cli("remove", *args, "--dry-run")
+        self.assertEqual(rc, 0, err)
+        previewed = {line.rsplit(" ", 1)[1] for line in out.splitlines() if "would remove empty directory" in line}
+        self.assertEqual(previewed, {str(root / "skills"), str(root)})
+        self.assertEqual(set(self.home.rglob("*")), paths)
+        rc, out, err = self.run_cli("remove", *args)
+        self.assertEqual(rc, 0, err)
+        removed = {line.rsplit(" ", 1)[1] for line in out.splitlines() if "removed empty directory" in line}
+        self.assertEqual(removed, previewed)
+        self.assertFalse(root.exists())
+
+    def test_agents_remove_dry_run_keeps_agents_root_with_foreign_entries(self) -> None:
+        args = ("--target", "agents", "--slice", "skills")
+        self.assertEqual(self.run_cli("install", *args, "--entries", "code-review")[0], 0)
+        root = self.home / ".agents"
+        (root / "plugins").mkdir()
+        rc, out, err = self.run_cli("remove", *args, "--dry-run")
+        self.assertEqual(rc, 0, err)
+        self.assertIn(f"would remove empty directory {root / 'skills'}", out)
+        self.assertNotIn(f"would remove empty directory {root}\n", out)
+        rc, out, err = self.run_cli("remove", *args)
+        self.assertEqual(rc, 0, err)
+        self.assertEqual([p.name for p in root.iterdir()], ["plugins"])
+
     def test_remove_dry_run_preserves_context_with_missing_destination(self) -> None:
         unit = install_slices.SPECS[("codex", "agents")][0]
         key = str(self.home / unit.dest)
