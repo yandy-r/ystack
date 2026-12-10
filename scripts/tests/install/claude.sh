@@ -913,9 +913,19 @@ home="$(new_home)"
 mkdir -p "${home}/.claude/plugins"
 printf '{"version": 2, "plugins": {"ycc-mcp@ycc": [{"scope": "user"}]}}\n' > "${home}/.claude/plugins/installed_plugins.json"
 registry_before="$(cat "${home}/.claude/plugins/installed_plugins.json")"
-install_must_succeed "${home}" sync --target claude --intent mcp
-assert_contains "${INSTALL_OUT}" "ycc-mcp@ycc is also installed at user scope" "project mcp warns about a user-scope ycc-mcp"
-assert_contains "${INSTALL_OUT}" "${hint}" "project mcp prints the global remove command"
+# Without the 'ycc' shortcut on PATH the command names this installer's path.
+no_ycc_path=""
+IFS=: read -r -a path_dirs <<< "${PATH}"
+for dir in "${path_dirs[@]}"; do
+    [[ -n "${dir}" && ! -x "${dir}/ycc" ]] && no_ycc_path="${no_ycc_path:+${no_ycc_path}:}${dir}"
+done
+PATH="${no_ycc_path}" install_must_succeed "${home}" sync --target claude --intent mcp
+assert_contains "${INSTALL_OUT}" "ycc-mcp@ycc is also installed at user scope. Once the project install works" "project mcp warns about a user-scope ycc-mcp"
+assert_contains "${INSTALL_OUT}" "${REPO_REAL}/install.sh ${hint}" "without ycc on PATH the hint names the installer path"
+ycc_bin="${home}/ycc-bin"
+mkdir -p "${ycc_bin}" && printf '#!/usr/bin/env bash\nexit 0\n' > "${ycc_bin}/ycc" && chmod +x "${ycc_bin}/ycc"
+PATH="${ycc_bin}:${PATH}" install_must_succeed "${home}" sync --target claude --intent mcp
+assert_contains "${INSTALL_OUT}" "twice: ycc ${hint}" "with ycc on PATH the hint uses the ycc shortcut"
 calls="$(cat "${home}/claude-calls.log")"
 assert_not_contains "${calls}" "--scope user" "the global-mcp hint makes no user-scope CLI call"
 if [[ "$(cat "${home}/.claude/plugins/installed_plugins.json")" == "${registry_before}" ]]; then

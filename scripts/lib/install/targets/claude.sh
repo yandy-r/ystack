@@ -612,11 +612,15 @@ PY
 
 # claude_mcp_global_hint — after a project-scope mcp install, point at the
 # ycc-mcp@ycc an earlier --global (or pre-project-default) install left at user
-# scope, which loads the same MCP servers twice. Prints a hint only: user scope
-# is never changed here.
+# scope, which would load the same MCP servers twice. Prints a hint only: user
+# scope is never changed here. The project install may have been skipped, failed
+# or only previewed, so the hint asks the user to confirm it first. The command
+# names this installer's path unless the '${CLI_NAME}' shortcut is on PATH.
 claude_mcp_global_hint() {
     claude_user_plugin_installed ycc-mcp || return 0
-    warn "claude: ycc-mcp@ycc is also installed at user scope, so its MCP servers load twice. To keep only the project install, run: ${CLI_NAME:-./install.sh} remove --target claude --only mcp --global"
+    local cli="${CLI_NAME:-ycc}"
+    command -v "${cli}" >/dev/null 2>&1 || cli="$(printf '%q' "${SCRIPT_DIR}/install.sh")"
+    warn "claude: ycc-mcp@ycc is also installed at user scope. Once the project install works, remove the user-scope copy so its MCP servers do not load twice: ${cli} remove --target claude --only mcp --global"
 }
 
 # claude_plugin_step <step> — install or remove the native plugin behind
