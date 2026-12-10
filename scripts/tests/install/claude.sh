@@ -904,6 +904,38 @@ install_must_succeed "${home}" sync --target claude --intent mcp
 calls="$(cat "${home}/claude-calls.log")"
 assert_contains "${calls}" "plugin install ycc-mcp@ycc --scope project" "mcp installs ycc-mcp@ycc at project scope by default"
 if [[ ! -e "${home}/project/.mcp.json" && ! -e "${home}/.claude.json" ]]; then ok "native mcp merges no MCP config"; else ko "native mcp merges no MCP config"; fi
+assert_not_contains "${INSTALL_OUT}" "also installed at user scope" "no global-mcp hint without a user-scope ycc-mcp"
+
+# A ycc-mcp@ycc left at user scope by an earlier --global install: the
+# project-scope install prints the migration hint and changes nothing global.
+hint="remove --target claude --only mcp --global"
+home="$(new_home)"
+mkdir -p "${home}/.claude/plugins"
+printf '{"version": 2, "plugins": {"ycc-mcp@ycc": [{"scope": "user"}]}}\n' > "${home}/.claude/plugins/installed_plugins.json"
+registry_before="$(cat "${home}/.claude/plugins/installed_plugins.json")"
+install_must_succeed "${home}" sync --target claude --intent mcp
+assert_contains "${INSTALL_OUT}" "ycc-mcp@ycc is also installed at user scope" "project mcp warns about a user-scope ycc-mcp"
+assert_contains "${INSTALL_OUT}" "${hint}" "project mcp prints the global remove command"
+calls="$(cat "${home}/claude-calls.log")"
+assert_not_contains "${calls}" "--scope user" "the global-mcp hint makes no user-scope CLI call"
+if [[ "$(cat "${home}/.claude/plugins/installed_plugins.json")" == "${registry_before}" ]]; then
+    ok "the global-mcp hint leaves the plugin registry unchanged"
+else
+    ko "the global-mcp hint leaves the plugin registry unchanged"
+fi
+install_must_succeed "${home}" install --target claude --mcp --dry-run
+assert_contains "${INSTALL_OUT}" "${hint}" "a dry-run project mcp install also prints the hint"
+install_must_succeed "${home}" sync --target claude --intent mcp --global
+assert_not_contains "${INSTALL_OUT}" "${hint}" "a --global mcp install prints no global-mcp hint"
+install_must_succeed "${home}" sync --target claude --intent hooks
+assert_not_contains "${INSTALL_OUT}" "${hint}" "a hooks-only install prints no global-mcp hint"
+
+# Only user-scope state counts: another project's install is not global.
+home="$(new_home)"
+mkdir -p "${home}/.claude/plugins"
+printf '{"version": 2, "plugins": {"ycc-mcp@ycc": [{"scope": "project", "projectPath": "/elsewhere"}]}}\n' > "${home}/.claude/plugins/installed_plugins.json"
+install_must_succeed "${home}" sync --target claude --intent mcp
+assert_not_contains "${INSTALL_OUT}" "${hint}" "no global-mcp hint for a project-scope ycc-mcp elsewhere"
 
 home="$(new_home)"
 install_must_succeed "${home}" sync --target claude --intent mcp --global

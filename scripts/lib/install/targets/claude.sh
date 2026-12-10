@@ -591,6 +591,34 @@ claude_user_install_plugin() {
         || warn "plugin install returned non-zero — check 'claude plugin list'"
 }
 
+# claude_user_plugin_installed <plugin> — true when Claude's plugin registry
+# (~/.claude/plugins/installed_plugins.json) records <plugin>@ycc at user
+# scope. Read-only; an unreadable registry counts as not installed.
+claude_user_plugin_installed() {
+    python3 - "${HOME}/.claude/plugins/installed_plugins.json" "$1@ycc" <<'PY'
+import json
+import sys
+from pathlib import Path
+
+try:
+    plugins = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8")).get("plugins")
+except (OSError, ValueError, AttributeError):
+    sys.exit(1)
+entries = plugins.get(sys.argv[2]) if isinstance(plugins, dict) else None
+users = [e for e in entries or [] if isinstance(e, dict) and e.get("scope") == "user"]
+sys.exit(0 if isinstance(entries, list) and users else 1)
+PY
+}
+
+# claude_mcp_global_hint — after a project-scope mcp install, point at the
+# ycc-mcp@ycc an earlier --global (or pre-project-default) install left at user
+# scope, which loads the same MCP servers twice. Prints a hint only: user scope
+# is never changed here.
+claude_mcp_global_hint() {
+    claude_user_plugin_installed ycc-mcp || return 0
+    warn "claude: ycc-mcp@ycc is also installed at user scope, so its MCP servers load twice. To keep only the project install, run: ${CLI_NAME:-./install.sh} remove --target claude --only mcp --global"
+}
+
 # claude_plugin_step <step> — install or remove the native plugin behind
 # <step> (mcp → ycc-mcp, hooks → ycc-hooks) at the step's scope: project
 # through the guarded project declaration route, user (--global) through the
@@ -608,6 +636,7 @@ claude_plugin_step() {
         printf '\n%sClaude: %s %s@ycc at project scope (%s)%s\n' "${BOLD}" "${verb}" "${plugin}" "$(project_root)" "${NC}"
         if [[ "${verb}" == install ]]; then
             claude_project_install_plugin "${plugin}"
+            if [[ "${step}" == mcp ]]; then claude_mcp_global_hint; fi
         else
             claude_project_remove_plugin "${plugin}"
         fi
