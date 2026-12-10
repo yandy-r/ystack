@@ -11,7 +11,8 @@
 //   render  --input <file.svg|file.html> --out <file.png> [--width <px>]
 //           Render a local SVG/HTML file (e.g. a benchmark chart) to PNG.
 //
-// Playwright is resolved from the current project first, then globally.
+// Playwright must be installed in the current project (resolved from the
+// working directory); a global install is not searched.
 // Exit codes: 0 success, 1 usage or runtime error.
 
 import { createRequire } from 'node:module';
@@ -52,24 +53,16 @@ function need(opts, ...keys) {
   for (const k of keys) if (!opts[k]) die(`missing --${k}`);
 }
 
-async function loadPlaywright() {
-  const attempts = [
-    () => createRequire(join(process.cwd(), 'package.json'))('playwright'),
-    () => createRequire(join(process.cwd(), 'package.json'))('@playwright/test'),
-    () => createRequire(import.meta.url)('playwright'),
-  ];
-  for (const attempt of attempts) {
+function loadPlaywright() {
+  const projectRequire = createRequire(join(process.cwd(), 'package.json'));
+  for (const name of ['playwright', '@playwright/test']) {
     try {
-      return attempt();
+      return projectRequire(name);
     } catch {
-      // try the next resolution strategy
+      // try the next package name
     }
   }
-  try {
-    return await import('playwright');
-  } catch {
-    die('Playwright not found. Install it in the project (npm i -D playwright && npx playwright install chromium) or globally.');
-  }
+  die('Playwright not found in this project. Install it here: npm i -D playwright && npx playwright install chromium');
 }
 
 function slug(text) {
@@ -106,7 +99,7 @@ async function shoot(opts) {
   const viewports = spec.viewports ?? DEFAULT_VIEWPORTS;
   const outDir = resolve(opts.out);
   mkdirSync(outDir, { recursive: true });
-  const { chromium } = await loadPlaywright();
+  const { chromium } = loadPlaywright();
   const browser = await chromium.launch();
   const written = [];
   try {
@@ -261,7 +254,7 @@ async function compose(opts) {
   const before = pngs(opts.before);
   const after = pngs(opts.after);
   const names = [...new Set([...before, ...after])].sort();
-  const { chromium } = await loadPlaywright();
+  const { chromium } = loadPlaywright();
   const browser = await chromium.launch();
   const summary = [];
   try {
@@ -292,7 +285,7 @@ async function render(opts) {
   need(opts, 'input', 'out');
   const input = resolve(opts.input);
   if (!existsSync(input)) die(`no such file: ${input}`);
-  const { chromium } = await loadPlaywright();
+  const { chromium } = loadPlaywright();
   const browser = await chromium.launch();
   try {
     const page = await browser.newPage({ viewport: { width: Number(opts.width ?? 1000), height: 600 }, deviceScaleFactor: 2 });
