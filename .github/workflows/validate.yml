@@ -69,6 +69,7 @@ jobs:
           ln -sf /bin/bash "$shim/bash"
           echo "$shim" >> "$GITHUB_PATH"
 
+      # The suites that exercise ycc/skills/_shared/scripts with BASH_BIN.
       - name: Run shared helper suites under bash 3.2
         env:
           BASH_BIN: /bin/bash
@@ -81,8 +82,7 @@ jobs:
             test-artifact-store-pointer \
             test-artifact-body \
             test-collect-linear-keys \
-            test-implement-plan-scripts \
-            test-release-signals; do
+            test-implement-plan-scripts; do
             echo "::group::${suite}"
             /bin/bash "scripts/${suite}.sh" || failed+=("${suite}")
             echo "::endgroup::"
