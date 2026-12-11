@@ -16,6 +16,8 @@
 # against runner-image drift (OS, Homebrew, Python, bubblewrap, AppArmor).
 # Bumping or adding an omp version means adding its checksums below. All
 # triggers exercise the full matrix.
+# omp 19.x is not in the matrix yet: on 19.4.11 the coexistence, scripted-sessions
+# and runtime-contract-spike harnesses fail on omp 19 behaviour changes (YAN-3389).
 #
 # Harnesses run here (see docs/internal/omp-acceptance.md):
 #   scripts/test-omp-native-packages.sh

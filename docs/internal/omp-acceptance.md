@@ -121,7 +121,9 @@ cron, pushes/PRs touching `scripts/*omp*`, `ycc/**`,
 `packages/omp/**`, `.omp-plugin/**`, the workflow itself and related paths, and
 `workflow_dispatch` (with an optional harness allow-list). Matrix: `ubuntu-latest`
 and `macos-latest`, omp `18.12.2` (the `MIN_OMP_VERSION` floor), `18.12.6` and `18.16.0`,
-`fail-fast: false`.
+`fail-fast: false`. omp 19.x stays out of the matrix until the coexistence,
+scripted-sessions and runtime-contract-spike harnesses handle omp 19 behaviour
+changes (YAN-3389); the built-in pin already covers omp 19.4.11.
 
 | Harness                              | In CI | Notes                                                                                                                                                                                          |
 | ------------------------------------ | ----- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
