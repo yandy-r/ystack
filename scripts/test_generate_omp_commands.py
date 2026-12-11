@@ -169,6 +169,14 @@ class FailureTest(FixtureTestCase):
                 self.assertIn(name, omp.OMP_BUILTIN_COMMANDS)
                 self.assert_fails(f"namespace '{name}' is an OMP built-in", namespace=name)
 
+    def test_omp_19_builtins_are_pinned_and_rejected(self) -> None:
+        # omp 19.x built-ins; CI's live drift guard only runs omp 18.x (YAN-3389), so
+        # only this test catches one of them dropping out of the pin.
+        for name in ("ultrafast", "cd", "perf", "sampling"):
+            with self.subTest(name=name):
+                self.assertIn(name, omp.OMP_BUILTIN_COMMANDS)
+                self.assert_fails(f"namespace '{name}' is an OMP built-in", namespace=name)
+
     def test_empty_description(self) -> None:
         write(self.src / "helper/SKILL.md", HELPER_SKILL.replace("Helper skill.", "''"))
         self.assert_fails("commands/helper.md", "non-empty string description")
