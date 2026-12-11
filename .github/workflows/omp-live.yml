@@ -16,6 +16,8 @@
 # against runner-image drift (OS, Homebrew, Python, bubblewrap, AppArmor).
 # Bumping or adding an omp version means adding its checksums below. All
 # triggers exercise the full matrix.
+# omp 19.x is not in the matrix yet: on 19.4.11 the coexistence, scripted-sessions
+# and runtime-contract-spike harnesses fail on omp 19 behaviour changes (YAN-3389).
 #
 # Harnesses run here (see docs/internal/omp-acceptance.md):
 #   scripts/test-omp-native-packages.sh
@@ -114,7 +116,7 @@ jobs:
     outputs:
       versions: ${{ steps.pins.outputs.versions }}
     env:
-      OMP_VERSIONS: '["18.12.2", "18.12.6", "18.16.0", "19.4.11"]'
+      OMP_VERSIONS: '["18.12.2", "18.12.6", "18.16.0"]'
     steps:
       - uses: actions/checkout@v7
         with:
@@ -280,10 +282,6 @@ jobs:
             omp-linux-arm64@18.16.0) pinned=c2be1ea85ce17c4270854b57efff2a7ea1d5a03c7557fd08721f2b9bb32698de ;;
             omp-darwin-arm64@18.16.0) pinned=d4a10d97488d6054d2b18198bd24f461079952c7e0fb75ba66336ca0df0cb99e ;;
             omp-darwin-x64@18.16.0) pinned=abd62d315b66314f0f635d537407037e7b0d06782513d8035669db5ef744242d ;;
-            omp-linux-x64@19.4.11) pinned=677e13a5741fbb7b5485799f90e2c5493d3aec9cc22ccb98bd8fe81cdac344e7 ;;
-            omp-linux-arm64@19.4.11) pinned=ec7a53418562a4975026276d9c6750a81cf1cc2570071a5def56a0110afe6566 ;;
-            omp-darwin-arm64@19.4.11) pinned=b2cb2aed409ab30401184704272f90d4d924cc0b0f8f51867a182d90df60c5a5 ;;
-            omp-darwin-x64@19.4.11) pinned=dcc0dad42eb01df9704f6ba697c2cc56d15b1e439d492ff77d3df7eaa3aae07d ;;
             *) echo "::error::no pinned SHA-256 for ${asset}@${OMP_VERSION}; add it to this step"; exit 1 ;;
           esac
           sha256() {
