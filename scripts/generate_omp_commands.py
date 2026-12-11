@@ -43,10 +43,10 @@ COMMAND_NAME = re.compile(r"^[a-z0-9][a-z0-9-]*$")
 # packages/coding-agent/src/slash-commands/*.ts (BUILTIN_SLASH_COMMAND_RESERVED_NAMES:
 # every top-level `name:` and `aliases:` entry in the builtin-*.ts registries and
 # seance.ts), plus later additions: omp 18.16.0 adds the TUI-only `local` and the
-# `subagents` alias of `hub`; omp 18.22.2 adds `commit`; omp 19.4.1 adds `ultrafast`. Built-ins dispatch before file
-# commands and parse the name up to the first whitespace or colon, so the namespace must
-# not be one of these, and no `ycc:<name>` may equal one (the `force:` alias contains a
-# colon). scripts/omp_builtin_commands.py checks this pin against a live omp's RPC
+# `subagents` alias of `hub`; omp 18.22.2 adds `commit`; omp 19.4.1 adds `ultrafast`;
+# omp 19.4.11 adds `cd`, `perf` and `sampling`. Built-ins dispatch before file commands
+# and parse the name up to the first whitespace or colon, so the namespace must not be
+# one of these, and no `ycc:<name>` may equal one (the `force:` alias contains a colon). scripts/omp_builtin_commands.py checks this pin against a live omp's RPC
 # `get_available_commands` (validate.sh --only omp); RPC omits TUI-only built-ins such as
 # `local` and `subagents`, so those are pinned by hand.
 OMP_BUILTIN_COMMANDS: frozenset[str] = frozenset(
@@ -57,6 +57,7 @@ OMP_BUILTIN_COMMANDS: frozenset[str] = frozenset(
         "branch",
         "browser",
         "btw",
+        "cd",
         "changelog",
         "cleanse",
         "clear",
@@ -106,6 +107,7 @@ OMP_BUILTIN_COMMANDS: frozenset[str] = frozenset(
         "omfg",
         "open",
         "pause",
+        "perf",
         "pin",
         "plan",
         "plan-review",
@@ -125,6 +127,7 @@ OMP_BUILTIN_COMMANDS: frozenset[str] = frozenset(
         "resume",
         "retry",
         "rewind",
+        "sampling",
         "seance",
         "security",
         "session",
