@@ -27,7 +27,8 @@ S1 scope guard (YAN-1540): a git-cleanup subagent runs `git --version`; a chain 
    out-of-scope `touch` is blocked with the `ycc scope guard` reason and leaves no file; a
    direct and an xd:// MCP call are blocked. library-docs-writer calls both declared context7
    tools (direct and xd://), is blocked on mcp__ycc_mcp_smoke_ping and has no bash tool. The main
-   session runs bash and the smoke MCP tool unguarded.
+   session runs bash and the smoke MCP tool unguarded. omp 19 dropped xd://, so there every MCP
+   call is direct, and a task batch runs in the background: its <task-result> deliveries count.
 S2 --plugin-dir packages/omp/ycc in a fresh home (no install) loads the agents but not the
    guard: the same out-of-scope chain runs and writes its file.
 S3 TTSR (YAN-1546): writes to first.py, second.py and third.go persist exactly one

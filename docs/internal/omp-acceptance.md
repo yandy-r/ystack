@@ -120,10 +120,23 @@ checksum or `omp --version` does not match the pin, then runs
 cron, pushes/PRs touching `scripts/*omp*`, `ycc/**`,
 `packages/omp/**`, `.omp-plugin/**`, the workflow itself and related paths, and
 `workflow_dispatch` (with an optional harness allow-list). Matrix: `ubuntu-latest`
-and `macos-latest`, omp `18.12.2` (the `MIN_OMP_VERSION` floor), `18.12.6` and `18.16.0`,
-`fail-fast: false`. omp 19.x stays out of the matrix until the coexistence,
-scripted-sessions and runtime-contract-spike harnesses handle omp 19 behaviour
-changes (YAN-3389); the built-in pin already covers omp 19.4.11.
+and `macos-latest`, omp `18.12.2` (the `MIN_OMP_VERSION` floor), `18.12.6`, `18.16.0` and
+`19.4.11`, `fail-fast: false`.
+
+omp 19 changed behaviour the harnesses check, so they branch on it (YAN-3389):
+
+- omp 19 has no `enabledProviders` setting (`omp config set` reports `Unknown setting`) and never
+  reads `~/.claude`, `~/.codex`, `~/.cursor` or `~/.config/opencode`, or a project's
+  `.claude/hooks`, live; it offers a one-time interactive copy/symlink migration instead.
+  Coexistence C3/C4/C7 and the spike's import step assert that nothing foreign loads.
+  C7 also seeds a native `.omp/hooks/pre` hook on every version.
+- A `task` batch runs in the background: the tool result reads `Spawned N background agents`
+  (or `Spawned agent ...` for one) and each `<task-result ... status="completed">` arrives in a
+  later system notice. `omp_scripted_smoke.py` reads completions from either place.
+- The `xd://<tool>` device route is gone, so S1 calls the MCP tools directly on omp 19.
+- The agent listing prints `(read-only, no edits)` rather than `(READ-ONLY`, `/reload-plugins`
+  answers `Reloaded plugin skills and slash commands.`, and a session dir holds a
+  `<session>/changes.jsonl` artifact beside `<session>.jsonl`.
 
 | Harness                              | In CI | Notes                                                                                                                                                                                          |
 | ------------------------------------ | ----- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
