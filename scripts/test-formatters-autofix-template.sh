@@ -432,6 +432,39 @@ else
   fail "push: re-check with full object IDs"; sed 's/^/    /' "${SCRATCH}/out" >&2
 fi
 
+# Lease (ITC-1469): the push leases on PR_HEAD_SHA, the head the format job checked
+# out. If the author moved the branch since then, the autofix commit must not land:
+# not on a branch reset to an ancestor (that would restore the removed commits), and
+# not on a deleted branch (that would recreate it).
+lease_wt="${SCRATCH}/lease-wt"
+git clone -q "$origin" "$lease_wt"
+git -C "$lease_wt" checkout -q "$head_sha"
+printf 'later\n' >"${lease_wt}/later.txt"
+git -C "$lease_wt" add later.txt
+git -C "$lease_wt" commit -q -m "later"
+later_sha="$(git -C "$lease_wt" rev-parse HEAD)"
+git -C "$lease_wt" push -q "$origin" HEAD:refs/heads/lease-keep
+rt_lease="$(make_patch lease "printf 'a = 1\n' > src/app.txt")"
+stage "$rt_lease"
+lease_env=("${push_env[@]}"); lease_env[4]="PR_HEAD_SHA=${later_sha}"
+git -C "$origin" update-ref refs/heads/feature "$head_sha"
+if run_step "$push_sh" "$rt_lease" "${lease_env[@]}" >"${SCRATCH}/out" 2>&1; then
+  fail "push: must refuse a branch reset to an ancestor"
+elif [[ "$(git -C "$origin" rev-parse refs/heads/feature)" == "$head_sha" ]]; then
+  pass "push: refuses a branch reset to an ancestor without restoring commits"
+else
+  fail "push: reset branch"; sed 's/^/    /' "${SCRATCH}/out" >&2
+fi
+git -C "$origin" update-ref -d refs/heads/feature
+if run_step "$push_sh" "$rt_lease" "${lease_env[@]}" >"${SCRATCH}/out" 2>&1; then
+  fail "push: lease must refuse to recreate a deleted branch"
+elif ! git -C "$origin" rev-parse -q --verify refs/heads/feature >/dev/null; then
+  pass "push: lease refuses to recreate a deleted branch"
+else
+  fail "push: deleted branch"; sed 's/^/    /' "${SCRATCH}/out" >&2
+fi
+git -C "$origin" update-ref refs/heads/feature "$head_sha"
+
 # --- actionlint, when it is already installed. ---
 # The push job's actions are SHA-pinned, so actionlint does not check their inputs
 # against its bundled (stale) metadata; the structure check above covers the mint inputs.
