@@ -160,6 +160,23 @@ has() {
       die "$label: expected output to contain '$tok' (see $root/transcript.log)"
   done
 }
+# hasi LABEL TOKENS: has, ignoring case (omp 18 prints `(READ-ONLY`, omp 19 `(read-only, no edits)`).
+hasi() {
+  local label=$1; shift
+  for tok in "$@"; do
+    grep -qiF -- "$tok" "$root/logs/$label.stdout" "$root/logs/$label.stderr" ||
+      die "$label: expected output to contain '$tok', ignoring case (see $root/transcript.log)"
+  done
+}
+# hasone LABEL TOKENS: at least one token (wording that changed between omp 18 and 19).
+hasone() {
+  local label=$1; shift
+  local tok
+  for tok in "$@"; do
+    grep -qF -- "$tok" "$root/logs/$label.stdout" "$root/logs/$label.stderr" && return 0
+  done
+  die "$label: expected output to contain one of: $* (see $root/transcript.log)"
+}
 lacks() {
   local label=$1; shift
   for tok in "$@"; do
@@ -376,8 +393,9 @@ log 'PASS install: dry-run writes nothing; user install -> cache/plugins/<mkt>__
 # 3. Runtime discovery without inference (RPC introspection, TTSR).
 rpc rpc-user
 has rpc-user '"name":"skill:spike-skill"' '"name":"ycc-spike:spike-cmd"' '"name":"spike-ext"' \
-  '"name":"spike-hook-cmd"' 'AGENTMARK' 'ALWAYSRULEMARK' 'TOOLMARK' 'spike-agent` (READ-ONLY' \
+  '"name":"spike-hook-cmd"' 'AGENTMARK' 'ALWAYSRULEMARK' 'TOOLMARK' \
   'mcp__ycc_spike_spikemcp_spikemcp_ping' 'mcp__ycc_spike_spikeclaude_spikeclaude_ping'
+hasi rpc-user 'spike-agent` (read-only'
 # Load-time guard only: no tool call runs in this RPC session, so a pre-hook could not
 # fire here even if shell hooks were supported. The unsupported verdict is doc-sourced.
 absent "$root/hook-ran"
@@ -410,7 +428,9 @@ assert_rc 0 enable
 rpc_pre=('{"id":"reload","type":"prompt","message":"/reload-plugins"}')
 rpc rpc-reload
 rpc_pre=()
-has rpc-reload 'Plugins reloaded.' '"agentInvoked":false' '"name":"skill:spike-skill"'
+has rpc-reload '"agentInvoked":false' '"name":"skill:spike-skill"'
+# omp 18: "Plugins reloaded."; omp 19: "Reloaded plugin skills and slash commands. ...".
+hasone rpc-reload 'Plugins reloaded.' 'Reloaded plugin skills and slash commands.'
 log 'PASS toggle: disable hides skill/agent/MCP/TTSR; enable restores; /reload-plugins over RPC is a builtin command (agentInvoked=false)'
 
 # 5. Upgrade: catalog-only bump is ignored when plugin.json carries a version.
@@ -609,18 +629,26 @@ has rpc-foreign-default 'skill:agents-home-skill' 'mcp__nativemcp_ping' 'NATIVE-
 lacks rpc-foreign-default 'skill:claude-home-skill' 'skill:codex-home-skill' 'skill:opencode-home-skill' \
   'skill:cursor-home-skill' 'mcp__codextoml_ping' 'mcp__cursormcp_ping' 'mcp__opencodemcp_ping' 'claudeonly_ping'
 o optin config set enabledProviders '["*"]'
-assert_rc 0 'config set enabledProviders'
-rpc rpc-foreign-all
-has rpc-foreign-all 'skill:claude-home-skill' 'skill:codex-home-skill' 'skill:opencode-home-skill' \
-  'mcp__codextoml_ping' 'mcp__cursormcp_ping' 'mcp__opencodemcp_ping' 'NATIVE-WINS' 'nativeclaudejson_ping' \
-  'claudeonly_ping'
-lacks rpc-foreign-all 'skill:cursor-home-skill' 'mcp__claudejson_ping'
-o optin-claude config set enabledProviders '["claude"]'
-assert_rc 0 'config set enabledProviders claude'
-rpc rpc-foreign-claude
-has rpc-foreign-claude 'skill:claude-home-skill' 'claudeonly_ping'
-lacks rpc-foreign-claude 'skill:codex-home-skill' 'mcp__codextoml_ping' 'mcp__cursormcp_ping' 'mcp__claudejson_ping'
-log 'PASS import: default loads only ~/.agents + native; enabledProviders opt-in loads ~/.claude, ~/.codex, ~/.config/opencode skills and ~/.claude.json (non-shadowed claudeonly)/~/.codex/config.toml/~/.cursor/mcp.json/opencode.json MCP; ~/.cursor/skills never; same-name native skill/MCP wins'
+if ((rc == 0)); then
+  # omp 18.x: enabledProviders opts each foreign provider in, live.
+  rpc rpc-foreign-all
+  has rpc-foreign-all 'skill:claude-home-skill' 'skill:codex-home-skill' 'skill:opencode-home-skill' \
+    'mcp__codextoml_ping' 'mcp__cursormcp_ping' 'mcp__opencodemcp_ping' 'NATIVE-WINS' 'nativeclaudejson_ping' \
+    'claudeonly_ping'
+  lacks rpc-foreign-all 'skill:cursor-home-skill' 'mcp__claudejson_ping'
+  o optin-claude config set enabledProviders '["claude"]'
+  assert_rc 0 'config set enabledProviders claude'
+  rpc rpc-foreign-claude
+  has rpc-foreign-claude 'skill:claude-home-skill' 'claudeonly_ping'
+  lacks rpc-foreign-claude 'skill:codex-home-skill' 'mcp__codextoml_ping' 'mcp__cursormcp_ping' 'mcp__claudejson_ping'
+  log 'PASS import: default loads only ~/.agents + native; enabledProviders opt-in loads ~/.claude, ~/.codex, ~/.config/opencode skills and ~/.claude.json (non-shadowed claudeonly)/~/.codex/config.toml/~/.cursor/mcp.json/opencode.json MCP; ~/.cursor/skills never; same-name native skill/MCP wins'
+else
+  # omp 19 removed the live opt-in: the setting is unknown, and foreign config only
+  # reaches omp through its one-time interactive copy/symlink migration (YAN-3389).
+  assert_rc 1 'config set enabledProviders (omp 19+: unknown setting)'
+  has optin 'Unknown setting: enabledProviders'
+  log 'PASS import: default loads only ~/.agents + native, never ~/.claude, ~/.codex, ~/.cursor or ~/.config/opencode skills or MCP; same-name native skill/MCP wins; omp 19+ has no enabledProviders opt-in (Unknown setting)'
+fi
 
 # 12. Agent `model:` dialect and registration without package.json.
 # A probe extension (`-e`) calls omp's own task-agent discovery (internal module

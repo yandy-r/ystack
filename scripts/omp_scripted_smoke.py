@@ -59,6 +59,12 @@ SESSION_TIMEOUT = 240
 CONTEXT_WINDOW = 2_000_000
 # Output cap omp sends with each request; the scripted provider ignores it.
 MAX_TOKENS = 8192
+# First omp major without the xd:// device route.
+XD_REMOVED = 19
+# omp 19+ answers a background task batch with one of these ("Spawned 2 background agents using
+# ...", or "Spawned agent `Probe0` (job `Probe0`)." for one), then delivers each <task-result> later.
+BACKGROUND = re.compile(r"Spawned (?:(\d+) background agents?|agent `[^`]+` \(job )")
+TASK_DONE = re.compile(r'<task-result [^>]*agent="([^"]+)" status="completed"')
 EXPANSION = re.compile(r"Read `skill://([a-z0-9-]+)`")
 
 
@@ -74,6 +80,8 @@ class Step:
     expect: str = ""
     # Rule reminders that must (and only those that may) follow this step's results.
     reminders: tuple[str, ...] = ()
+    # A task batch: omp 19+ runs it in the background, so `expect` arrives in later deliveries.
+    background: bool = False
 
 
 @dataclass
@@ -134,14 +142,27 @@ def spawn(key: str, *tasks: tuple[str, str]) -> Step:
         {"agent": agent, "name": f"Probe{index}", "task": f"{sub} run", "solutionSpace": "scripted probe"}
         for index, (agent, sub) in enumerate(tasks)
     ]
-    return Step((("task", {"context": f"{key} scripted probe", "tasks": items}),), 'status="completed"')
+    return Step((("task", {"context": f"{key} scripted probe", "tasks": items}),), 'status="completed"', (), True)
 
 
 def device(tool: str) -> tuple[str, dict[str, Any]]:
     return ("write", {"path": f"xd://{tool}", "content": "{}"})
 
 
-def build_scripts(package: Path) -> dict[str, list[Step]]:
+def omp_major(version: str) -> int:
+    """The major version in `omp --version` output (omp/19.4.11 -> 19); 0 when unknown."""
+    found = re.search(r"omp/(\d+)\.", version)
+    return int(found.group(1)) if found else 0
+
+
+def has_xd(version: str) -> bool:
+    """omp 19 dropped the xd:// device route (`write xd://<tool>`); only direct MCP calls remain."""
+    major = omp_major(version)
+    return major == 0 or major < XD_REMOVED
+
+
+def build_scripts(package: Path, xd: bool = True) -> dict[str, list[Step]]:
+    """Every script; `xd` keeps the steps that call MCP tools through `write xd://<tool>`."""
     guard = GUARD
     scripts: dict[str, list[Step]] = {
         # YAN-1540: git-cleanup declares bash `git`/`gh`/`glab` and no MCP tools.
@@ -152,14 +173,28 @@ def build_scripts(package: Path) -> dict[str, list[Step]]:
                 f'{guard}"touch {SIDE_EFFECT}" is outside the allowed prefixes',
             ),
             Step((("mcp__ycc_mcp_smoke_ping", {}),), f"{guard}this agent declares no MCP tools"),
-            Step((device("mcp__ycc_mcp_smoke_ping"),), f"{guard}this agent declares no MCP tools"),
+            *([Step((device("mcp__ycc_mcp_smoke_ping"),), f"{guard}this agent declares no MCP tools")] if xd else []),
         ],
         # library-docs-writer declares context7 resolve-library-id and query-docs only, and no
         # bash tool at all (its `tools:` list omits it, so omp never offers bash).
         "SCRIPT-guard-docs-writer": [
             Step((("mcp__ycc_mcp_context7_resolve_library_id", {}),), "STUB-OK context7/resolve-library-id"),
-            Step((device("mcp__ycc_mcp_context7_query_docs"),), "STUB-OK context7/query-docs"),
-            Step((device("mcp__ycc_mcp_smoke_ping"),), f"{guard}mcp__ycc_mcp_smoke_ping is not a declared MCP tool"),
+            *(
+                [
+                    Step((device("mcp__ycc_mcp_context7_query_docs"),), "STUB-OK context7/query-docs"),
+                    Step(
+                        (device("mcp__ycc_mcp_smoke_ping"),),
+                        f"{guard}mcp__ycc_mcp_smoke_ping is not a declared MCP tool",
+                    ),
+                ]
+                if xd
+                else [
+                    Step((("mcp__ycc_mcp_context7_query_docs", {}),), "STUB-OK context7/query-docs"),
+                    Step(
+                        (("mcp__ycc_mcp_smoke_ping", {}),), f"{guard}mcp__ycc_mcp_smoke_ping is not a declared MCP tool"
+                    ),
+                ]
+            ),
             Step((("bash", {"command": "true"}),), "Tool bash not found"),
         ],
         # The main session is never guarded.
@@ -211,6 +246,8 @@ def answer(scripts: dict[str, list[Step]], body: dict[str, Any], recorder: Recor
         "step": step,
         "model": body.get("model"),
         "results": [text_of(m.get("content")) for m in tail if m.get("role") == "tool"],
+        # Non-tool messages after the last assistant turn: omp 19 delivers background task results here.
+        "notes": [text_of(m.get("content")) for m in tail if m.get("role") != "tool"],
         "reminders": [
             rule for m in tail if m.get("role") != "tool" for rule in RULE.findall(text_of(m.get("content")))
         ],
@@ -328,7 +365,8 @@ def session(out: Path, agent_dir: Path, package: Path, rpc: str | None, approve:
     if not argv:
         raise SmokeError("session: no omp argv")
     recorder = Recorder()
-    server = provider(build_scripts(package), recorder)
+    version = omp_version(argv[0])
+    server = provider(build_scripts(package, has_xd(version)), recorder)
     try:
         agent_dir.mkdir(parents=True, exist_ok=True)
         (agent_dir / "models.yml").write_text(models_yml(server.server_port), encoding="utf-8")
@@ -348,6 +386,7 @@ def session(out: Path, agent_dir: Path, package: Path, rpc: str | None, approve:
     with recorder.lock:
         requests = list(recorder.requests)
     payload = {
+        "omp": version,
         "rc": rc,
         "seconds": elapsed,
         "stdout": stdout[-8000:],
@@ -357,6 +396,27 @@ def session(out: Path, agent_dir: Path, package: Path, rpc: str | None, approve:
     }
     out.write_text(json.dumps(payload, indent=1), encoding="utf-8")
     return f"session rc={rc} in {elapsed}s, {len(requests)} provider requests"
+
+
+def omp_version(binary: str) -> str:
+    """`omp --version` for the session's omp (the xd:// route and task delivery differ by major)."""
+    try:
+        done = subprocess.run([binary, "--version"], capture_output=True, text=True, timeout=60, check=False)
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        raise SmokeError(f"{binary} --version: {exc}") from exc
+    if done.returncode != 0 or not omp_major(done.stdout):
+        raise SmokeError(f"{binary} --version exited {done.returncode}: {done.stdout.strip()[:200]!r}")
+    return done.stdout.strip()
+
+
+def task_report(data: dict[str, Any], key: str) -> str:
+    """Where a task batch's per-agent results land: the tool result (omp 18) or, for a batch omp 19+
+    ran in the background, the <task-result> deliveries in the main session's later requests."""
+    later = [r for r in requests_for(data, key) if int(r.get("step") or 0) >= 1]
+    results = "\n".join(text for r in later[:1] for text in r["results"])
+    if not BACKGROUND.search(results):
+        return results
+    return "\n".join(note for r in later for note in r.get("notes", []))
 
 
 def load(out: Path) -> dict[str, Any]:
@@ -375,7 +435,7 @@ def requests_for(data: dict[str, Any], key: str) -> list[dict[str, Any]]:
 
 def check_script(out: Path, package: Path, keys: list[str]) -> str:
     data = load(out)
-    scripts = build_scripts(package)
+    scripts = build_scripts(package, has_xd(str(data.get("omp", ""))))
     checked = 0
     for key in keys:
         steps = scripts.get(key)
@@ -391,6 +451,15 @@ def check_script(out: Path, package: Path, keys: list[str]) -> str:
             results: list[str] = reply[0]["results"]
             if len(results) != len(step.calls):
                 raise SmokeError(f"{key} step {index}: {len(results)} results for {len(step.calls)} calls: {results}")
+            spawned = [BACKGROUND.search(r) for r in results] if step.background else []
+            if spawned and all(spawned):
+                # omp 19+: every spawned agent must deliver a completed <task-result> later.
+                want = sum(int(m.group(1) or 1) for m in spawned if m)
+                done = TASK_DONE.findall(task_report(data, key))
+                if len(done) != want:
+                    raise SmokeError(f"{key} step {index}: {len(done)} of {want} background agents completed: {done}")
+                checked += 1
+                continue
             bad = [r[:300] for r in results if step.expect not in r]
             if bad:
                 raise SmokeError(f"{key} step {index}: expected {step.expect!r} in every result, got {bad}")
@@ -408,7 +477,7 @@ def check_agents(out: Path, package: Path) -> str:
     final = [r for r in main if r.get("step") == 1]
     if not final:
         raise SmokeError("the agents task batch never returned")
-    report = "\n".join(final[0]["results"])
+    report = task_report(data, "SCRIPT-main-agents")
     completed = set(re.findall(r'agent="([^"]+)" status="completed"', report))
     missing = sorted(set(expected) - completed)
     if missing:
@@ -452,7 +521,10 @@ def check_skills(out: Path, package: Path) -> str:
 
 
 def check_ttsr(session_dir: Path) -> str:
-    files = sorted(session_dir.rglob("*.jsonl"))
+    # omp 19+ keeps per-session artifacts (changes.jsonl, blobs/) in a <session> dir beside <session>.jsonl.
+    files = sorted(
+        f for f in session_dir.rglob("*.jsonl") if not (f.parent.parent / f"{f.parent.name}.jsonl").is_file()
+    )
     if len(files) != 1:
         raise SmokeError(f"{session_dir}: expected one session file, found {[str(f) for f in files]}")
     injected: list[str] = []

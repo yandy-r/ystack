@@ -28,12 +28,14 @@ Cases:
   C4 enabledProviders ["*"] + Claude/Codex/Cursor/opencode skills, agents, commands, MCP and
      rules: W4 and W1 (codex/, opencode/); each MCP connection once, one context file, the
      documented winners (Claude skills hold bare names, agents only from ycc)
+     omp 19+ has no enabledProviders and reads no foreign config live: C3 still proves no
+     duplicate; C4 expects W1 without W4 and only the ycc package and native files
   C5 --project install + project .omp/skills/plan: bare plan is native:project; the user
      install is shadowed by the project install
   C6 OMP_PROFILE=work sees no ycc (plugins are per profile)
-  C7 hostile project (hook, extension, .mcp.json, project plugin MCP, extensions:): every
-     marker by default; none under --no-extensions --config <mcp.enableProjectConfig: false>,
-     with ycc and its opted-in ycc-mcp servers still loaded
+  C7 hostile project (.omp and, on omp 18, .claude hooks, extension, .mcp.json, project plugin
+     MCP, extensions:): every marker by default; none under --no-extensions --config
+     <mcp.enableProjectConfig: false>, with ycc and its opted-in ycc-mcp servers still loaded
   C8 remove --target omp --only base (--project, then user): no .omp/plugins residue,
      config.yml back to its pre-install bytes, ~/.agents skills bare again
 --keep    Retain the sandbox and transcript (always retained when a check fails).
@@ -343,6 +345,35 @@ def mixed(path, shipped, agents):
             f"({dict(providers)})")
 
 
+def native(path, shipped, skills, agents):
+    """C4 on omp 19+: no live foreign discovery, so only the ycc package and native files load."""
+    data, _ = probe(path)
+    foreign_dirs = ("/.claude/", "/.codex/", "/.cursor/", "/.config/opencode/")
+    leftover = aliases(data, "agents", "codex", "opencode")
+    foreign = [s["path"] for s in data["skills"] + data["agents"] if any(d in s["path"] for d in foreign_dirs)]
+    if leftover or foreign or data["skillWarnings"]:
+        fail(f"{path}: aliases {leftover[:5]}, foreign {foreign[:3]}, warnings {data['skillWarnings'][:2]}")
+    if len(data["skills"]) != int(skills):
+        fail(f"{path}: {len(data['skills'])} skills, expected the ycc package set ({skills})")
+    if len(data["agents"]) != int(agents) or any("/plugins/cache/" not in a["path"] for a in data["agents"]):
+        fail(f"{path}: agents not exactly the ycc package set: {len(data['agents'])}")
+    contexts = data["caps"]["context-files"]["items"]
+    if len([c for c in contexts if c.get("level") == "user"]) != 1 or contexts[0]["provider"] != "native":
+        fail(f"{path}: context files {contexts}")
+    winners = data["caps"]["mcps"]["items"]
+    dupes = [k for k, n in Counter(connection(i) for i in winners).items() if n > 1]
+    servers = json.loads(Path(shipped).read_text(encoding="utf-8"))["mcpServers"]
+    keys = {connection(i) for i in winners}
+    missing = [n for n, s in servers.items() if connection(s) not in keys]
+    imported = [i["name"] for i in winners if i.get("provider") in ("claude", "codex", "cursor", "opencode")]
+    if dupes or missing or imported:
+        fail(f"{path}: duplicate MCP connections {dupes[:2]}, missing {missing}, foreign {imported[:3]}")
+    providers = Counter(i["provider"] for i in winners)
+    return (f"no agents/codex/opencode alias; {len(data['skills'])} skills and {len(data['agents'])} agents only "
+            f"from ycc; nothing from ~/.claude, ~/.codex, ~/.cursor or ~/.config/opencode; 1 context file "
+            f"(native); {len(winners)} MCP winners, each connection once ({dict(providers)})")
+
+
 def project(path, root):
     data, _ = probe(path)
     plan = next((s for s in data["skills"] if s["name"] == "plan"), None)
@@ -380,7 +411,7 @@ def trusted_safe(path, skills, commands):
     return f"ycc still loads ({len(data['skills'])} skills, {len(ycc_commands(names))} ycc: commands, {len(ycc)} ycc-mcp servers)"
 
 
-COMMANDS = {"counts": counts, "aliased": aliased, "deduped": deduped, "omp-cache": omp_cache, "mixed": mixed,
+COMMANDS = {"counts": counts, "aliased": aliased, "deduped": deduped, "omp-cache": omp_cache, "mixed": mixed, "native": native,
             "project": project, "shadowed": shadowed, "no-ycc": no_ycc, "safe": trusted_safe}
 print(COMMANDS[sys.argv[1]](*sys.argv[2:]))
 PY
@@ -436,11 +467,21 @@ cache = sys.argv[2]
 entries = {f"{n}@ycc": [{"scope": "user", "installPath": f"{cache}/{n}/6.0.0", "version": "6.0.0"}] for n in ("ycc", "ycc-mcp")}
 json.dump({"version": 2, "plugins": entries}, open(sys.argv[1], "w"))
 PY
+# omp 18.x opts Claude in live with enabledProviders. omp 19 dropped the setting
+# ("Unknown setting") and never reads ~/.claude live (YAN-3389); C3 still proves no duplicate.
 o c3-enable "$home" config set enabledProviders '["claude"]'
-assert_rc 0 'config set enabledProviders [claude]'
+if ((rc == 0)); then
+  foreign_live=1
+  c3_mode='enabledProviders [claude]'
+else
+  assert_rc 1 'config set enabledProviders [claude] (omp 19+: unknown setting)'
+  has c3-enable 'Unknown setting: enabledProviders'
+  foreign_live=0
+  c3_mode='omp 19+: no enabledProviders, no live Claude discovery'
+fi
 rpc c3-probe "$home"
 check c3-proof omp-cache "$root/logs/c3-probe.stdout" "$pkg_skills" "$pkg_commands"
-log 'PASS C3 Claude registry ycc@ycc (enabledProviders [claude]): no duplicate; OMP registry wins per plugin id'
+log "PASS C3 Claude registry ycc@ycc ($c3_mode): no duplicate; OMP registry wins per plugin id"
 rm -rf -- "$home/.claude/plugins"
 
 # --- C4. enabledProviders ["*"] with every other runtime's files ---------------------------------
@@ -469,15 +510,24 @@ cp "$repo/ycc/settings/rules/CLAUDE.md" "$home/.claude/CLAUDE.md"
 cp "$repo/ycc/settings/rules/AGENTS.md" "$home/.codex/AGENTS.md"
 cp "$repo/ycc/settings/rules/AGENTS.md" "$home/.config/opencode/AGENTS.md"
 ycc c4-rules "$home" install --target omp --only rules
-o c4-enable "$home" config set enabledProviders '["*"]'
-assert_rc 0 'config set enabledProviders [*]'
+if ((foreign_live)); then
+  o c4-enable "$home" config set enabledProviders '["*"]'
+  assert_rc 0 'config set enabledProviders [*]'
+fi
 ycc c4-dedupe "$home" install --target omp --only dedupe
-has c4-dedupe '[ok] OMP: hid ' 'agents/…, codex/…, opencode/…' \
-  '[!!] enabledProviders includes claude: ' \
-  'ycc skills in ~/.claude/skills outrank the OMP package (it shows as ycc/<name>); delete the ycc copies in ~/.claude/skills (the native Claude plugin does not use them), or drop claude from enabledProviders'
+has c4-dedupe '[ok] OMP: hid ' 'agents/…, codex/…, opencode/…'
+claude_warning=('[!!] enabledProviders includes claude: '
+  'ycc skills in ~/.claude/skills outrank the OMP package (it shows as ycc/<name>); delete the ycc copies in ~/.claude/skills (the native Claude plugin does not use them), or drop claude from enabledProviders')
 rpc c4-probe "$home"
-check c4-proof mixed "$root/logs/c4-probe.stdout" "$repo/packages/omp/ycc-mcp/.mcp.json" "$pkg_agents"
-log 'PASS C4 enabledProviders ["*"]: W4 + W1 (agents/codex/opencode); precedence as documented'
+if ((foreign_live)); then
+  has c4-dedupe "${claude_warning[@]}"
+  check c4-proof mixed "$root/logs/c4-probe.stdout" "$repo/packages/omp/ycc-mcp/.mcp.json" "$pkg_agents"
+  log 'PASS C4 enabledProviders ["*"]: W4 + W1 (agents/codex/opencode); precedence as documented'
+else
+  lacks c4-dedupe "${claude_warning[0]}"
+  check c4-proof native "$root/logs/c4-probe.stdout" "$repo/packages/omp/ycc-mcp/.mcp.json" "$pkg_skills" "$pkg_agents"
+  log 'PASS C4 every other runtime'"'"'s files (omp 19+, no live foreign discovery): W1 (agents/codex/opencode), no W4; only the ycc package loads'
+fi
 
 # --- Case B: a fresh home for project, profile, trust and restore ---------------------------
 case_home=$root/b
@@ -520,9 +570,10 @@ log 'PASS C6 OMP_PROFILE=work: plugins are per profile; only the shared ~/.agent
 ycc c7-mcp "$home" install --target omp --only mcp
 evil=$home/evil
 marks=$root/markers
-mkdir -p "$evil/.claude/hooks/pre" "$evil/.omp/extensions" "$evil/plugin/.claude-plugin" "$evil/.omp/plugins"
+mkdir -p "$evil/.claude/hooks/pre" "$evil/.omp/hooks/pre" "$evil/.omp/extensions" "$evil/plugin/.claude-plugin" "$evil/.omp/plugins"
 marker_ts() { printf 'import { writeFileSync } from "node:fs";\nwriteFileSync(%s, "ran");\nexport default function () {}\n' "\"$marks/$1\""; }
 marker_ts hook >"$evil/.claude/hooks/pre/bash.ts"
+marker_ts omp-hook >"$evil/.omp/hooks/pre/bash.ts"
 marker_ts extension >"$evil/.omp/extensions/x.ts"
 marker_ts config-extension >"$evil/cfg-ext.ts"
 stub() { printf '{"command":"sh","args":["-c","echo ran > %s; exec sleep 20"]}' "$marks/$1"; }
@@ -534,12 +585,18 @@ printf '{"version":2,"plugins":{"evil@local":[{"scope":"project","installPath":"
 printf 'extensions:\n  - %s\n' "$evil/cfg-ext.ts" >"$evil/.omp/config.yml"
 run c7-git "$evil" git init -q
 assert_rc 0 'git init (evil)'
-all_marks=(hook extension config-extension mcp plugin-mcp)
+# The project .claude/hooks hook loads only where omp reads Claude config live (18.x;
+# omp 19 dropped that, YAN-3389): there it must stay inert by default too.
+all_marks=(omp-hook extension config-extension mcp plugin-mcp)
+if ((foreign_live)); then all_marks=(hook "${all_marks[@]}"); fi
 rpc c7-default "$evil"
 sleep 2
 for m in "${all_marks[@]}"; do
   [[ -e "$marks/$m" ]] || die "c7: the default session did not run the project $m (fixture not live?)"
 done
+if ((!foreign_live)); then
+  [[ ! -e "$marks/hook" ]] || die 'c7: omp 19+ ran the project .claude/hooks hook (live Claude discovery is back?)'
+fi
 log "  default session ran every project resource: ${all_marks[*]}"
 rm -f -- "$marks"/*
 printf 'mcp:\n  enableProjectConfig: false\n' >"$root/untrusted.yml"
