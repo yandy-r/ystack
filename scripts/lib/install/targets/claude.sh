@@ -618,6 +618,32 @@ sys.exit(0 if isinstance(entries, list) and users else 1)
 PY
 }
 
+# claude_other_ycc_installs — the @ycc installs Claude's plugin registry still
+# records apart from the user-scope ycc@ycc, comma-separated (empty when none
+# or unreadable). The global base remove keeps the user marketplace while any
+# remain, because removing it uninstalls every plugin installed from it.
+claude_other_ycc_installs() {
+    python3 - "${HOME}/.claude/plugins/installed_plugins.json" <<'PY'
+import json
+import sys
+from pathlib import Path
+
+try:
+    plugins = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8")).get("plugins")
+except (OSError, ValueError, AttributeError):
+    plugins = None
+found = []
+for key, entries in (plugins if isinstance(plugins, dict) else {}).items():
+    if not (isinstance(key, str) and key.endswith("@ycc") and isinstance(entries, list)):
+        continue
+    for entry in entries:
+        if not isinstance(entry, dict) or (key == "ycc@ycc" and entry.get("scope") == "user"):
+            continue
+        found.append(f"{key} ({entry.get('projectPath') or entry.get('scope') or 'unknown scope'})")
+print(", ".join(sorted(set(found))))
+PY
+}
+
 # claude_global_copy_hint <step> <plugin> — after a project-scope install of
 # <plugin> (ycc-mcp for mcp, ycc for base), point at the copy an earlier --global
 # (or pre-project-default) install left at user scope, which would load the
@@ -859,7 +885,16 @@ remove_claude_target() {
         printf '\n%sClaude: uninstall ycc + the ycc marketplace%s\n' "${BOLD}" "${NC}"
         require_claude_cli
         run_claude_cli plugin uninstall ycc@ycc --scope user
-        run_claude_cli plugin marketplace remove ycc --scope user
+        local others
+        others="$(claude_other_ycc_installs)"
+        if [[ -n "${others}" && "${DRY_RUN:-0}" != "1" ]]; then
+            # Removing the declaration drops the machine registration and with
+            # it every install from it, such as a project ycc@ycc that reuses
+            # this user declaration (YAN-221).
+            info "kept the ycc marketplace: other ycc installs still use it: ${others}"
+        else
+            run_claude_cli plugin marketplace remove ycc --scope user
+        fi
     fi
     printf '\n%sClaude remove complete.%s\n' "${BOLD}" "${NC}"
 }

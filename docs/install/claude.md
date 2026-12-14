@@ -143,6 +143,10 @@ workflow bundle is usually wanted in every project. Pass an explicit
 - When `ycc@ycc` is also installed at user scope, the run prints the
   `remove --target claude --only base --global` command, so its skills and
   agents do not load twice. User scope is never changed by a `--project` run.
+- `remove --only base --global` uninstalls the user copy but keeps the user
+  `ycc` marketplace while another `@ycc` install (such as a project `ycc@ycc`
+  that reuses it) is still recorded, because removing a marketplace uninstalls
+  every plugin installed from it.
 - Project scope is refused at `$HOME`, and `install --package ycc` stays at
   user scope.
 

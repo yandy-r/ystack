@@ -575,6 +575,19 @@ install_must_succeed "${home}" remove --target claude --only base --project
 assert_not_contains "$(cat "${home}/claude-calls.log")" "plugin marketplace remove" "project base remove keeps a declaration ycc-hooks still uses"
 assert_contains "${INSTALL_OUT}" "other ycc plugins are still enabled: ycc-hooks@ycc" "project base remove says why it kept the declaration"
 
+# Following the hint (remove --only base --global) must not drop the user
+# marketplace a project ycc@ycc still reuses: removing it uninstalls every
+# plugin installed from it.
+home="$(new_home)"
+mkdir -p "${home}/.claude/plugins"
+printf '%s\n' "{\"version\":2,\"plugins\":{\"ycc@ycc\":[{\"scope\":\"user\"},{\"scope\":\"project\",\"projectPath\":\"${home}/project\"}]}}" \
+    > "${home}/.claude/plugins/installed_plugins.json"
+install_must_succeed "${home}" remove --target claude --only base --global
+calls="$(cat "${home}/claude-calls.log")"
+assert_contains "${calls}" "plugin uninstall ycc@ycc --scope user" "global base remove still uninstalls the user copy"
+assert_not_contains "${calls}" "plugin marketplace remove" "global base remove keeps a marketplace a project install still uses"
+assert_contains "${INSTALL_OUT}" "kept the ycc marketplace: other ycc installs still use it: ycc@ycc (${home}/project)" "global base remove says which install keeps the marketplace"
+
 home="$(new_home)"
 out="$(run_install "${home}" install --target claude --only base --project --dry-run)"
 assert_contains "${out}" "would run: claude plugin install ycc@ycc --scope project" "project base dry-run previews the project install"
