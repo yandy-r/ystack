@@ -201,6 +201,11 @@ tracker: jira" "invalid tracker"
   expect_malformed "label without placeholder" "model: trunk-only
 trunk: main
 backport_label: backport" "must contain {X.Y}"
+  expect_malformed "trunk with shell characters" "model: trunk-only
+trunk: main\$(id)" "has characters outside"
+  expect_malformed "label with shell characters" "model: trunk-only
+trunk: main
+backport_label: bp\$(id){X.Y}" "has characters outside"
 
   repo="$(mkrepo)"
   printf '# Releasing\n\nHand-written, no block.\n' >"${repo}/RELEASING.md"

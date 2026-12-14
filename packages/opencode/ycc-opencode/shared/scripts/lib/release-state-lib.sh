@@ -120,6 +120,10 @@ rs_validate() {
   if [[ "$RS_TRUNK" =~ [[:space:]] ]]; then
     rs_fail "trunk '$RS_TRUNK' contains whitespace" || return 2
   fi
+  # Skills pass trunk to git commands; allow only branch-name characters.
+  if [[ ! "$RS_TRUNK" =~ ^[A-Za-z0-9._/-]+$ ]]; then
+    rs_fail "trunk '$RS_TRUNK' has characters outside [A-Za-z0-9._/-]" || return 2
+  fi
   rs_validate_branch_list maintenance "$RS_MAINTENANCE" || return 2
   rs_validate_branch_list frozen "$RS_FROZEN" || return 2
   if [[ "$RS_MODEL" == "trunk-only" && -n "$RS_MAINTENANCE" ]]; then
@@ -131,6 +135,10 @@ rs_validate() {
   esac
   if [[ "$RS_BACKPORT_LABEL" != *"{X.Y}"* ]]; then
     rs_fail "backport_label '$RS_BACKPORT_LABEL' must contain {X.Y}" || return 2
+  fi
+  # Skills build label filters from this value; allow only label-safe characters.
+  if [[ ! "$RS_BACKPORT_LABEL" =~ ^[A-Za-z0-9\ ._:/{}-]+$ ]]; then
+    rs_fail "backport_label '$RS_BACKPORT_LABEL' has characters outside [A-Za-z0-9 ._:/{}-]" || return 2
   fi
   if [[ -z "$RS_SUPPORT" ]]; then
     rs_fail "support must not be empty" || return 2
