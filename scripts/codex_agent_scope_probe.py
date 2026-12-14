@@ -22,6 +22,7 @@ import hashlib
 import http.server
 import json
 import os
+import shlex
 import subprocess
 import sys
 import tempfile
@@ -213,7 +214,9 @@ def write_fixture(root: Path, port: int) -> tuple[Path, Path, Path]:
             "PreToolUse": [
                 {
                     "matcher": "*",
-                    "hooks": [{"type": "command", "command": f"/usr/bin/python3 -I {hook}", "timeout": 10}],
+                    "hooks": [
+                        {"type": "command", "command": f"/usr/bin/python3 -I {shlex.quote(str(hook))}", "timeout": 10}
+                    ],
                 }
             ]
         }
