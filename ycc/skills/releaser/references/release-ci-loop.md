@@ -118,15 +118,20 @@ one human approval the bounded, destructive-capable loop depends on. Therefore:
 
 ### 8.5.3 Fix and retry on handoff
 
-The monitor wrote one JSONL line to the audit log with the failed run's metadata:
-`run_id`, `workflow_name`, `job_name`, `step_name`, `category`, `signature`,
-`log_excerpt_path`, `implicated_files`.
+On `RESULT=handoff` the monitor prints the failed run's details on stdout as
+`KEY=value` lines: `RUN_ID`, `WORKFLOW`, `WORKFLOW_FILE`, `JOB`, `STEP`, `CATEGORY`,
+`SIGNATURE`, `LOG_EXCERPT_FILE` (the `gh run view --log-failed` output), `TAG` and
+`REPO`. The JSONL audit-log line it also appends records only the run summary
+(`run_id`, `workflow`, `classification`, `action`, `signature`, …), not the log
+path, so build the agent prompt from the stdout keys.
 
 1. **Dispatch the fix agent** via the Agent tool with
-   `subagent_type: "ycc:release-fix-applier"`. Pass the JSONL line verbatim. The
-   agent edits ONLY the implicated files, returns the proposed commit message
-   (conventional-commit prefix matching the category — `fix`, `ci`, `build`, etc.)
-   and the diff summary.
+   `subagent_type: "ycc:release-fix-applier"`. Send the `RELEASE FAILURE:` block
+   its Input Contract documents, filled from those keys (`LOG EXCERPT PATH:` is
+   `LOG_EXCERPT_FILE`), plus the project type-check and build commands when the
+   project has them. The agent edits only the files it maps the error to, returns
+   the proposed commit message (conventional-commit prefix matching the category —
+   `fix`, `ci`, `build`, etc.) and lists the files it changed (`FILES_CHANGED`).
 
 2. **Validate the commit message**:
 
@@ -152,7 +157,7 @@ The monitor wrote one JSONL line to the audit log with the failed run's metadata
 4. **Commit and push** to the release branch:
 
    ```
-   git add <implicated-files>
+   git add <paths from the agent's FILES_CHANGED>
    git commit -m "<validated-message>"
    git push origin "HEAD:${RELEASE_BRANCH}"
    ```

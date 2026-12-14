@@ -38,7 +38,7 @@ unsupported.
 Parse `$ARGUMENTS` for:
 
 - **language** (required, first positional) — the rules subdirectory name, e.g.
-  `python`, `typescript`, `go`. The skill resolves this to
+  `python`, `typescript`, `golang`. The skill resolves this to
   `ycc/rules/<language>/hooks.md`. Use `Glob` on `ycc/rules/*/` to list valid
   values; abort with the full list if the provided value does not match.
 - **--target** (default `claude`) — one of `claude`, `cursor`, or `codex`.
@@ -112,6 +112,12 @@ Matrix row: | HOOKS.<event> | <claude cell> | <cursor cell> | <codex cell> |
 If `--event all` was passed and every event is `unsupported` for the chosen
 target, STOP entirely after emitting the unsupported messages for all events.
 
+Codex exception: the matrix marks every hook event `unsupported` for Codex, but
+Codex always receives an advisory-only fragment. For `--target codex`, do not
+STOP: record each event's verdict, emit the unsupported messages as advisory
+context, and continue to Phase 4, which renders the advisory-only fragment
+(`build-hook-config.sh` skips its hard stop for Codex).
+
 ### Phase 3: Parse hook recommendations
 
 Read the resolved source file(s) from Phase 1. Extract each hook
@@ -183,13 +189,15 @@ If `--verify` was passed, run:
 
 ```
 scripts/verify-hooks.sh \
-  --file <resolved-out-path> \
-  --target <target>
+  <resolved-out-path> \
+  --target=<target> \
+  [--probe-binaries]
 ```
 
-This script performs parse-only checks on the emitted file and probes each
-hook command binary with `--help` or `--version`. It never executes a hook
-body. Surface the full stdout and stderr from the script. If it exits non-zero,
+Pass `--probe-binaries` only for `--target=claude`; the script supports it for
+Claude only. This script performs parse-only checks on the emitted file and,
+with `--probe-binaries` on Claude, probes each hook command binary with `--help`
+or `--version`. It never executes a hook body. Surface the full stdout and stderr from the script. If it exits non-zero,
 report the failure without rolling back the written file.
 
 ### Phase 6: Emit produced paths and matrix justification
@@ -222,7 +230,7 @@ error; it shows what would have been blocked.
 
 - For per-target capability explanations and known limitations, see
   `references/support-notes.md`.
-- Run `scripts/build-hook-config.sh` when rendering hook config (Step 2); the script reads
+- Run `scripts/build-hook-config.sh` when rendering hook config (Phase 4); the script reads
   the three per-target templates internally. Read a template only when inspecting its output:
   `references/templates/claude-settings.json.tmpl` (Claude target),
   `references/templates/codex-config-fragment.toml.tmpl` (Codex target), and

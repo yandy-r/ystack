@@ -29,18 +29,21 @@ Detailed reference for every flag accepted by `init`. See also `SKILL.md` for th
 | `--no-claude-md`             | off         | 3              | skips the `@AGENTS.md` CLAUDE.md shim (needs Claude Code 2.1.277+)                                                                                                                                | `init --no-claude-md`                  |
 | `--update`                   | off         | 6 (merge)      | existing targets only                                                                                                                                                                             | `init --update`                        |
 | `--force`                    | off         | 6 (overwrite)  | all target files                                                                                                                                                                                  | `init --force`                         |
-| `--profile=<name>`           | auto-detect | 1 (skip)       | (drives template variables)                                                                                                                                                                       | `init --profile=rust`                  |
+| `--profile=<name>`           | auto-detect | 1 (override)   | overrides `primary_language`                                                                                                                                                                      | `init --profile=rust`                  |
 
 ### `--profile` accepted values
 
-| Value     | Skips detection? | Effect                                                              |
-| --------- | ---------------- | ------------------------------------------------------------------- |
-| `rust`    | yes              | Sets `PRIMARY_LANG=rust`, `BUILD_CMD=cargo build`                   |
-| `ts-node` | yes              | Sets `PRIMARY_LANG=typescript`, `PACKAGE_MANAGER=npm/pnpm/yarn/bun` |
-| `python`  | yes              | Sets `PRIMARY_LANG=python`                                          |
-| `go`      | yes              | Sets `PRIMARY_LANG=go`, `BUILD_CMD=go build ./...`                  |
-| `mixed`   | yes              | Sets primary + secondary from manifest count                        |
-| `empty`   | yes              | Triggers name/purpose/language prompts                              |
+Detection (`profile-project.sh`) always runs; `--profile` only overrides the
+detected `primary_language`. Every other profile key keeps its detected value.
+
+| Value     | Skips detection? | Effect                                    |
+| --------- | ---------------- | ----------------------------------------- |
+| `rust`    | no               | Overrides `primary_language` to `rust`    |
+| `ts-node` | no               | Overrides `primary_language` to `ts-node` |
+| `python`  | no               | Overrides `primary_language` to `python`  |
+| `go`      | no               | Overrides `primary_language` to `go`      |
+| `mixed`   | no               | Overrides `primary_language` to `mixed`   |
+| `empty`   | no               | Overrides `primary_language` to `empty`   |
 
 ---
 
@@ -226,7 +229,7 @@ Overwrite existing files without prompting. Default behavior diffs and asks; nev
 
 ### `--profile=<name>`
 
-Pre-set the project profile, bypassing `profile-project.sh` detection entirely.
+Override the detected `primary_language`. `profile-project.sh` detection still runs; all other profile keys keep their detected values.
 
 ```
 /ycc:init --profile=python --templates --git
@@ -241,7 +244,7 @@ Flags are independent and composable. Any combination is valid:
 - `--dry-run` is always safe — it suppresses all writes regardless of other flags.
 - `--docs-only` narrows scope; adding `--templates` or `--git` extends it back out.
 - `--force` applies to every output flag in the same invocation.
-- `--profile=` and detection are mutually exclusive; `--profile=` wins.
+- `--profile=` does not skip detection; it overrides only the detected `primary_language`.
 - `--release-model` and `--no-release-model` are mutually exclusive (error).
 - `--artifact-store` and `--no-artifact-store` are mutually exclusive (error). `--artifact-store=<value>` accepts only `linear` or `local`; any other value is an error before any phase runs.
 - Unrecognised flags are reported as errors before any phase runs.

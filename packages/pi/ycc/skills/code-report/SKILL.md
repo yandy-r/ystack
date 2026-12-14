@@ -41,11 +41,11 @@ Parse arguments:
 If no feature name provided, abort with usage instructions:
 
 ```
-Usage: /code-report [feature-name] [--dry-run] [--store=local|linear]
+Usage: /skill:code-report [feature-name] [--dry-run] [--store=local|linear]
 
 Examples:
-  /code-report user-authentication
-  /code-report payment-integration --dry-run
+  /skill:code-report user-authentication
+  /skill:code-report payment-integration --dry-run
 ```
 
 **Questions:** class `clarify` (prerequisite failure "proceed anyway?", changed-file list request): headless (no question tool or chat turn), print the error or the missing input and stop; write no report. See `../_shared/references/question-policy.md`.

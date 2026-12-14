@@ -77,6 +77,8 @@ docs/
 └── reference/             # Technical reference
 ```
 
+With `--dry-run`, skip creating these directories and only display the planned structure.
+
 ### Step 3: Gap Analysis
 
 Based on audit results, identify:
@@ -87,7 +89,7 @@ Based on audit results, identify:
 - Incomplete architecture diagrams
 - Code without inline documentation
 
-Write findings to `docs/plans/documentation-strategy.md` using the template.
+Write findings to `docs/plans/documentation-strategy.md` using the template. With `--dry-run`, skip the write and only display the strategy.
 
 ---
 
@@ -131,8 +133,8 @@ If `--dry-run` is in `$ARGUMENTS`:
 
 **CRITICAL**: Deploy all 5 agents in a **SINGLE message** with **MULTIPLE `task` tool calls**.
 
-| Agent                    | Plugin Agent Name      | Output Location      | Focus                                                         |
-| ------------------------ | ---------------------- | -------------------- | ------------------------------------------------------------- |
+| Agent                    | `agent`            | Output Location      | Focus                                                         |
+| ------------------------ | -------------------------- | -------------------- | ------------------------------------------------------------- |
 | **Architecture Analyst** | `architecture-analyst` | `docs/architecture/` | System diagrams, component relationships, data flow (Mermaid) |
 | **API Documenter**       | `api-documenter`       | `docs/api/`          | Endpoint specs, request/response examples, OpenAPI            |
 | **Feature Writer**       | `feature-writer`       | `docs/features/`     | User-facing feature guides, tutorials, use cases              |
@@ -264,10 +266,10 @@ Mode: [update|fresh]
 After agents complete, run:
 
 ```bash
-skill://write-docs/scripts/generate-doc-index.sh
+"skill://write-docs/scripts/generate-doc-index.sh" docs > docs/README.md.tmp && mv docs/README.md.tmp docs/README.md
 ```
 
-This creates/updates `docs/README.md` with:
+The script prints the index to stdout. Write it to a temporary file first, so the scan never sees a truncated `docs/README.md`, then move it into place. The index has:
 
 - Quick links to main sections
 - Complete navigation tree

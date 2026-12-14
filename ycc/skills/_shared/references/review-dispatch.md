@@ -42,7 +42,8 @@ Each reviewer prompt includes the instruction "flag only gaps that affect correc
 3. Its assigned focus / categories and what to check (from the roster tables
    in `review-checklist.md` — `${CLAUDE_PLUGIN_ROOT}/skills/_shared/references/review-checklist.md`).
 4. The severity rubric.
-5. A directive to return findings in the **Standard Findings Format** below.
+5. A directive to return findings in the **Standard Findings Format** (`review-checklist.md` →
+   "Standard Findings Format (Reviewer Output)").
 6. (Path B only) The spawn/return contract loaded by the caller from
    `${CLAUDE_PLUGIN_ROOT}/skills/_shared/references/standalone-dispatch.md`.
    The reviewer is dispatched read-only (Read/Grep/Glob): it returns its

@@ -73,7 +73,9 @@ flags. It is applied once, at the end, regardless of which of these are present:
 | `--no-worktree` | Independent. Worktree opt-out does not affect whether or how `--visual` runs.                    |
 | `--dry-run`     | **Short-circuits** `--visual` (see §2.1).                                                        |
 
-Because `--visual` is a terminal decorator, `--parallel --visual` means: finish standalone planning, write and validate the plan, then run the single `--visual` step.
+Because `--visual` is a terminal decorator, `--parallel --visual` --visual`
+(etc.) means: do the parallel or team planning, write and validate the plan, then run the
+single `--visual` step on the result.
 
 ### 2.1 `--dry-run` short-circuit
 

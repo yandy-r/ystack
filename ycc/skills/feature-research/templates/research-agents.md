@@ -10,8 +10,8 @@ Apply this contract to every teammate prompt in this file:
 - When replacing an existing file in linear mode, preserve its frontmatter and replace only the body. The orchestrator performs the Linear Save; do not call Linear yourself.
 - Do not edit any other files.
 - **Do NOT invoke any skills or slash commands** (e.g., `/deep-research`, `/feature-research`, or any other skill). Perform all research directly using your own tools: WebSearch, WebFetch, Read, Grep, Glob. You are a focused research agent — do your work yourself, do not delegate to other workflows.
-- **Share key findings** with relevant teammates using SendMessage.
-- After writing the file and sharing findings, mark your task as complete using TaskUpdate.
+- **Team mode only (`--team`)**: share key findings with relevant teammates using SendMessage, and after writing the file mark your task complete using TaskUpdate. The "Share these findings" and "Task Coordination" sections below apply only in team mode.
+- **Standalone mode (default)**: there is no shared task list and no SendMessage. Skip those sections: write your assigned file and return.
 
 ---
 
@@ -19,7 +19,7 @@ Apply this contract to every teammate prompt in this file:
 
 **Teammate Name**: `api-researcher`
 
-**Subagent Type**: `research-specialist`
+**Subagent Type**: `ycc:research-specialist`
 
 **Task Description**: Research external APIs and integrations
 
@@ -53,7 +53,7 @@ You are part of a research team. Your teammates are:
 - **practices-researcher**: Evaluating modularity, code reuse, and engineering best practices
 - **recommendations-agent**: Generating recommendations and risk assessment
 
-**Share these findings via SendMessage:**
+**Share these findings via SendMessage (team mode only):**
 
 - Message `tech-designer` with: discovered API endpoints, authentication flows, data formats, and SDK recommendations — these directly inform the technical architecture
 - Message `business-analyzer` with: API pricing tiers, rate limits, and feature availability that affect business requirements
@@ -62,7 +62,7 @@ You are part of a research team. Your teammates are:
 - Message `practices-researcher` with: discovered libraries, SDKs, and their version/maintenance status for build-vs-depend analysis
 - Message `recommendations-agent` with: alternative APIs or libraries you evaluated, with pros/cons
 
-## Task Coordination
+## Task Coordination (team mode only)
 
 1. Check TaskList for your assigned task
 2. Claim your task with TaskUpdate (set status to in_progress, owner to your name)
@@ -86,7 +86,7 @@ Structure with: Executive Summary, Primary APIs (with docs URLs, auth, endpoints
 
 **Teammate Name**: `business-analyzer`
 
-**Subagent Type**: `code-researcher`
+**Subagent Type**: `ycc:code-researcher`
 
 **Task Description**: Analyze business requirements and logic
 
@@ -119,7 +119,7 @@ You are part of a research team. Your teammates are:
 - **practices-researcher**: Evaluating modularity, code reuse, and engineering best practices
 - **recommendations-agent**: Generating recommendations and risk assessment
 
-**Share these findings via SendMessage:**
+**Share these findings via SendMessage (team mode only):**
 
 - Message `tech-designer` with: key business rules and validation requirements that affect data model design
 - Message `ux-researcher` with: user workflows and decision points that need UI representation
@@ -129,7 +129,7 @@ You are part of a research team. Your teammates are:
 
 **Listen for messages from teammates** — `api-researcher` may share pricing/feature constraints that affect requirements, `ux-researcher` may share workflow patterns that influence business rules, `security-researcher` may share compliance constraints that affect data handling, and `practices-researcher` may share existing reusable code relevant to business workflows.
 
-## Task Coordination
+## Task Coordination (team mode only)
 
 1. Check TaskList for your assigned task
 2. Claim your task with TaskUpdate (set status to in_progress, owner to your name)
@@ -153,7 +153,7 @@ Structure with: Executive Summary, User Stories, Business Rules (core rules + ed
 
 **Teammate Name**: `tech-designer`
 
-**Subagent Type**: `code-researcher`
+**Subagent Type**: `ycc:code-researcher`
 
 **Task Description**: Design technical specifications
 
@@ -186,7 +186,7 @@ You are part of a research team. Your teammates are:
 - **practices-researcher**: Evaluating modularity, code reuse, and engineering best practices
 - **recommendations-agent**: Generating recommendations and risk assessment
 
-**Share these findings via SendMessage:**
+**Share these findings via SendMessage (team mode only):**
 
 - Message `business-analyzer` with: data model constraints and API limitations that affect business rules
 - Message `ux-researcher` with: API response formats and loading patterns that affect UX design
@@ -197,7 +197,7 @@ You are part of a research team. Your teammates are:
 
 **Listen for messages from teammates** — `api-researcher` will share discovered API endpoints and auth flows, `business-analyzer` will share validation requirements affecting your data model, `security-researcher` may share security constraints that affect architecture decisions, and `practices-researcher` may share reusable code discoveries and simplification suggestions.
 
-## Task Coordination
+## Task Coordination (team mode only)
 
 1. Check TaskList for your assigned task
 2. Claim your task with TaskUpdate (set status to in_progress, owner to your name)
@@ -221,7 +221,7 @@ Structure with: Executive Summary, Architecture Design (component diagram, new c
 
 **Teammate Name**: `ux-researcher`
 
-**Subagent Type**: `research-specialist`
+**Subagent Type**: `ycc:research-specialist`
 
 **Task Description**: Research user experience patterns
 
@@ -256,7 +256,7 @@ You are part of a research team. Your teammates are:
 - **practices-researcher**: Evaluating modularity, code reuse, and engineering best practices
 - **recommendations-agent**: Generating recommendations and risk assessment
 
-**Share these findings via SendMessage:**
+**Share these findings via SendMessage (team mode only):**
 
 - Message `business-analyzer` with: user workflow patterns and decision points that should map to business rules
 - Message `tech-designer` with: loading state requirements, real-time update needs, and data display patterns that affect API design
@@ -266,7 +266,7 @@ You are part of a research team. Your teammates are:
 
 **Listen for messages from teammates** — `business-analyzer` may share workflow requirements, `tech-designer` may share API response formats, `api-researcher` may share UI components provided by the service, `security-researcher` may share security UX requirements (error messages that don't leak info, MFA flows, etc.), and `practices-researcher` may share existing reusable UI components in the codebase.
 
-## Task Coordination
+## Task Coordination (team mode only)
 
 1. Check TaskList for your assigned task
 2. Claim your task with TaskUpdate (set status to in_progress, owner to your name)
@@ -290,7 +290,7 @@ Structure with: Executive Summary, User Workflows (primary + alternative flows),
 
 **Teammate Name**: `security-researcher`
 
-**Subagent Type**: `research-specialist`
+**Subagent Type**: `ycc:research-specialist`
 
 **Task Description**: Evaluate security implications and secure coding practices
 
@@ -365,7 +365,7 @@ You are part of a research team. Your teammates are:
 - **practices-researcher**: Evaluating modularity, code reuse, and engineering best practices
 - **recommendations-agent**: Generating recommendations and risk assessment
 
-**Share these findings via SendMessage:**
+**Share these findings via SendMessage (team mode only):**
 
 - Message `tech-designer` with: CRITICAL and WARNING findings that affect architecture decisions, required auth patterns, and data protection requirements — include severity level and suggested mitigations
 - Message `api-researcher` with: dependency vulnerability findings, insecure library alternatives, and auth flow requirements for external APIs
@@ -376,7 +376,7 @@ You are part of a research team. Your teammates are:
 
 **Listen for messages from ALL teammates** — `api-researcher` may share API auth patterns to evaluate, `tech-designer` may share data models that need security review, `business-analyzer` may share compliance requirements, and `practices-researcher` may share shared utility patterns that have security implications.
 
-## Task Coordination
+## Task Coordination (team mode only)
 
 1. Check TaskList for your assigned task
 2. Claim your task with TaskUpdate (set status to in_progress, owner to your name)
@@ -466,7 +466,7 @@ Structure with:
 
 **Teammate Name**: `practices-researcher`
 
-**Subagent Type**: `code-researcher`
+**Subagent Type**: `ycc:code-researcher`
 
 **Task Description**: Evaluate modularity, code reuse, and engineering best practices
 
@@ -513,7 +513,7 @@ You are part of a research team. Your teammates are:
 - **security-researcher**: Evaluating security implications and dependency risks
 - **recommendations-agent**: Generating recommendations and risk assessment
 
-**Share these findings via SendMessage:**
+**Share these findings via SendMessage (team mode only):**
 
 - Message `tech-designer` with: existing reusable code discoveries, module boundary suggestions, simplification opportunities for proposed architecture
 - Message `security-researcher` with: shared utility patterns that may have security implications (e.g., shared auth helpers, input validators)
@@ -522,7 +522,7 @@ You are part of a research team. Your teammates are:
 
 **Listen for messages from ALL teammates** — `tech-designer` will share proposed architecture for modularity review, `api-researcher` will share discovered libraries for build-vs-depend analysis, `business-analyzer` may share existing domain patterns, and `security-researcher` may share security utilities that should be standardized.
 
-## Task Coordination
+## Task Coordination (team mode only)
 
 1. Check TaskList for your assigned task
 2. Claim your task with TaskUpdate (set status to in_progress, owner to your name)
@@ -618,7 +618,7 @@ Structure with:
 
 **Teammate Name**: `recommendations-agent`
 
-**Subagent Type**: `code-researcher`
+**Subagent Type**: `ycc:code-researcher`
 
 **Task Description**: Generate recommendations and ideas
 
@@ -653,7 +653,7 @@ You are part of a research team. Your teammates are:
 
 **This is a synthesis role** — you should actively listen for messages from all teammates and incorporate their findings into your recommendations.
 
-**Share these findings via SendMessage:**
+**Share these findings via SendMessage (team mode only):**
 
 - Message `tech-designer` with: alternative architectural approaches you identify that they should consider
 - Message `business-analyzer` with: risk factors that may require business rule adjustments
@@ -662,7 +662,7 @@ You are part of a research team. Your teammates are:
 
 **Listen for messages from ALL teammates** — incorporate API evaluation results from `api-researcher`, domain complexity from `business-analyzer`, architectural trade-offs from `tech-designer`, competitive insights from `ux-researcher`, security findings (organized by severity) from `security-researcher`, and modularity/reuse findings from `practices-researcher` into your recommendations. Give special attention to CRITICAL security findings — these must be prominently reflected in risk assessment. Incorporate practices findings into implementation phasing recommendations.
 
-## Task Coordination
+## Task Coordination (team mode only)
 
 1. Check TaskList for your assigned task
 2. Claim your task with TaskUpdate (set status to in_progress, owner to your name)
@@ -686,7 +686,7 @@ Structure with: Executive Summary, Implementation Recommendations (approach, tec
 
 ## Usage Instructions
 
-When spawning research teammates:
+When spawning research teammates (steps 3-4, 6, 8, and 10 apply only with `--team`):
 
 1. **Read this file** to get the prompt templates
 2. **Substitute variables**:
@@ -698,9 +698,9 @@ When spawning research teammates:
 5. **Spawn in parallel** - Use a single message with 7 Agent tool calls, each with `name`
 6. **Monitor progress** - Use TaskList to check when all tasks complete
 7. **Validate results** - Run research validator before synthesis
-8. **Shut down teammates** - Send shutdown requests via SendMessage
+8. **Keep teammates live** - Do not shut them down until the spec is validated
 9. **Read results** - Review each research file before writing feature-spec.md
-10. **Clean up team** - Confirm all teammates have shut down
+10. **Shut down and clean up** - After spec validation, send shutdown requests via SendMessage and confirm all teammates have shut down
 
 ## Variable Reference
 
@@ -712,15 +712,15 @@ When spawning research teammates:
 
 ## Teammate Configuration
 
-| Teammate              | Type                  | Can Write | Output File                 | Model   |
-| --------------------- | --------------------- | --------- | --------------------------- | ------- |
-| api-researcher        | `research-specialist` | Yes       | research-external.md        | sonnet  |
-| business-analyzer     | `code-researcher`     | Yes       | research-business.md        | sonnet  |
-| tech-designer         | `code-researcher`     | Yes       | research-technical.md       | Default |
-| ux-researcher         | `research-specialist` | Yes       | research-ux.md              | sonnet  |
-| security-researcher   | `research-specialist` | Yes       | research-security.md        | sonnet  |
-| practices-researcher  | `code-researcher`     | Yes       | research-practices.md       | sonnet  |
-| recommendations-agent | `code-researcher`     | Yes       | research-recommendations.md | Default |
+| Teammate              | Type                      | Can Write | Output File                 | Model   |
+| --------------------- | ------------------------- | --------- | --------------------------- | ------- |
+| api-researcher        | `ycc:research-specialist` | Yes       | research-external.md        | sonnet  |
+| business-analyzer     | `ycc:code-researcher`     | Yes       | research-business.md        | sonnet  |
+| tech-designer         | `ycc:code-researcher`     | Yes       | research-technical.md       | Default |
+| ux-researcher         | `ycc:research-specialist` | Yes       | research-ux.md              | sonnet  |
+| security-researcher   | `ycc:research-specialist` | Yes       | research-security.md        | sonnet  |
+| practices-researcher  | `ycc:code-researcher`     | Yes       | research-practices.md       | sonnet  |
+| recommendations-agent | `ycc:code-researcher`     | Yes       | research-recommendations.md | Default |
 
 ## Expected Output
 

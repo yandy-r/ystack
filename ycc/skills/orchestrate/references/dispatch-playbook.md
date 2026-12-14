@@ -25,7 +25,7 @@ blocks that are copied or filled in.
 Print this verbatim when no task description remains after stripping flags, then abort:
 
 ```
-Usage: /ycc:orchestrate [--team] [--dry-run] [--plan-only] [--sequential] [--worktree] [--no-worktree] <task-description>
+Usage: /ycc:orchestrate [--team] [--dry-run] [--plan-only] [--sequential] [--worktree] [--no-worktree] [--store=local|linear] <task-description | Linear issue key or URL>
 
 Examples:
   /ycc:orchestrate "Implement user authentication with tests and docs"
@@ -125,17 +125,17 @@ breaks the single-worktree contract. With `WORKTREE_MODE=false` omit the
 
 ```
 Agent(
-  subagent_type = "nodejs-backend-architect",
+  subagent_type = "ycc:nodejs-backend-architect",
   description = "Implement auth system",
   prompt = "Working directory: <repo-root>/.claude/worktrees/<repo>-<FEATURE_SLUG>/\nAll parallel agents in this batch share this path; batching guarantees no two agents touch the same file.\n\n[substituted template with Path A coordination block]"
 )
 Agent(
-  subagent_type = "test-strategy-planner",
+  subagent_type = "ycc:test-strategy-planner",
   description = "Create auth test plan",
   prompt = "Working directory: <repo-root>/.claude/worktrees/<repo>-<FEATURE_SLUG>/\nAll parallel agents in this batch share this path; batching guarantees no two agents touch the same file.\n\n[substituted template with Path A coordination block]"
 )
 Agent(
-  subagent_type = "documentation-writer",
+  subagent_type = "ycc:documentation-writer",
   description = "Document auth API",
   prompt = "Working directory: <repo-root>/.claude/worktrees/<repo>-<FEATURE_SLUG>/\nAll parallel agents in this batch share this path; batching guarantees no two agents touch the same file.\n\n[substituted template with Path A coordination block]"
 )
@@ -154,19 +154,19 @@ mode. Each prompt includes the Path B Team Communication section from
 ```
 Agent(
   name = "subtask-1",
-  subagent_type = "nodejs-backend-architect",
+  subagent_type = "ycc:nodejs-backend-architect",
   description = "Implement auth system",
   prompt = "Working directory: <repo-root>/.claude/worktrees/<repo>-<FEATURE_SLUG>/\nAll parallel agents in this batch share this path; batching guarantees no two agents touch the same file.\n\n[substituted template with Path B Team Communication section]"
 )
 Agent(
   name = "subtask-2",
-  subagent_type = "test-strategy-planner",
+  subagent_type = "ycc:test-strategy-planner",
   description = "Create auth test plan",
   prompt = "Working directory: <repo-root>/.claude/worktrees/<repo>-<FEATURE_SLUG>/\nAll parallel agents in this batch share this path; batching guarantees no two agents touch the same file.\n\n[substituted template with Path B Team Communication section]"
 )
 Agent(
   name = "subtask-3",
-  subagent_type = "documentation-writer",
+  subagent_type = "ycc:documentation-writer",
   description = "Document auth API",
   prompt = "Working directory: <repo-root>/.claude/worktrees/<repo>-<FEATURE_SLUG>/\nAll parallel agents in this batch share this path; batching guarantees no two agents touch the same file.\n\n[substituted template with Path B Team Communication section]"
 )

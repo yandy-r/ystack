@@ -8,10 +8,10 @@ Structures passed between `pr-autofix` phases: fetcher JSONL record, in-memory p
 
 ```json
 {
-  "source": "review_thread | review_comment | issue_comment",
+  "source": "review_thread | issue_comment",
   "thread_id": "PRRT_kw...", // null for issue_comment
   "comment_id": 12345,
-  "comment_node_id": "PRRC_kw...", // null for issue_comment
+  "comment_node_id": "PRRC_kw... | IC_kw...", // set for both sources (used for reactions)
   "author_login": "coderabbitai[bot]",
   "is_bot": true,
   "is_resolved": false,
@@ -44,7 +44,7 @@ COMMENT:
   Severity:      <severity>
   Path:          <path>
   Line:          <line>
-  Source:        review_thread | review_comment | issue_comment
+  Source:        review_thread | issue_comment
   Thread ID:     <thread_id or "(top-level, no thread)">
   Sanitized body: |
     <sanitized body text — multi-line>
@@ -84,4 +84,4 @@ DIAGNOSTIC_DATA_JSON: <JSON-encoded sanitized excerpt, at most 8 KB before encod
 
 ## Fixer agent output
 
-Per comment: `STATUS: Fixed` or `STATUS: Failed`, with `CHANGES:` and, on failure, `BLOCKER` + `RECOMMENDATION`. Contract: `ycc/agents/pr-comment-fixer.md`.
+Per comment: `STATUS: Fixed` or `STATUS: Failed`, with `CHANGES:` and, on failure, `BLOCKER` + `RECOMMENDATION`. Contract: the `pr-comment-fixer` agent definition.

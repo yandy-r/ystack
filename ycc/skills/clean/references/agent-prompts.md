@@ -26,7 +26,9 @@ Detailed prompts for each of the 6 parallel cleanup agents. Each agent focuses o
 | Config           | Unused config, env files, locks      | `findings/config.md`                 |
 | Docker/Container | Docker artifacts, volume mounts      | `findings/docker.md`                 |
 
-All agents use subagent type `project-file-cleaner`.
+All agents use subagent type `ycc:project-file-cleaner`. Agents must never flag any path under a protected directory from `references/safety-config.md` (including `__pycache__/`, `dist/`, `build/`, `out/`, `target/`, `bin/`, `obj/`).
+
+Agents are read-only (Read/Grep/Glob) and cannot read file size or modification time. They report size and date only when the caller supplied them, otherwise `unknown (read-only tools)`, and never estimate recovered space.
 
 ---
 
@@ -39,17 +41,18 @@ Project Type: {{PROJECT_TYPE}}
 
 Search for:
 1. Backup/old versions: *.old, *.bak, *.backup, *_old.*, *.orig, *.save, files ending with ~, .v1/.v2 suffixes, directories named "old", "backup", "archive", "deprecated"
-2. Temporary files: *.tmp, *.temp, *.swp, *.swo, .#*, *~, *.pyc, *.pyo, __pycache__/, *.class, *.o, *.obj
+2. Temporary files: *.tmp, *.temp, *.swp, *.swo, .#*, *~, stray *.pyc/*.pyo outside __pycache__/ only, *.class, *.o, *.obj
 3. Orphaned files: Test files for removed features, implementation files without imports/references, files in directories that don't match project structure
 4. Dead code files: Entirely commented out files, superseded files
 
 Safety - NEVER analyze: .git/, node_modules/, .venv/, venv/, vendor/, dist/, build/, .claude/, logs/
+Safety - NEVER flag any path under a protected directory (see safety-config.md), including __pycache__/, dist/, build/, out/, target/, bin/, obj/
 Safety - NEVER flag: README.md, LICENSE, .gitignore, package.json, go.mod, Cargo.toml, requirements.txt, Dockerfile
 
 Output each file as:
 ### [File Path]
-- **Size**: [size]
-- **Last Modified**: [date]
+- **Size**: [size if the caller supplied it, else `unknown (read-only tools)`]
+- **Last Modified**: [date if the caller supplied it, else `unknown (read-only tools)`]
 - **Reason**: [justification]
 - **Risk Level**: [low/medium/high]
 - **Confidence**: [high/medium/low]
@@ -68,13 +71,15 @@ Project Type: {{PROJECT_TYPE}}
 
 Search for:
 1. Compiled binaries: Executable files without source, .exe, .dll, .so, .dylib, .a, .lib
-2. Build artifacts: *.o, *.obj, *.pyc, __pycache__/, *.class, .tsbuildinfo, *.wasm outside dist/
+2. Build artifacts: *.o, *.obj, stray *.pyc outside __pycache__/, *.class, .tsbuildinfo, *.wasm outside dist/
 3. Debug files: *.pdb, *.dSYM/, core.*, *.map files outside dist/
 4. Package artifacts: *.tar.gz, *.zip in build/, .egg, .whl in root, .deb, .rpm in root
 
-Project-specific: Docker=binaries shouldn't be in repo; Node.js=.node outside node_modules suspicious; Go=executables matching project name in root; Python=all .pyc removable
+Project-specific: Docker=binaries shouldn't be in repo; Node.js=.node outside node_modules suspicious; Go=executables matching project name in root; Python=stray .pyc outside __pycache__/ only
 
 Safety - Protected: .git/, node_modules/, .venv/, vendor/, .claude/
+Safety - NEVER flag any path under a protected directory (see safety-config.md), including __pycache__/, dist/, build/, out/, target/, bin/, obj/
+Size and date: report only when the caller supplied them, else `unknown (read-only tools)`; never estimate recovered space
 
 Return your findings inline as your final response, in the Common Output Format (title, Generated/Target Directory/Project Type, ## Findings with one ### entry per file, ## Summary with Total Files Found / Total Size / risk counts, ## Recommended Actions). You are read-only: do not write files or run commands. The orchestrator persists your response to the findings file.
 ```
@@ -188,7 +193,7 @@ All agents return findings inline using this format; the orchestrator writes eac
 ## Summary
 
 - **Total Files Found**: [count]
-- **Total Size**: [size]
+- **Total Size**: [sum of caller-supplied sizes, else `unknown (read-only tools)`; never estimate recovered space]
 - **Low Risk**: [count] files
 - **Medium Risk**: [count] files
 - **High Risk**: [count] files

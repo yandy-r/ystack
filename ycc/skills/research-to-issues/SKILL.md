@@ -190,10 +190,10 @@ Create all child issues before tracking issues (tracking issues need the child i
 
 Select the template based on source type:
 
-| Source Type                      | Template                                                                     |
-| -------------------------------- | ---------------------------------------------------------------------------- |
-| deep-research, feature-spec, prd | `${CLAUDE_PLUGIN_ROOT}/skills/research-to-issues/templates/feature-issue.md` |
-| parallel-plan, prp-plan          | `${CLAUDE_PLUGIN_ROOT}/skills/research-to-issues/templates/task-issue.md`    |
+| Source Type                                 | Template                                                                     |
+| ------------------------------------------- | ---------------------------------------------------------------------------- |
+| deep-research, prd, feature-spec decisions  | `${CLAUDE_PLUGIN_ROOT}/skills/research-to-issues/templates/feature-issue.md` |
+| parallel-plan, prp-plan, feature-spec tasks | `${CLAUDE_PLUGIN_ROOT}/skills/research-to-issues/templates/task-issue.md`    |
 
 **MCP (preferred):** `mcp__github__create_issue` with owner, repo, title, body, labels array.
 

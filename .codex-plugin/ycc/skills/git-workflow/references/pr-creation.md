@@ -277,4 +277,4 @@ Complete these before marking ready:
 
 ## Step 31: Repository PR template check
 
-If the repo has `.github/PULL_REQUEST_TEMPLATE.md`, read it, make the generated description follow its structure, and fill any template-specific sections.
+If the repo has a PR template (`.github/PULL_REQUEST_TEMPLATE.md`, `.github/pull_request_template.md`, or `.github/PULL_REQUEST_TEMPLATE/*.md`), read it, make the generated description follow its structure, and fill any template-specific sections.

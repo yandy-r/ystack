@@ -48,7 +48,7 @@ Hard rules for this skill:
   that exact package version, but it must never send plan or recap content.
 - **The deliverable is local MDX** under `docs/prps/reviews/visual/<slug>/`, served via
   the localhost bridge
-  (`env AGENT_NATIVE_PLANS_MODE=local-files npx -y @agent-native/core@0.59.1 plan local serve --open`,
+  (`env AGENT_NATIVE_PLANS_MODE=local-files npx -y @agent-native/core@0.59.1 plan local serve --dir <resolved-bundle-path> --kind recap --open`,
   127.0.0.1, ephemeral port). There is no hosted link and no shareable URL.
 - **Diffs are sourced through the shared collector**
   `${CLAUDE_PLUGIN_ROOT}/skills/_shared/scripts/visual-recap-collect.sh`, which uses
@@ -240,6 +240,7 @@ intentionally unavailable.
 ## Related
 
 - `ycc:visual-plan` — forward planning; faithful hosted+local MDX workflow with
-  consent-gated egress. Shares the wireframe quality bar word-for-word.
+  consent-gated egress. `references/wireframe.md` is a recap-specific copy of its wireframe
+  quality bar, not a word-for-word duplicate.
 - `${CLAUDE_PLUGIN_ROOT}/skills/_shared/references/agent-native-setup.md` — runtime
   contract (install pin, connector, bridge, egress policy).

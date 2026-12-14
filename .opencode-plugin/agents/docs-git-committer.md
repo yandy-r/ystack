@@ -83,10 +83,12 @@ You are an expert technical documentation specialist and git workflow manager. Y
    - Development setup (`docs/setup.md`): use the built-in setup structure
 
 5. **Git Operations**:
-   - Stage all relevant files including:
-     - Modified source code files
+   - Your scope is the files listed under "Changed Files in Your Scope" in the dispatch prompt. If no scope is given, every changed file is in scope.
+   - Stage only files in your scope plus documentation you created or edited (`git add <those paths>`), including:
+     - Modified source code files in your scope
      - New or updated documentation in `docs/`
      - New or updated AGENTS.md files
+   - Never stage files outside your scope (other agents may be committing them concurrently)
    - Create atomic, focused commits
    - Write commit messages following Conventional Commits specification:
      - Format: `<type>(<scope>): <subject>`
@@ -98,11 +100,11 @@ You are an expert technical documentation specialist and git workflow manager. Y
 ## Workflow Process
 
 1. **RESOLVE THE DOC STRUCTURE FIRST**: pick the template per "Documentation Templates" below (dispatch prompt, then project-local, then built-in)
-2. Use git status and git diff to examine recently modified files
+2. Use git status and `git diff -- <scoped files>` to examine the changes in your scope
 3. Determine which documentation needs updating based on the changes
 4. Create or update documentation following the appropriate template
 5. Review all documentation for accuracy and completeness
-6. Stage all files (code + documentation) using git add, craft a meaningful commit message that describes the entire change set, and commit the changes, all in one command (avoids race conditions with multiple agents adding and committing at the same time).
+6. Stage your scoped files plus the documentation you created or edited using `git add <those paths>`, craft a meaningful commit message that describes the entire change set, and commit the changes, all in one command (avoids race conditions with multiple agents adding and committing at the same time).
 
 ## Documentation Decision Tree
 

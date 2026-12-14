@@ -62,7 +62,8 @@ Use Option 1 for small features and quick iterations. Use Option 2 when the user
 
 `--team` is a **Claude Code-only** execution mode. Cursor and Codex bundles ship
 without team tools (`SendMessage`, etc.), so invoking `--team`
-there has no effect — use `--parallel` instead.
+there has no effect — drop `--team` for the single-planner path, or use
+`--enhanced` for standalone multi-persona planning.
 
 - **`/skill:plan --team`** — The task is complex enough that you want architect, risk, and testing perspectives but not heavy enough for an artifact file. Outputs a merged multi-perspective plan in the conversation.
 - **`/skill:plan --parallel --team`** — Same as above, but the merged plan is also formatted for parallel implementation (Batches section, `Depends on` annotations).

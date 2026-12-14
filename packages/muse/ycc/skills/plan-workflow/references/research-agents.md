@@ -30,7 +30,7 @@ Apply this contract to every teammate prompt in this file:
 
 **Teammate Name**: `architecture-researcher`
 
-**Subagent Type**: `code-researcher`
+**Subagent Type**: `ycc/code-researcher`
 
 **Task Description**: Analyze system architecture
 
@@ -138,7 +138,7 @@ Focus on areas directly relevant to {{FEATURE_NAME}}. Be specific with file path
 
 **Teammate Name**: `patterns-researcher`
 
-**Subagent Type**: `code-researcher`
+**Subagent Type**: `ycc/code-researcher`
 
 **Task Description**: Identify coding patterns
 
@@ -253,7 +253,7 @@ Find concrete examples for each pattern. Include file paths.
 
 **Teammate Name**: `integration-researcher`
 
-**Subagent Type**: `code-researcher`
+**Subagent Type**: `ycc/code-researcher`
 
 **Task Description**: Research APIs and data sources
 
@@ -376,7 +376,7 @@ Be thorough with database schema - this informs data modeling decisions.
 
 **Teammate Name**: `docs-researcher`
 
-**Subagent Type**: `code-researcher`
+**Subagent Type**: `ycc/code-researcher`
 
 **Task Description**: Find relevant documentation
 

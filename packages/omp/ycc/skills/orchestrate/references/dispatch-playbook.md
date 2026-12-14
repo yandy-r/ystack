@@ -25,7 +25,7 @@ blocks that are copied or filled in.
 Print this verbatim when no task description remains after stripping flags, then abort:
 
 ```
-Usage: /skill:orchestrate [--team] [--dry-run] [--plan-only] [--sequential] [--worktree] [--no-worktree] <task-description>
+Usage: /skill:orchestrate [--team] [--dry-run] [--plan-only] [--sequential] [--worktree] [--no-worktree] [--store=local|linear] <task-description | Linear issue key or URL>
 
 Examples:
   /skill:orchestrate "Implement user authentication with tests and docs"

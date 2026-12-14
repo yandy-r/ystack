@@ -62,11 +62,11 @@ shared-context (step 1) -> parallel-plan (this skill) -> implement-plan (step 3)
 
 This skill requires `${feature_dir}/shared.md` and ends after producing
 analysis artifacts and `parallel-plan.md`. The user manually runs
-`/implement-plan` when ready in local mode; in linear mode, `/ycc:implement-plan --store=linear <feature>` loads the plan from the artifact-store cache.
+`/ycc:implement-plan` when ready in local mode; in linear mode, `/ycc:implement-plan --store=linear <feature>` loads the plan from the artifact-store cache.
 
 **If shared.md doesn't exist**: canonical `plan-workflow/scripts/check-prerequisites.sh`
 fails fast in plan-only mode. Stop and tell the user to run
-`/shared-context [feature-name]` first. Do NOT fall back to research.
+`/ycc:shared-context [feature-name]` first. Do NOT fall back to research.
 
 ## Arguments
 
@@ -75,7 +75,7 @@ fails fast in plan-only mode. Stop and tell the user to run
 - **--team**: Optional. (Claude Code only) Deploy analysis and validation stages as teammates. Default is standalone parallel sub-agents via the `Agent` tool. Cursor and Codex bundles lack team tools — do not pass `--team` there.
 - **--worktree**: Optional. (legacy — now default; safe to omit) Worktree annotations are emitted by default. Accepted as a silent no-op.
 - **--no-worktree**: Optional. Opt out of worktree annotations. The plan will not contain a `## Worktree Setup` section.
-- **--visual**: Optional. Render the finished plan as an Agent-Native visual artifact (MDX) via `ycc:visual-plan`; local-files by default, hosted link requires `--share`.
+- **--visual**: Optional. Render the finished plan as an Agent-Native visual artifact (MDX) via `ycc:visual-plan`; local files by default; for a hosted shareable link, run `/ycc:visual-plan --share <plan-path>` afterwards.
 - **--dry-run**: Show what would be created without making changes. Writes nothing.
 - **feature-name**: Required. Feature slug passed to canonical `plan-workflow` for artifact-store resolution.
 - **--store=local|linear**: Optional artifact-store override, forwarded to canonical `plan-workflow`. Linear is the default.
@@ -83,7 +83,7 @@ fails fast in plan-only mode. Stop and tell the user to run
 If any unsupported flag is present (see Flag policy above), abort with a usage error and STOP:
 
 ```
-Usage: /parallel-plan [--team] [--no-worktree] [--visual] [--store=local|linear] [feature-name] [--dry-run]
+Usage: /ycc:parallel-plan [--team] [--no-worktree] [--visual] [--store=local|linear] [feature-name] [--dry-run]
 This alias always runs plan-workflow --plan-only --no-checkpoint.
 Unsupported flag: <flag>
 ```
@@ -91,11 +91,11 @@ Unsupported flag: <flag>
 If no feature name provided, abort with the same usage plus examples:
 
 ```
-/parallel-plan user-authentication
-/parallel-plan payment-integration --dry-run
-/parallel-plan --team payment-integration
-/parallel-plan --no-worktree user-authentication
-/parallel-plan --visual user-authentication
+/ycc:parallel-plan user-authentication
+/ycc:parallel-plan payment-integration --dry-run
+/ycc:parallel-plan --team payment-integration
+/ycc:parallel-plan --no-worktree user-authentication
+/ycc:parallel-plan --visual user-authentication
 ```
 
 ## Execution
@@ -133,7 +133,7 @@ ${parallel_plan_file}
 
 **THIS SKILL IS NOW COMPLETE. DO NOT PROCEED.**
 
-Local mode only: /implement-plan [feature-name]
+Local mode only: /ycc:implement-plan [feature-name]
 
 In linear mode replace that command with:
 /ycc:implement-plan --store=linear [feature-name]

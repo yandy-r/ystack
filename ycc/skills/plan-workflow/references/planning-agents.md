@@ -28,7 +28,7 @@ Apply this contract to every teammate prompt in this file:
 
 **Teammate Name**: `context-synthesizer`
 
-**Subagent Type**: `code-researcher`
+**Subagent Type**: `ycc:code-researcher`
 
 **Task Description**: Synthesize planning context
 
@@ -165,7 +165,7 @@ You MUST complete ALL of these steps in order:
 
 **Teammate Name**: `code-analyzer`
 
-**Subagent Type**: `code-researcher`
+**Subagent Type**: `ycc:code-researcher`
 
 **Task Description**: Analyze relevant code files
 
@@ -344,7 +344,7 @@ You MUST complete ALL of these steps in order:
 
 **Teammate Name**: `task-structurer`
 
-**Subagent Type**: `code-researcher`
+**Subagent Type**: `ycc:code-researcher`
 
 **Task Description**: Suggest task structure
 

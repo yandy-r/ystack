@@ -211,7 +211,8 @@ Ask:
 
 **Coercion rule**: if the primary-language answer is outside
 `rust | ts-node | python | go | mixed | empty`, coerce to the nearest valid value and record
-the coercion in the Decisions Log — this guarantees the orchestrated `--profile=` call cannot fail.
+the coercion in the Decisions Log — this guarantees the orchestrated `/ycc:init --profile=` call
+cannot fail. `/ycc:formatters` does not accept `empty`: omit its `--profile` for that value.
 Likewise, coerce a release-model answer to `trunk-only | release-branches | undecided` (unsure
 or "not yet" → `undecided`) and record it in the Decisions Log.
 
@@ -339,18 +340,18 @@ target — each with a one-line rationale. Note any reconciliation with a detect
 <!-- MACHINE-CONSUMABLE: drives /ycc:init and /ycc:formatters. -->
 <!-- See references/bootstrap-mapping.md for the canonical key→flag table. -->
 
-| Key                 | Value                                     | Maps to                               |
-| ------------------- | ----------------------------------------- | ------------------------------------- |
-| profile             | {rust\|ts-node\|python\|go\|mixed\|empty} | init/formatters `--profile=`          |
-| secondary_languages | {e.g. python, shell}                      | multi-stack gitignore/style           |
-| package_manager     | {pnpm\|uv\|cargo\|...}                    | init next-steps + formatters aliases  |
-| ci                  | {yes\|no}                                 | formatters `--ci`; init `--templates` |
-| autofix_ci          | {yes\|no}                                 | omit `--no-autofix` when yes          |
-| formatter_stacks    | {ts, python, shell}                       | formatters `--ts --python --shell`    |
-| github_templates    | {yes\|no}                                 | init `--templates`                    |
-| git_conventions     | {yes\|no}                                 | init `--git`; formatters `--hooks`    |
-| vendor_neutral      | {yes\|no}                                 | init `--vendor-neutral`               |
-| release_model       | {trunk-only\|release-branches\|undecided} | init `--release-model[=<value>]`      |
+| Key                 | Value                                     | Maps to                                                      |
+| ------------------- | ----------------------------------------- | ------------------------------------------------------------ |
+| profile             | {rust\|ts-node\|python\|go\|mixed\|empty} | init/formatters `--profile=` (formatters: omit when `empty`) |
+| secondary_languages | {e.g. python, shell}                      | multi-stack gitignore/style                                  |
+| package_manager     | {pnpm\|uv\|cargo\|...}                    | init next-steps + formatters aliases                         |
+| ci                  | {yes\|no}                                 | formatters `--ci`; init `--templates`                        |
+| autofix_ci          | {yes\|no}                                 | omit `--no-autofix` when yes                                 |
+| formatter_stacks    | {ts, python, shell}                       | formatters `--ts --python --shell`                           |
+| github_templates    | {yes\|no}                                 | init `--templates`                                           |
+| git_conventions     | {yes\|no}                                 | init `--git`; formatters `--hooks`                           |
+| vendor_neutral      | {yes\|no}                                 | init `--vendor-neutral`                                      |
+| release_model       | {trunk-only\|release-branches\|undecided} | init `--release-model[=<value>]`                             |
 
 ### Derived Commands
 

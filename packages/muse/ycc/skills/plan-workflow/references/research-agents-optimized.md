@@ -17,7 +17,7 @@ When `--optimized` flag is used, deploy these 5 unified teammates instead. Each 
 
 **Teammate Name**: `arch-analyst`
 
-**Subagent Type**: `code-researcher`
+**Subagent Type**: `ycc/code-researcher`
 
 **Prompt Template**:
 
@@ -93,7 +93,7 @@ Be concise. Each bullet should be information-dense.
 
 **Teammate Name**: `pattern-analyst`
 
-**Subagent Type**: `code-researcher`
+**Subagent Type**: `ycc/code-researcher`
 
 **Prompt Template**:
 
@@ -167,7 +167,7 @@ Extract actual code patterns with file paths, not just file listings.
 
 **Teammate Name**: `integration-analyst`
 
-**Subagent Type**: `code-researcher`
+**Subagent Type**: `ycc/code-researcher`
 
 **Prompt Template**:
 
@@ -239,7 +239,7 @@ Be specific with route paths, table names, and file references.
 
 **Teammate Name**: `docs-analyst`
 
-**Subagent Type**: `code-researcher`
+**Subagent Type**: `ycc/code-researcher`
 
 **Prompt Template**:
 
@@ -311,7 +311,7 @@ Identify which documents are REQUIRED reading vs nice-to-have.
 
 **Teammate Name**: `task-planner`
 
-**Subagent Type**: `code-researcher`
+**Subagent Type**: `ycc/code-researcher`
 
 **Prompt Template**:
 
@@ -328,7 +328,7 @@ Analyze the codebase structure for "{{FEATURE_NAME}}" and suggest an optimal tas
 
 ## Your Task
 
-1. **Understand feature scope** — Read shared context and prior research files
+1. **Understand feature scope** — Use the feature description and explore the codebase (no shared context or prior research files exist yet in optimized mode)
 2. **Analyze codebase structure** — Module boundaries, file groupings
 3. **Suggest task organization** — Phases, task boundaries (1-3 files per task), parallelism, dependencies
 4. **Consider implementation order** — Foundation → core logic → integration → docs

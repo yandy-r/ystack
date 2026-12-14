@@ -372,8 +372,8 @@ Partial: `scripts/generate_omp_skills.py` generates every skill under `packages/
 and it loads via `omp --plugin-dir`. Skills run as `/skill:<name>`, and `disable-model-invocation`
 maps natively. `${CLAUDE_PLUGIN_ROOT}` and `_shared` paths become `skill://` URLs, and `_shared`
 ships once as the hidden `ycc-shared` skill. `/ycc:<name>` becomes `/skill:<name>`. The tree ships
-in the generated `ycc` package (YAN-1171), which is unlisted until release; `install.sh install
---target omp` installs it from a checkout (see INSTALL_PATH:omp). Workflow semantics (YAN-1170):
+in the generated `ycc` package (YAN-1171), listed in the root `.omp-plugin/marketplace.json` since
+YAN-1180; `install.sh install --target omp` also installs it from a checkout (see INSTALL_PATH:omp). Workflow semantics (YAN-1170):
 repo-local worktrees under `.omp/worktrees` (see WORKTREE:omp); fan-out uses one `task` batch and
 calls `wait` until every owned job settles, because `-p`/JSON runs exit and drop pending async
 results; `ask` exists only in the TUI and `--mode rpc-ui`, so `-p`, `--mode json`, `--mode rpc`
@@ -404,8 +404,8 @@ names, a `ycc` namespace or `ycc:<name>` equal to an OMP built-in name or alias 
 from omp 18.12.3), empty descriptions, non-string hints and a non-boolean `user-invocable`.
 `/skill:<name>` is an alternative when `skills.enableSkillCommands` is on (the default). The
 generated root carries both manifests (YAN-1171); a checkout installs it with `install.sh install
---target omp`, and the repository publishes no OMP catalog until the package is listed (see
-INSTALL_PATH:omp).
+--target omp`, and since YAN-1180 the repository publishes the root `.omp-plugin/marketplace.json`
+catalog listing it (see INSTALL_PATH:omp).
 Source: spike §3.
 
 **AGENTS:omp**

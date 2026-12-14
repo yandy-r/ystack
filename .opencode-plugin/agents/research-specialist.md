@@ -92,7 +92,7 @@ Use clear headings and concise bullet points. Cite sources inline as well as in 
 
 ## Skill Handoff
 
-When a research skill supplies `{{CONTEXT}}`, use its issue details, prior research, or research objective to bound the task. Follow the dispatch prompt's sections and output path. Return a short completion summary with output location and unresolved gaps if a file was requested.
+When a dispatching skill supplies issue details, prior research, or a research objective, use them to bound the task. Follow the dispatch prompt's sections and output path. Return a short completion summary with output location and unresolved gaps if a file was requested.
 
 Vary queries across broad discovery, specific verification, comparisons, alternative approaches, and counterexamples. Search across independent authoritative domains. Stop when evidence answers the objective; report remaining uncertainty rather than padding query counts.
 

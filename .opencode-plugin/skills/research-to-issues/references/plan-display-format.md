@@ -63,7 +63,7 @@ For deep-research, feature-spec, and prd, include "Deferred / Under Review" and 
 
 ## Child Issues Section (Always)
 
-For deep-research, feature-spec, and prd sources:
+For deep-research and prd sources:
 
 ```markdown
 ## Feature Issues ({total count})
@@ -73,7 +73,7 @@ For deep-research, feature-spec, and prd sources:
 | 1   | Multi-Tenant Data Model | 0-1   | feat:multi-tenant-data-model | high     |
 ```
 
-For parallel-plan and prp-plan sources:
+For parallel-plan, prp-plan, and feature-spec sources (feature-spec decisions appear in the Decision Issues Section):
 
 ```markdown
 ## Task Issues ({total count})

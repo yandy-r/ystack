@@ -149,7 +149,7 @@ question: "What should I do with this review?"
 header:   "Review action"
 options:
   - label: "Apply fixes"
-    description: "Hand findings directly to /quick-fix. No review file is written. (recommended)"
+    description: "Hand findings directly to /quick-fix. No review file is written."
   - label: "Save to file"
     description: "Write the quick-<timestamp>-review.md artifact (local mode: docs/prps/reviews/) and stop."
   - label: "Discard"
@@ -190,8 +190,8 @@ Reply synonyms (case-insensitive):
 
 ## Phase 5 — HAND-OFF
 
-Branch on the user's selection (or auto-confirm flag). If `PARALLEL_MODE=true`
-(Path B was used), remove the scratch directory with `rm -rf <SCRATCH_DIR>`,
+Branch on the user's selection (or auto-confirm flag). If `SCRATCH_DIR` was set
+(Path B or Path C was used), remove the scratch directory with `rm -rf <SCRATCH_DIR>`,
 passing its literal absolute path (the allowed `rm` forms cover only
 `/tmp/ycc-quick-review.*` and `*/docs/prps/reviews/.review-scratch/quick-*`),
 before exiting — **regardless of which branch below is

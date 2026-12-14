@@ -169,8 +169,8 @@ cat ~/.config/opencode/skills/feature-research/templates/research-agents.md
 
 ### Step 8: Deploy the 7 Researchers
 
-| Name / Sub-agent role  | Subagent Type         | Output File                   | Model   | Focus                                                                 |
-| ----------------------- | --------------------- | ----------------------------- | ------- | --------------------------------------------------------------------- |
+| Name / Sub-agent role  | Subagent Type             | Output File                   | Model   | Focus                                                                 |
+| ----------------------- | ------------------------- | ----------------------------- | ------- | --------------------------------------------------------------------- |
 | `api-researcher`        | `research-specialist` | `research-external.md`        | configured | External APIs, libraries, documentation, integration patterns         |
 | `business-analyzer`     | `code-researcher`     | `research-business.md`        | configured | Requirements, user stories, business rules, domain logic              |
 | `tech-designer`         | `code-researcher`     | `research-technical.md`       | configured | Architecture, data models, API design, system constraints             |

@@ -53,8 +53,8 @@ Parse `$ARGUMENTS`:
 - **--os=\<list\>** — comma-separated target operating systems
   (e.g. `linux,darwin,windows`). Overrides language defaults.
 - **--ci-config** / **--ci-config=generate** — scaffold
-  `.github/workflows/release.yml`. Fails if one already exists unless
-  `--ci-config=audit` is also requested.
+  `.github/workflows/release.yml`. Fails if a release-like workflow already
+  exists; run `--ci-config=audit` instead.
 - **--ci-config=audit** — invoke the `ycc/releaser` agent to read existing release
   workflow(s) and emit an optimization report. Read-only.
 - **--platform=\<name\>** — explicit toolchain override (`node`, `python`, `go`,

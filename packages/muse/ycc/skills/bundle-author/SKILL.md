@@ -79,7 +79,7 @@ Invoke the helper:
 The helper copies templates from
 `~/.local/share/ycc/muse/ycc/skills/bundle-author/references/templates/` and substitutes
 `{{NAME}}` and `{{DESCRIPTION}}` placeholders (`references/templates/skill-template.md`,
-run when scaffolding any skill in Step 1). `--with-agent` also renders
+rendered for every skill in this phase). `--with-agent` also renders
 `references/templates/agent-template.md`; read it only to check the rendered agent file. If the helper exits with a non-zero
 status, STOP and surface its stderr verbatim — do not attempt to repair or work around
 the failure.
@@ -87,15 +87,17 @@ the failure.
 ## Phase 4: Post-scaffold steps
 
 Always emit the following block to the user after a successful scaffold, substituting
-`<skill-name>` with the actual name. Omit line 2 unless `--with-agent` was passed.
+`<skill-name>` with the actual name. Omit lines 2 and 3 unless `--with-agent` was passed.
 
 ```
 Next steps:
 1. Edit ycc/skills/<skill-name>/SKILL.md to replace TODOs.
 2. If --with-agent: edit ycc/agents/<skill-name>.md.
-3. If you added scripts under ycc/skills/<skill-name>/scripts/: chmod +x them.
-4. Regenerate derived bundles: ./scripts/sync.sh
-5. Validate: ./scripts/validate.sh
+3. If --with-agent: add "<skill-name>": "<provider>/<model>" under targets.opencode.agents
+   in ycc/settings/models.json (the opencode generator fails on missing agents).
+4. If you added scripts under ycc/skills/<skill-name>/scripts/: chmod +x them.
+5. Regenerate derived bundles: ./scripts/sync.sh
+6. Validate: ./scripts/validate.sh
 ```
 
 ## Evals

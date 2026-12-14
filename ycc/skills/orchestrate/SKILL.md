@@ -98,18 +98,18 @@ fi
 
 **Step 7**: map each subtask to an agent:
 
-| Task Type                | Recommended Agent                                         |
-| ------------------------ | --------------------------------------------------------- |
-| Code exploration/finding | `explore`, `code-finder`                                  |
-| Architecture research    | `code-researcher`                                         |
-| Frontend UI work         | `frontend-ui-developer`, `nextjs-ux-ui-expert`            |
-| Backend API work         | `nodejs-backend-architect`, `go-api-architect`            |
-| Database changes         | `db-modifier`, `database-architect`                       |
-| Documentation            | `documentation-writer`, `api-docs-expert`                 |
-| Testing strategy         | `test-strategy-planner`                                   |
-| Bug diagnosis            | `root-cause-analyzer`                                     |
-| Infrastructure           | `terraform-architect`, `cloudflare-architect`             |
-| DevOps/automation        | `ansible-automation-expert`, `systems-engineering-expert` |
+| Task Type                | Recommended Agent                                                 |
+| ------------------------ | ----------------------------------------------------------------- |
+| Code exploration/finding | `explore`, `ycc:code-finder`                                      |
+| Architecture research    | `ycc:code-researcher`                                             |
+| Frontend UI work         | `ycc:frontend-ui-developer`, `ycc:nextjs-ux-ui-expert`            |
+| Backend API work         | `ycc:nodejs-backend-architect`, `ycc:go-api-architect`            |
+| Database changes         | `ycc:db-modifier`, `ycc:database-architect`                       |
+| Documentation            | `ycc:documentation-writer`, `ycc:api-docs-expert`                 |
+| Testing strategy         | `ycc:test-strategy-planner`                                       |
+| Bug diagnosis            | `ycc:root-cause-analyzer`                                         |
+| Infrastructure           | `ycc:terraform-architect`, `ycc:cloudflare-architect`             |
+| DevOps/automation        | `ycc:ansible-automation-expert`, `ycc:systems-engineering-expert` |
 
 **Step 8**: read `${CLAUDE_PLUGIN_ROOT}/skills/orchestrate/references/agent-prompts.md` for standard prompt templates and the standalone coordination block before building prompts.
 With `--team`, use its Path B Team Communication section.

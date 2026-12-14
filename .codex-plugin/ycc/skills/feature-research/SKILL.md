@@ -62,14 +62,14 @@ Parse arguments (flags first, then the feature name):
 If no feature name provided, abort with usage instructions:
 
 ```
-Usage: /feature-research [--team] [--description "..."] [--dry-run] [--store=local|linear] [feature-name]
+Usage: $feature-research [--team] [--description "..."] [--dry-run] [--store=local|linear] [feature-name]
 
 Examples:
-  /feature-research plex-integration --description "Advanced Plex media library integration with filters and playlists"
-  /feature-research payment-system --description "Stripe payment integration for subscriptions"
-  /feature-research user-dashboard --dry-run
-  /feature-research --team plex-integration --description "Advanced Plex media library integration with filters and playlists"
-  /feature-research --team --dry-run payment-system
+  $feature-research plex-integration --description "Advanced Plex media library integration with filters and playlists"
+  $feature-research payment-system --description "Stripe payment integration for subscriptions"
+  $feature-research user-dashboard --dry-run
+  $feature-research --team plex-integration --description "Advanced Plex media library integration with filters and playlists"
+  $feature-research --team --dry-run payment-system
 ```
 
 **Questions:** class `choose-path` (regenerate or enhance an existing spec); headless (no question tool or chat turn): enhance. See `../../shared/references/question-policy.md`.
@@ -157,7 +157,7 @@ Researchers: 7 (api-researcher, business-analyzer, tech-designer, ux-researcher,
 ## Execution Model
 
 - Default (`AGENT_TEAM_MODE=false`): deploy 7 researchers as standalone sub-agents in a single message with multiple `Agent` calls. No team coordination; each sub-agent writes its assigned `research-*.md`. Orchestrator validates and synthesizes `feature-spec.md`.
-- With `--team` (`AGENT_TEAM_MODE=true`): use the implicit session team (run label `fr-[sanitized-feature-name]`), register 7 tasks, spawn 7 teammates with shared task state and inter-teammate `send follow-up instructions`, then shut down all teammates via `send follow-up instructions` before synthesis.
+- With `--team` (`AGENT_TEAM_MODE=true`): use the implicit session team (run label `fr-[sanitized-feature-name]`), register 7 tasks, spawn 7 teammates with shared task state and inter-teammate `send follow-up instructions`, then shut down all teammates via `send follow-up instructions` after spec validation (Step 16).
 ```
 
 If `AGENT_TEAM_MODE=true`, additionally print the team roster block:
@@ -165,13 +165,13 @@ If `AGENT_TEAM_MODE=true`, additionally print the team roster block:
 ```
 Team name:      fr-<sanitized-feature-name>
 Teammates:      7
-  - api-researcher         subagent_type=research-specialist         task=External APIs, libraries, integration patterns
-  - business-analyzer      subagent_type=code-researcher   task=Requirements, user stories, business rules
-  - tech-designer          subagent_type=code-researcher   task=Architecture, data models, API design
-  - ux-researcher          subagent_type=research-specialist         task=User experience, workflows, accessibility
-  - security-researcher    subagent_type=research-specialist         task=Security analysis, dependency risks, secure coding
-  - practices-researcher   subagent_type=code-researcher   task=Modularity, code reuse, KISS, engineering best practices
-  - recommendations-agent  subagent_type=code-researcher   task=Ideas, improvements, risks
+  - api-researcher         subagent_type=research-specialist  task=External APIs, libraries, integration patterns
+  - business-analyzer      subagent_type=code-researcher      task=Requirements, user stories, business rules
+  - tech-designer          subagent_type=code-researcher      task=Architecture, data models, API design
+  - ux-researcher          subagent_type=research-specialist  task=User experience, workflows, accessibility
+  - security-researcher    subagent_type=research-specialist  task=Security analysis, dependency risks, secure coding
+  - practices-researcher   subagent_type=code-researcher      task=Modularity, code reuse, KISS, engineering best practices
+  - recommendations-agent  subagent_type=code-researcher      task=Ideas, improvements, risks
 ```
 
 Do **not** call `record the task`, `Agent`, or `send follow-up instructions` in dry-run mode.
@@ -233,8 +233,8 @@ cat templates/research-agents.md
 
 ### Step 8: Deploy the 7 Researchers
 
-| Name / Teammate `name`  | Subagent Type         | Output File                   | Model   | Focus                                                                 |
-| ----------------------- | --------------------- | ----------------------------- | ------- | --------------------------------------------------------------------- |
+| Name / Teammate `name`  | Subagent Type             | Output File                   | Model   | Focus                                                                 |
+| ----------------------- | ------------------------- | ----------------------------- | ------- | --------------------------------------------------------------------- |
 | `api-researcher`        | `research-specialist` | `research-external.md`        | sonnet  | External APIs, libraries, documentation, integration patterns         |
 | `business-analyzer`     | `code-researcher`     | `research-business.md`        | sonnet  | Requirements, user stories, business rules, domain logic              |
 | `tech-designer`         | `code-researcher`     | `research-technical.md`       | Default | Architecture, data models, API design, system constraints             |
@@ -318,23 +318,11 @@ If validation fails: message the relevant teammate to fix their output, wait for
 
 In linear mode, after validation and fixes, follow artifact-store.md section **Planning skills** to Save each of the seven `research-<lens>` documents.
 
-### Step 11: Shut Down Research Teammates (if `--team`)
+### Step 11: Keep Research Teammates Live (if `--team`)
 
 If `AGENT_TEAM_MODE=false`, skip this step — standalone sub-agents return on their own.
 
-Otherwise, send shutdown requests to all 7 teammates:
-
-```
-send follow-up instructions(to="api-researcher",        message={type:"shutdown_request"})
-send follow-up instructions(to="business-analyzer",     message={type:"shutdown_request"})
-send follow-up instructions(to="tech-designer",         message={type:"shutdown_request"})
-send follow-up instructions(to="ux-researcher",         message={type:"shutdown_request"})
-send follow-up instructions(to="security-researcher",   message={type:"shutdown_request"})
-send follow-up instructions(to="practices-researcher",  message={type:"shutdown_request"})
-send follow-up instructions(to="recommendations-agent", message={type:"shutdown_request"})
-```
-
-Do NOT shut down teammates yet — that runs in Step 16 after spec validation.
+Otherwise, do NOT shut down teammates yet. Keep all 7 live so they can fix their output if needed; shutdown runs in Step 16 after spec validation.
 
 ### Step 12: Read Research Results
 
@@ -379,11 +367,23 @@ In linear mode, follow artifact-store.md section **Planning skills** to Save the
 
 If `AGENT_TEAM_MODE=false`, skip this step — there is no team to tear down.
 
-Otherwise, confirm all 7 teammates have received shutdown requests and stopped.
+Otherwise, send shutdown requests to all 7 teammates:
+
+```
+send follow-up instructions(to="api-researcher",        message={type:"shutdown_request"})
+send follow-up instructions(to="business-analyzer",     message={type:"shutdown_request"})
+send follow-up instructions(to="tech-designer",         message={type:"shutdown_request"})
+send follow-up instructions(to="ux-researcher",         message={type:"shutdown_request"})
+send follow-up instructions(to="security-researcher",   message={type:"shutdown_request"})
+send follow-up instructions(to="practices-researcher",  message={type:"shutdown_request"})
+send follow-up instructions(to="recommendations-agent", message={type:"shutdown_request"})
+```
+
+Then confirm all 7 teammates have stopped.
 
 ### Step 17: Display Summary
 
-Provide completion summary with: feature name, description, dispatch mode (standalone sub-agents or agent team `fr-<sanitized>`), files created, research summary counts, key findings, decisions needed, and next steps (review spec, proceed to `/plan-workflow`, or add requirements).
+Provide completion summary with: feature name, description, dispatch mode (standalone sub-agents or agent team `fr-<sanitized>`), files created, research summary counts, key findings, decisions needed, and next steps (review spec, proceed to `$plan-workflow`, or add requirements).
 
 ---
 

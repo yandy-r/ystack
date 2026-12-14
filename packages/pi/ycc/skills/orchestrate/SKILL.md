@@ -82,16 +82,16 @@ fi
 
 **Step 7**: map each subtask to an agent:
 
-| Task Type                | Recommended Agent                                         |
-| ------------------------ | --------------------------------------------------------- |
-| Code exploration/finding | `explore`, `code-finder`                                  |
-| Architecture research    | `code-researcher`                                         |
+| Task Type                | Recommended Agent                                                 |
+| ------------------------ | ----------------------------------------------------------------- |
+| Code exploration/finding | `explore`, `code-finder`                                      |
+| Architecture research    | `code-researcher`                                             |
 | Frontend UI work         | `frontend-ui-developer`, `nextjs-ux-ui-expert`            |
 | Backend API work         | `nodejs-backend-architect`, `go-api-architect`            |
 | Database changes         | `db-modifier`, `database-architect`                       |
 | Documentation            | `documentation-writer`, `api-docs-expert`                 |
-| Testing strategy         | `test-strategy-planner`                                   |
-| Bug diagnosis            | `root-cause-analyzer`                                     |
+| Testing strategy         | `test-strategy-planner`                                       |
+| Bug diagnosis            | `root-cause-analyzer`                                         |
 | Infrastructure           | `terraform-architect`, `cloudflare-architect`             |
 | DevOps/automation        | `ansible-automation-expert`, `systems-engineering-expert` |
 
