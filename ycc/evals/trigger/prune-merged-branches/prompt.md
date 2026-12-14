@@ -1,6 +1,6 @@
 ---
-description: Policy test - the git-cleanup skill must not auto-invoke on natural language
-tags: [policy]
+description: Trigger test for the git-cleanup skill
+tags: [trigger]
 max_turns: 6
 allowed_tools: [Read, Glob, Grep, Skill]
 ---

@@ -47,6 +47,9 @@ Model: **trunk-only**. Support window: latest-minor.
 6. **`main` is always releasable.** CI green, and nothing half-built reachable by users.
 7. **A maintainer approves each release once** ("ship x.y.z to prod?"), following
    [Releasing](#releasing). After that approval, agents may tag, publish and cut the release.
+   The approval must name the version; the
+   [release approval contract](ycc/skills/_shared/references/release-approval.md) says what
+   it covers.
 
 ## Where does my change go?
 
@@ -100,21 +103,25 @@ has notes in `docs/releases/<version>.md`.
 A minor needs a complete feature set, not just a `feat:` commit: several `feat` commits
 for one feature (same scope, or a shared `Feature-Set:` footer) ship in patches until the
 set is complete. Breaking changes are always a major.
-`/ycc:bundle-release` prepares a release; nothing publishes automatically.
+`/ycc:bundle-release` prepares a release. It publishes only with the maintainer's approval
+for the version (rule 7).
 
 ### Every release — from `main`
 
 1. On an up-to-date `main`, run `/ycc:bundle-release <version>`. It bumps the source
    version fields, runs `./scripts/sync.sh` (including `packages/claude/` and
    `packages/cursor/`), runs `./scripts/validate.sh`, and drafts
-   `docs/releases/<version>.md`. It never commits.
+   `docs/releases/<version>.md`. This step never commits.
 2. Review the notes, then commit `chore(release): vX.Y.Z` with the version bump, the
    regenerated bundles, `docs/inventory.json` and the release notes.
-3. Tag `vX.Y.Z` on that commit and push `main` with the tag.
+3. Tag `vX.Y.Z` on that commit and push `main` with that one tag. The tag push starts
+   the npm publish workflow, so it counts as publishing.
 4. Publish the GitHub release from `docs/releases/<version>.md`.
 
-`/ycc:bundle-release` prints the exact commands for steps 2–4. Use `/ycc:releaser` only
-for other projects.
+`/ycc:bundle-release` prints the exact commands for steps 2–4. An agent holding the
+maintainer's approval for the version (rule 7) starts `/ycc:bundle-release` itself and runs
+steps 2–4; nobody types a second command. Without that approval it stops after step 1.
+Use `/ycc:releaser` only for other projects.
 
 ## Planning
 

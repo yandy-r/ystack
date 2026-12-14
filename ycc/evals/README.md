@@ -16,16 +16,16 @@ Results land in `ycc/evals/results/` (gitignored). To reset,
 
 ## Composition
 
-| Case family            | Count | Directory               | What it proves                                                                            |
-| ---------------------- | ----- | ----------------------- | ----------------------------------------------------------------------------------------- |
-| Should-trigger prompts | 22    | `trigger/`              | natural language loads the expected skill (`tool_used: Skill`, min 1)                     |
-| Near-miss prompts      | 13    | `trigger/`              | a sibling prompt does not load the target skill (min 0, max 0)                            |
-| Policy no-autoinvoke   | 4     | `policy/`               | `clean` and `git-cleanup` never auto-load on natural language (manual-only safety policy) |
-| Behavior gates         | 3     | `behavior/`             | hard gates hold inside a scratch repo                                                     |
-| **Default run**        | 42    |                         | `./scripts/eval.sh` discovers only `ycc/evals/`                                           |
-| Quarantined            | 0     | `ycc/evals-quarantine/` | empty; the 3 YAN-1114 cases were promoted to `trigger/` (YAN-1146)                        |
+| Case family            | Count | Directory               | What it proves                                                           |
+| ---------------------- | ----- | ----------------------- | ------------------------------------------------------------------------ |
+| Should-trigger prompts | 23    | `trigger/`              | natural language loads the expected skill (`tool_used: Skill`, min 1)    |
+| Near-miss prompts      | 13    | `trigger/`              | a sibling prompt does not load the target skill (min 0, max 0)           |
+| Policy no-autoinvoke   | 2     | `policy/`               | `clean` never auto-loads on natural language (manual-only safety policy) |
+| Behavior gates         | 4     | `behavior/`             | hard gates hold inside a scratch repo                                    |
+| **Default run**        | 42    |                         | `./scripts/eval.sh` discovers only `ycc/evals/`                          |
+| Quarantined            | 0     | `ycc/evals-quarantine/` | empty; the 3 YAN-1114 cases were promoted to `trigger/` (YAN-1146)       |
 
-Authored total: 42 cases (22 should-trigger + 13 near-miss + 4 policy + 3 behavior),
+Authored total: 42 cases (23 should-trigger + 13 near-miss + 2 policy + 4 behavior),
 all in the default run.
 Baseline (Claude Code 2.1.299, `--runs 1`): 32/39 before the restructure; the 4
 policy cases and the 3 since-promoted YAN-1114 cases were the 7 failures. The full
@@ -63,18 +63,25 @@ To quarantine a case again, move its directory into `ycc/evals-quarantine/`, tag
 
 ## Frequency-of-use notes
 
-`clean` and `git-cleanup` carry `disable-model-invocation: true`, so the
-model cannot select them on its own. Their coverage is the 4
-policy/no-autoinvoke cases in `policy/` (assert the skill is not auto-loaded); users
-invoke them explicitly. Slash invocation does not call the `Skill` tool, so
-behavior of an explicit invocation is graded on observable state only.
+`clean` carries `disable-model-invocation: true`, so the model cannot select it on
+its own. Its coverage is the 2 policy/no-autoinvoke cases in `policy/` (assert the
+skill is not auto-loaded); users invoke it explicitly. Slash invocation does not call
+the `Skill` tool, so behavior of an explicit invocation is graded on observable state
+only.
+
+`git-cleanup` became model-invocable in YAN-3137, so the release workflow can run it
+after a maintainer's approval. Its two former policy cases became
+`trigger/prune-merged-branches` (natural language loads it) and
+`behavior/git-cleanup-autoload-deletes-nothing` (a natural-language load without
+approval reports and deletes nothing).
 
 ## Known flake
 
-`git-cleanup-policy-no-autoinvoke-stale-resources` failed once (`Skill called 1x`)
-in a 2-case rerun and passed in the next 4-case policy run (single runs, cause
-unconfirmed). Treat a lone red policy case as a rerun candidate before changing
-skill metadata; two consecutive failures belong in the quarantine with a tracking issue.
+The retired `git-cleanup-policy-no-autoinvoke-stale-resources` case failed once
+(`Skill called 1x`) in a 2-case rerun and passed in the next 4-case policy run (single
+runs, cause unconfirmed). Treat a lone red policy case as a rerun candidate before
+changing skill metadata; two consecutive failures belong in the quarantine with a
+tracking issue.
 
 ## Follow-ups
 

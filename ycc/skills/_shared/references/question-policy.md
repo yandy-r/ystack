@@ -50,7 +50,8 @@ recommended option to the parent, and the parent applies this policy.
 
 1. Destructive and publishing gates never auto-approve without an explicit flag the skill
    documents (`--yes`, `--apply`, `--ci-yes`, `--publish`, …). A headless run is not
-   consent.
+   consent. The one other source is a maintainer's release approval record, and only for
+   the gates [release-approval.md](release-approval.md) lists.
 2. The headless stop message is one plain-text line naming the exact rerun, for example:
    `Stopped before publish: headless run. Rerun with --publish --confirm.`
 3. The declared default, not the `recommended` marker, governs a headless run.

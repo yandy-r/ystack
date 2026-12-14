@@ -77,13 +77,13 @@ deletion — but never auto-skip this rule.
 
 ## R3 — Dirty worktree or attached stash
 
-**Signal:** For a worktree — `git -C <worktree> status --porcelain` returns
+**Signal:** For a worktree — `git -C <worktree> status --porcelain --untracked-files=all` returns
 any line. OR: a stash entry lists the branch in its message.
 
 **How to check:**
 
 ```
-git -C <worktree-path> status --porcelain
+git -C <worktree-path> status --porcelain --untracked-files=all
 git stash list --format='%gd %s' | grep -Fw "<branch-name>"
 ```
 

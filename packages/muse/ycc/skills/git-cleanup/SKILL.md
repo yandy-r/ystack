@@ -2,7 +2,6 @@
 name: git-cleanup
 description: Audits stale Git resources and cleans them with approval. Use when pruning
   branches, removing abandoned worktrees, or closing stale PRs and issues.
-disable-model-invocation: true
 argument-hint: '[--dry-run|--apply] [--branches] [--worktrees] [--remotes] [--stashes]
   [--tags] [--prs] [--issues] [--stale-days=N] [--host=github|gitlab|auto] [--protect=<pattern>]
   [--report-only]'
@@ -35,7 +34,15 @@ Parse `$ARGUMENTS`:
   any branch that is the base of an open PR, and — when the repo has a
   `RELEASING.md` — the state's `trunk` and every `maintenance` branch.
 
-**Questions:** class `confirm-destructive` (Phase 4 decision gate, per-item prompts); headless (no question tool or chat turn): produce the dry-run report even with `--apply`, delete nothing, and print the interactive rerun. See `~/.local/share/ycc/muse/ycc/ycc-shared/references/question-policy.md`.
+**Questions:** class `confirm-destructive` (Phase 4 decision gate, per-item prompts); headless (no question tool or chat turn): produce the dry-run report even with `--apply`, delete nothing, and print the interactive rerun. One exception: with `--apply` and a matching maintainer release approval record, apply only the items Phase 4 lists as covered by it, and report the rest. See `~/.local/share/ycc/muse/ycc/ycc-shared/references/question-policy.md`.
+
+**Approval:** an agent may start this skill itself, and the audit (dry-run) needs no
+approval. `--apply` and the Phase 4 confirmations need the user's request in this
+conversation, or, for the post-release cleanup only, a maintainer approval record for the
+release (see `~/.local/share/ycc/muse/ycc/ycc-shared/references/release-approval.md`). That
+record covers only branches merged into the release tag and their clean worktrees (no
+output from `git status --porcelain --ignored --untracked-files=all`, and no
+`assume-unchanged` or `skip-worktree` entry in `git ls-files -v`).
 
 ## Phase 0: Setup and Host Detection
 
@@ -74,7 +81,10 @@ Parse `$ARGUMENTS`:
    `git stash list`. Record whether the current branch has unpushed commits.
 6. **Initialize progress tracking** with the task tools (one entry per phase).
 7. **Create audit directory**: `.git-cleanup/` at the repo root. Report and
-   per-domain finding files land here.
+   per-domain finding files land here. If `git check-ignore -q .git-cleanup/` fails,
+   append `.git-cleanup/` to the file `git rev-parse --git-path info/exclude` prints
+   (local only, never committed; correct in linked worktrees too) so the
+   report does not dirty the working tree.
 8. **If `--dry-run` was passed alongside `--apply`**: Abort — they conflict.
 
 ## Phase 1: Collect Raw Git State
@@ -139,7 +149,7 @@ of the following is true:
 2. **Unpushed work**: The local branch has commits not in its upstream (or no
    upstream is configured and commits are ahead of the default branch).
 3. **Uncommitted / stashed changes**: For worktrees — dirty working tree
-   (`git -C <worktree> status --porcelain` non-empty) or a stash attached to
+   (`git -C <worktree> status --porcelain --untracked-files=all` non-empty) or a stash attached to
    the branch.
 4. **Referenced in open PR**: The branch is the `headRef` of any open PR, OR
    the `baseRef` of an open PR (never touch a base branch).
@@ -216,6 +226,15 @@ Present the summary via AskUserQuestion. Offer structured choices:
 For ambiguous items, re-prompt per item with the evidence summary and the
 exact command that would run.
 
+With `--apply` and a maintainer release approval record for `X.Y.Z`, the agent answers
+this gate itself for the items the record covers: branches merged into tag `vX.Y.Z` and
+their worktrees with no `git status --porcelain --ignored --untracked-files=all` output
+and no `assume-unchanged` or `skip-worktree` entry (a lowercase or `S` tag in
+`git ls-files -v`). It lists them with
+the quoted approval and applies only those. Every other item (ambiguous, unmerged,
+force deletes, dirty worktrees or worktrees with ignored files, retired maintenance
+branches, PRs, issues, tags) still waits for the user, or is skipped headless.
+
 Retired maintenance branches are never part of "Apply all stale". Each one
 needs its own explicit confirmation, and the prompt offers to create the
 `archive/<branch>` tag first (default: yes). Anti-pattern findings have no
@@ -256,7 +275,7 @@ error): abort and report.
 2. **Print final summary**: counts removed per domain, any skipped items with
    reason, and the paths to `.git-cleanup/report.md` and `actions.log`.
 3. **Do NOT commit** anything automatically — cleanup output lives under
-   `.git-cleanup/` which should be added to `.gitignore` by the user.
+   `.git-cleanup/`, which Phase 0 excludes locally when nothing ignores it.
 
 ## Host-Specific Notes
 

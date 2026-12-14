@@ -9,8 +9,7 @@
       "id": "backport",
       "name": "backport",
       "description": "Backports merged trunk PRs to maintenance branches. Use when backporting a fix, opening backport PRs, or auditing pending backports.",
-      "path": "skills/backport/SKILL.md",
-      "autoinvoke": false
+      "path": "skills/backport/SKILL.md"
     },
     {
       "id": "blueprint",
@@ -30,8 +29,7 @@
       "id": "bundle-release",
       "name": "bundle-release",
       "description": "Prepares ycc bundle releases for ycc maintainers only. Use when bumping ycc version, regenerating release bundles, or drafting ycc release notes.",
-      "path": "skills/bundle-release/SKILL.md",
-      "autoinvoke": false
+      "path": "skills/bundle-release/SKILL.md"
     },
     {
       "id": "clean",
@@ -93,8 +91,7 @@
       "id": "git-cleanup",
       "name": "git-cleanup",
       "description": "Audits stale Git resources and cleans them with approval. Use when pruning branches, removing abandoned worktrees, or closing stale PRs and issues.",
-      "path": "skills/git-cleanup/SKILL.md",
-      "autoinvoke": false
+      "path": "skills/git-cleanup/SKILL.md"
     },
     {
       "id": "git-workflow",
@@ -245,8 +242,7 @@
       "id": "releaser",
       "name": "releaser",
       "description": "Prepares external-project releases, notes, and release CI. Use when cutting an application release, planning platform artifacts, or auditing a GitHub Actions release workflow.",
-      "path": "skills/releaser/SKILL.md",
-      "autoinvoke": false
+      "path": "skills/releaser/SKILL.md"
     },
     {
       "id": "research-to-issues",

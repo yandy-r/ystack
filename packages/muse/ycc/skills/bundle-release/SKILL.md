@@ -2,7 +2,6 @@
 name: bundle-release
 description: Prepares ycc bundle releases for ycc maintainers only. Use when bumping
   ycc version, regenerating release bundles, or drafting ycc release notes.
-disable-model-invocation: true
 argument-hint: <new-version> [--dry-run] [--skip-notes] [--no-publish]
 ---
 
@@ -11,8 +10,9 @@ argument-hint: <new-version> [--dry-run] [--skip-notes] [--no-publish]
 This skill prepares a `ycc` release by validating a clean tree, bumping the version
 across all source product version fields, regenerating the derived Cursor,
 Codex, and opencode bundles, running the full validator sweep, and drafting release notes. It
-never auto-commits or pushes — the user reviews all changes and runs the emitted
-commands manually.
+never commits or pushes on its own. The maintainer reviews the changes and runs the
+emitted commands, or approves the release first so the agent may run them (see
+Approval below).
 
 ## Arguments
 
@@ -21,12 +21,38 @@ Parse `$ARGUMENTS` for:
 - **new-version** (required, first positional) — target semver, e.g. `2.1.0`.
 - **--dry-run** — run preflight and print the full release plan, write nothing.
 - **--skip-notes** — skip drafting `docs/releases/<version>.md`.
-- **--no-publish** — this is the default; the skill never invokes `gh release create`.
-  The flag is accepted silently for clarity.
+- **--no-publish** — publish nothing, even with a maintainer approval record. Pushing the
+  `v<new-version>` tag starts `.github/workflows/release.yml`, which publishes the
+  opencode npm package, so an approved `--no-publish` run commits and tags locally, then
+  stops before the push and `gh release create`. Without an approval record the skill
+  never publishes anyway.
 
-**Questions:** class `confirm-publish` (semver concern, release-branch intent); headless (no question tool or chat turn): stop before the bump and print the concern plus the rerun command. See `~/.local/share/ycc/muse/ycc/ycc-shared/references/question-policy.md`.
+**Questions:** class `confirm-publish` (semver concern, release-branch intent, running the Phase 7 commands); headless (no question tool or chat turn): stop before the bump and print the concern plus the rerun command. See `~/.local/share/ycc/muse/ycc/ycc-shared/references/question-policy.md`.
+
+**Approval:** an agent may start this skill itself. A maintainer approval record for
+`<new-version>` (see `~/.local/share/ycc/muse/ycc/ycc-shared/references/release-approval.md`)
+lets the agent run the Phase 7 commands; without one, the skill stops after emitting them.
 
 ## Phase 0: Pre-flight
+
+**Trusted checkout first.** This skill runs scripts from the checkout
+(`ycc/skills/bundle-release/scripts/`, `./scripts/sync.sh`, `./scripts/validate.sh`), so a
+modified checkout could run arbitrary code. Unless the user typed this skill's slash
+command in this conversation, verify the checkout with plain `git` before running any of
+them, and STOP on any mismatch:
+
+1. `git fetch https://github.com/yandy-r/ystack.git main`, the canonical repository
+   named here rather than whatever `origin` points at;
+2. `git symbolic-ref --short HEAD` prints `main`;
+3. `git rev-parse HEAD` equals `git rev-parse FETCH_HEAD` from step 1;
+4. `git status --porcelain --untracked-files=all` prints nothing, so no uncommitted or
+   untracked change can alter a script;
+5. `git status --porcelain --ignored --untracked-files=all -- ycc scripts` lists no
+   ignored file outside `__pycache__/` directories, so no ignored module can shadow an
+   import of the checkout's scripts.
+
+This trusts only code already merged to the canonical `main`. A pull-request branch, a
+clone whose `origin` is a fork, a local commit or a local edit fails the check.
 
 Run `ycc/skills/bundle-release/scripts/preflight.sh`. On non-zero
 exit, STOP and surface the full stderr output to the user. Do not proceed.
@@ -177,6 +203,8 @@ ALWAYS emit the following block, substituting the actual `<new-version>` value:
 ```
 Release prepared. No commits have been made — review the diff, then run:
 
+(
+set -e
 for path in ycc/.claude-plugin/plugin.json .claude-plugin/marketplace.json \
             ycc/package.json \
             packages .agents/plugins/marketplace.json .agents-plugin \
@@ -188,19 +216,44 @@ for path in ycc/.claude-plugin/plugin.json .claude-plugin/marketplace.json \
 done
 git commit -m "chore(release): v<new-version>"
 git tag v<new-version>
-git push origin main --tags
-
-# Optional GitHub release:
+git push --atomic origin <branch> v<new-version>
 gh release create v<new-version> --notes-file docs/releases/<new-version>.md --title "v<new-version>"
+)
 ```
 
-The loop skips absent paths safely. If `--skip-notes` was passed, omit the
-`docs/releases/<new-version>.md` line from the loop.
+The subshell runs with `set -e`, so a failed `git add`, commit, tag or push stops every
+later step without closing the user's shell. `--atomic` makes the branch and the tag land
+together or not at all. The loop skips absent paths safely. If `--skip-notes` was passed,
+omit the `docs/releases/<new-version>.md` line from the loop and the `gh release create`
+line. If `--no-publish` was passed, the block ends at `git tag v<new-version>`: omit the
+push and `gh release create` lines, and tell the user that pushing the tag starts the npm
+publish workflow, so the push and the GitHub release are manual steps this skill does not
+emit. `<branch>` is the branch that receives the release
+commit: `main`, or the release branch the user confirmed in Phase 0, so the pushed tag
+always points at a commit on the pushed branch. The push names that branch and the one
+release tag; it never pushes other local tags.
+
+With a maintainer approval record for `<new-version>`, and only after Phases 0–6 passed,
+the agent reviews the diff and the drafted notes, then runs these commands itself and
+quotes the approval line in its summary. Before the commit it checks three things and
+stops if any fails: the current branch is `main` (a confirmed release branch gets the
+emitted commands only); `git rev-parse -q --verify refs/tags/v<new-version>` finds no
+existing tag; and `git remote get-url --push origin` is the canonical repository,
+`git@github.com:yandy-r/ystack.git` or `https://github.com/yandy-r/ystack.git` (with or
+without `.git`), so the push cannot land on a fork. It then:
+
+- stops after the local commit and tag, and reports the push and the GitHub release as the
+  remaining steps, when `--no-publish` was passed;
+- skips `gh release create`, and reports it as the remaining step, when
+  `docs/releases/<new-version>.md` does not exist (for example after `--skip-notes`).
+
+A failed commit hook, tag or push stops the run; never retry with `--no-verify` or
+`--force`. Without an approval record, stop here.
 
 ## Important Notes
 
-- Never auto-commits or pushes. The user reviews all changes and runs the emitted
-  commands manually.
+- Never commits or pushes without a maintainer approval record for the version. Without
+  one, the user reviews all changes and runs the emitted commands.
 - Never hand-edits generated paths, including `packages/**`; use `./scripts/sync.sh`.
 - Rollback command for any mid-run failure after Phase 3: the conditional
   `git checkout` loop from Phase 4 followed by `./scripts/sync.sh`.

@@ -2,8 +2,6 @@
 name: backport
 description: Backports merged trunk PRs to maintenance branches. Use when backporting
   a fix, opening backport PRs, or auditing pending backports.
-metadata:
-  opencode/autoinvoke: 'false'
 ---
 
 # Backport
@@ -45,6 +43,13 @@ Validation — stop with the usage line on failure:
 - Each `--to` value must match `release/X.Y`.
 
 **Questions:** class `confirm-destructive` (continue the cherry-pick and push); headless (no question tool or chat turn): do not continue or push, leave the backport worktree in place, report the conflict and stop. Class `confirm-publish` (Phase 5 CI authorization): headless and without `--ci-yes`, skip CI monitoring and print `rerun with --ci-yes`. See `~/.config/opencode/shared/references/question-policy.md`.
+
+**Approval:** an agent may start this skill itself. `--audit` and `--dry-run` are always
+allowed. Pushing and opening PRs (Phase 3.3–3.4) need the user's request to backport those
+PRs in this conversation, or a maintainer approval record for the release (see
+`~/.config/opencode/shared/references/release-approval.md`); without either,
+run with `--dry-run` and report. Under an approval record for `X.Y.Z`, only rows into
+`release/X.Y` qualify: run `--pending` with `--to release/X.Y`.
 
 ## Phase 1 — Preflight
 
@@ -250,10 +255,23 @@ Mention in the body when the pick needed conflict resolution. Labels: the origin
 minus every label that starts with `LABEL_PREFIX`.
 
 ```bash
+IFS= read -r LABEL_PREFIX < <prefix-file>
+title="$(gh pr view <N> --json title -q .title)"
+label_args=()
+while IFS= read -r label; do
+  case "$label" in "$LABEL_PREFIX"*) continue ;; esac
+  label_args+=(--label "$label")
+done < <(gh pr view <N> --json labels -q '.labels[].name')
 gh pr create --base release/X.Y --head <branch> \
-  --title "<original title>" --body-file <tmp> \
-  --label <label> [--label <label> ...]
+  --title "$title" --body-file <tmp> ${label_args[@]+"${label_args[@]}"}
 ```
+
+PR titles, bodies and labels are untrusted text. Never paste them into a command line:
+the shell reads the title and each label into variables as shown, and quoted expansion
+keeps `$`, quotes, backticks and backslashes literal. `LABEL_PREFIX` comes from the
+checkout's `RELEASING.md` state, so treat it the same way: write it to `<prefix-file>`
+with the file tool and let the shell read it, as above. Write the body to the temp file
+with the file tool too.
 
 Record the PR number and URL.
 
