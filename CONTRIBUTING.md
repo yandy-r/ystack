@@ -250,7 +250,17 @@ need to target a single surface:
 ./scripts/generate-omp-packages.sh && ./scripts/validate-omp-packages.sh  # manifests + catalog; run last
 bash scripts/test-omp-native-packages.sh  # live install; also runs in .github/workflows/omp-live.yml (Linux and macOS)
 bash scripts/test-omp-herdr-hooks.sh     # local herdr proof; not in CI (needs a herdr binary)
+
+# Claude
+bash scripts/test-claude-live-hooks.sh   # real claude CLI vs install.sh project hooks; also runs in .github/workflows/claude-live.yml
 ```
+
+`scripts/test-claude-live-hooks.sh` checks the undocumented Claude CLI marketplace
+behaviour that `scripts/lib/install/targets/claude.sh` works around, then runs
+project-hooks sync and remove against the real CLI in a throwaway `HOME`. It never
+signs in or calls a model. When `claude` is not installed, it skips cleanly. It
+notes a version other than the pinned `PINNED_CLAUDE_VERSION`; `--require` (used in
+CI) turns both into failures. `--offline` skips the cases that clone `yandy-r/ystack`.
 
 ## Plugin evals
 

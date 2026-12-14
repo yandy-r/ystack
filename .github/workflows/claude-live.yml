@@ -1,0 +1,87 @@
+# Live Claude CLI check (YAN-1589): runs scripts/test-claude-live-hooks.sh
+# against a pinned Claude Code release. It is a gate beside validate.yml, which
+# stays runnable without claude and only exercises the installer against a stub
+# (scripts/tests/install/claude.sh).
+#
+# The installer's project-hooks path (scripts/lib/install/targets/claude.sh)
+# works around Claude CLI marketplace behaviour that is not documented. This
+# job probes that behaviour and runs install.sh sync/remove against the real
+# CLI, so a CLI change that invalidates a workaround fails here.
+#
+# Claude Code is installed with npm ci from .github/claude-live/package-lock.json,
+# whose integrity values cover both the wrapper package and the platform package
+# that holds the executable. The harness runs every claude call
+# under env -i with a throwaway HOME; it never signs in or calls a model, so no
+# secret is needed. Repo-mode cases clone yandy-r/ystack from GitHub.
+# Bumping the pin: change the version in .github/claude-live/package.json, run
+# `npm install --package-lock-only` there, and update PINNED_CLAUDE_VERSION in the
+# harness, after a passing local run.
+name: Live Claude checks
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'install.sh'
+      - 'scripts/lib/install/**'
+      - 'scripts/test-claude-live-hooks.sh'
+      - 'packages/claude/**'
+      - '.claude-plugin/marketplace.json'
+      - '.github/workflows/claude-live.yml'
+      - '.github/claude-live/**'
+  pull_request:
+    paths:
+      - 'install.sh'
+      - 'scripts/lib/install/**'
+      - 'scripts/test-claude-live-hooks.sh'
+      - 'packages/claude/**'
+      - '.claude-plugin/marketplace.json'
+      - '.github/workflows/claude-live.yml'
+      - '.github/claude-live/**'
+  schedule:
+    # Weekly, Monday 03:47 UTC: re-tests the pin against runner-image drift.
+    - cron: '47 3 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: claude-live-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  live-claude:
+    name: live-claude
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+
+      - name: Install Python deps
+        run: python3 -m pip install pyyaml==6.0.3
+
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24.22.1'
+
+      - name: Install the pinned Claude Code
+        run: |
+          set -euo pipefail
+          # npm ci installs exactly the lockfile's tree and checks every integrity.
+          npm ci --no-fund --no-audit --prefix .github/claude-live
+          echo "${GITHUB_WORKSPACE}/.github/claude-live/node_modules/.bin" >> "${GITHUB_PATH}"
+
+      - name: Run the live harness
+        run: |
+          set -euo pipefail
+          claude --version
+          bash scripts/test-claude-live-hooks.sh --require
