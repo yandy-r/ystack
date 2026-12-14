@@ -515,6 +515,97 @@ assert_not_contains "${out}" "ycc-hooks needs Claude Code" "project hooks dry-ru
 assert_contains "${out}" "would run: claude plugin install ycc-hooks@ycc --scope project" "project hooks dry-run previews the native install"
 assert_not_contains "$(cat "${home}/claude-calls.log" 2>/dev/null)" "plugin install" "project hooks dry-run calls no native install"
 
+echo "== install.sh sync: claude project base (YAN-221) =="
+
+# base stays user scope by default; only an explicit --project installs ycc@ycc
+# for one project, through the guarded project declaration route.
+home="$(new_home)"
+install_must_succeed "${home}" install --target claude --only base
+calls="$(cat "${home}/claude-calls.log")"
+assert_contains "${calls}" "plugin install ycc@ycc --scope user" "base defaults to user scope"
+assert_not_contains "${calls}" "--scope project" "default base never installs at project scope"
+
+home="$(new_home)"
+install_must_succeed "${home}" install --target claude --only base --project
+calls="$(cat "${home}/claude-calls.log")"
+assert_contains "${calls}" "plugin marketplace add ${REPO_REAL} --scope local" "local project base declares the checkout at local scope"
+assert_contains "${calls}" "plugin install ycc@ycc --scope project" "project base installs ycc@ycc at project scope"
+assert_not_contains "${calls}" "--scope user" "project base touches no user scope"
+if [[ ! -e "${home}/.claude/settings.json" ]]; then
+    ok "project base writes no ~/.claude/settings.json"
+else
+    ko "project base writes no ~/.claude/settings.json"
+fi
+
+home="$(new_home)"
+install_must_succeed "${home}" sync --target claude --intent base --project --mode repo
+calls="$(cat "${home}/claude-calls.log")"
+assert_contains "${calls}" "plugin marketplace add yandy-r/ystack --scope project" "repo project base declares the portable source at project scope"
+assert_contains "${calls}" "plugin install ycc@ycc --scope project" "repo project base installs ycc@ycc at project scope"
+
+# A user-scope ycc@ycc is pointed at, never removed.
+home="$(new_home)"
+mkdir -p "${home}/.claude/plugins"
+printf '%s\n' '{"version":2,"plugins":{"ycc@ycc":[{"scope":"user"}]}}' > "${home}/.claude/plugins/installed_plugins.json"
+install_must_succeed "${home}" install --target claude --only base --project
+assert_contains "${INSTALL_OUT}" "ycc@ycc is also installed at user scope" "project base points at a user-scope copy"
+assert_contains "${INSTALL_OUT}" "remove --target claude --only base --global" "project base names the user-scope remove"
+assert_not_contains "$(cat "${home}/claude-calls.log")" "uninstall" "project base never uninstalls the user-scope copy"
+
+# remove --project retracts the project enablement only; the installer's own
+# local declaration goes once nothing else in the project needs ycc.
+home="$(new_home)"
+mkdir -p "${home}/project/.claude"
+printf '{ "enabledPlugins": { "ycc@ycc": true } }\n' > "${home}/project/.claude/settings.json"
+printf '{ "extraKnownMarketplaces": { "ycc": { "source": { "source": "directory", "path": "%s" } } } }\n' "${REPO_REAL}" \
+    > "${home}/project/.claude/settings.local.json"
+install_must_succeed "${home}" remove --target claude --only base --project
+calls="$(cat "${home}/claude-calls.log")"
+assert_contains "${calls}" "plugin uninstall ycc@ycc --scope project" "project base remove uninstalls at project scope"
+assert_contains "${calls}" "plugin marketplace remove ycc --scope local" "project base remove drops the installer's local declaration"
+assert_not_contains "${calls}" "--scope user" "project base remove touches no user scope"
+
+# Another ycc plugin still enabled keeps the declaration.
+home="$(new_home)"
+mkdir -p "${home}/project/.claude"
+printf '{ "enabledPlugins": { "ycc@ycc": true, "ycc-hooks@ycc": true } }\n' > "${home}/project/.claude/settings.json"
+printf '{ "extraKnownMarketplaces": { "ycc": { "source": { "source": "directory", "path": "%s" } } } }\n' "${REPO_REAL}" \
+    > "${home}/project/.claude/settings.local.json"
+install_must_succeed "${home}" remove --target claude --only base --project
+assert_not_contains "$(cat "${home}/claude-calls.log")" "plugin marketplace remove" "project base remove keeps a declaration ycc-hooks still uses"
+assert_contains "${INSTALL_OUT}" "other ycc plugins are still enabled: ycc-hooks@ycc" "project base remove says why it kept the declaration"
+
+# Following the hint (remove --only base --global) must not drop the user
+# marketplace a project ycc@ycc still reuses: removing it uninstalls every
+# plugin installed from it.
+home="$(new_home)"
+mkdir -p "${home}/.claude/plugins"
+printf '%s\n' "{\"version\":2,\"plugins\":{\"ycc@ycc\":[{\"scope\":\"user\"},{\"scope\":\"project\",\"projectPath\":\"${home}/project\"}]}}" \
+    > "${home}/.claude/plugins/installed_plugins.json"
+install_must_succeed "${home}" remove --target claude --only base --global
+calls="$(cat "${home}/claude-calls.log")"
+assert_contains "${calls}" "plugin uninstall ycc@ycc --scope user" "global base remove still uninstalls the user copy"
+assert_not_contains "${calls}" "plugin marketplace remove" "global base remove keeps a marketplace a project install still uses"
+assert_contains "${INSTALL_OUT}" "kept the ycc marketplace: other ycc installs still use it: ycc@ycc (${home}/project)" "global base remove says which install keeps the marketplace"
+
+home="$(new_home)"
+out="$(run_install "${home}" install --target claude --only base --project --dry-run)"
+assert_contains "${out}" "would run: claude plugin install ycc@ycc --scope project" "project base dry-run previews the project install"
+assert_not_contains "$(cat "${home}/claude-calls.log" 2>/dev/null)" "plugin install" "project base dry-run calls no install"
+
+home="$(new_home)"
+out="$(
+    cd "${home}" || exit 1
+    HOME="${home}" PATH="${STUB_BIN}:${PATH}" CLAUDE_STUB_LOG="${home}/claude-calls.log" \
+        YCC_INSTALL_SKIP_BUILD=1 bash "${INSTALL}" install --target claude --only base --project 2>&1
+)" || true
+assert_contains "${out}" "--project at \$HOME: claude project scope needs a project directory" "project base rejects HOME"
+if [[ ! -e "${home}/claude-calls.log" ]]; then
+    ok "project base HOME rejection calls no CLI"
+else
+    ko "project base HOME rejection calls no CLI"
+fi
+
 echo "== install.sh remove: settings, rules, hooks, plugins =="
 
 home="$(new_home)"

@@ -386,8 +386,8 @@ keys from earlier syncs:
 
 #### Claude Project Plugins
 
-The project-scope `mcp` and `hooks` steps run `claude plugin install
-<plugin>@ycc --scope project`. They reuse a `ycc` marketplace this project
+The project-scope `mcp` and `hooks` steps, and `base` with an explicit
+`--project`, run `claude plugin install <plugin>@ycc --scope project`. They reuse a `ycc` marketplace this project
 already declares (in `<project>/.claude/settings.json` or
 `<project>/.claude/settings.local.json`) without repointing it, so a committed
 or pinned declaration (a `ref`, a fork) is never rewritten.

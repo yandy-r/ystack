@@ -77,14 +77,14 @@ equivalent:
 
 Step behavior:
 
-| Step       | Effect                                                                                                                                                                                                                                                                                                                      |
-| ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `base`     | Runs `claude plugin marketplace add <checkout or yandy-r/ystack> --scope user` and `claude plugin install ycc@ycc --scope user`. The `skills`, `agents` and `commands` intents map here: those components ship only inside `ycc@ycc`.                                                                                       |
-| `mcp`      | `claude plugin install ycc-mcp@ycc --scope project` (default) or `--scope user` (`--global`).                                                                                                                                                                                                                               |
-| `hooks`    | `claude plugin install ycc-hooks@ycc --scope project` (default) or `--scope user` (`--global`). Needs Claude Code 2.1.300 or later. The hook keeps worktrees in `<repo>/.claude/worktrees/`.                                                                                                                                |
-| `settings` | Default (project): merges the preference keys (`env`, `attribution`, `model`, `modelSettings`, `alwaysThinkingEnabled`, `effortLevel`) from `ycc/settings/settings.json` into `<project>/.claude/settings.json`. With `--global`: merges every managed key into `~/.claude/settings.json` and copies the statusline script. |
-| `rules`    | Symlinks `ycc/settings/rules/CLAUDE.md` into `~/.claude/CLAUDE.md`, the user memory file Claude Code reads.                                                                                                                                                                                                                 |
-| `mods`     | Registers `ycc/mods/` as the local `ycc-mods` marketplace and installs every mod it lists. Sync with `--intent mods`; see [`ycc/mods`](../../ycc/mods/README.md).                                                                                                                                                           |
+| Step       | Effect                                                                                                                                                                                                                                                                                                                                                                     |
+| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `base`     | Runs `claude plugin marketplace add <checkout or yandy-r/ystack> --scope user` and `claude plugin install ycc@ycc --scope user` (default). With an explicit `--project`, installs `ycc@ycc --scope project` instead; see [Project-Scoped Base](#project-scoped-base). The `skills`, `agents` and `commands` intents map here: those components ship only inside `ycc@ycc`. |
+| `mcp`      | `claude plugin install ycc-mcp@ycc --scope project` (default) or `--scope user` (`--global`).                                                                                                                                                                                                                                                                              |
+| `hooks`    | `claude plugin install ycc-hooks@ycc --scope project` (default) or `--scope user` (`--global`). Needs Claude Code 2.1.300 or later. The hook keeps worktrees in `<repo>/.claude/worktrees/`.                                                                                                                                                                               |
+| `settings` | Default (project): merges the preference keys (`env`, `attribution`, `model`, `modelSettings`, `alwaysThinkingEnabled`, `effortLevel`) from `ycc/settings/settings.json` into `<project>/.claude/settings.json`. With `--global`: merges every managed key into `~/.claude/settings.json` and copies the statusline script.                                                |
+| `rules`    | Symlinks `ycc/settings/rules/CLAUDE.md` into `~/.claude/CLAUDE.md`, the user memory file Claude Code reads.                                                                                                                                                                                                                                                                |
+| `mods`     | Registers `ycc/mods/` as the local `ycc-mods` marketplace and installs every mod it lists. Sync with `--intent mods`; see [`ycc/mods`](../../ycc/mods/README.md).                                                                                                                                                                                                          |
 
 The `plugins` intent maps to `settings` and merges `enabledPlugins` and
 marketplace entries into `~/.claude/settings.json` (`--global` only).
@@ -117,6 +117,38 @@ Pass `--global` to install them at user scope instead:
   `--target claude` run stops with `ycc-hooks needs Claude Code 2.1.300 or later`
   on an older client; `--target all` warns and skips the step.
 - `install --package ycc-mcp` or `ycc-hooks` installs the plugin at user scope.
+
+## Project-Scoped Base
+
+The `base` step installs `ycc@ycc` at user scope by default, because the
+workflow bundle is usually wanted in every project. Pass an explicit
+`--project` to install it for the current project only:
+
+```bash
+./install.sh install --target claude --only base --project               # this project (local mode)
+./install.sh install --target claude --only base --project --mode repo   # this project, upstream source
+./install.sh remove --target claude --only base --project                # uninstall it from this project
+```
+
+- Claude Code writes the enablement to `<project>/.claude/settings.json`, and
+  nothing goes to `~/.claude/settings.json`.
+- The `ycc` marketplace declaration follows the `mcp` and `hooks` rules: repo
+  mode declares `yandy-r/ystack` in `<project>/.claude/settings.json`; local
+  mode declares the checkout path in `<project>/.claude/settings.local.json`,
+  so a machine path is never committed. An existing declaration is reused and
+  never repointed. See [Claude Project Plugins](README.md#claude-project-plugins).
+- `remove --project` uninstalls the project copy. It drops only the declaration
+  the installer wrote, and keeps it while `ycc-mcp@ycc` or `ycc-hooks@ycc` is
+  still enabled in the project or another install still uses the marketplace.
+- When `ycc@ycc` is also installed at user scope, the run prints the
+  `remove --target claude --only base --global` command, so its skills and
+  agents do not load twice. User scope is never changed by a `--project` run.
+- `remove --only base --global` uninstalls the user copy but keeps the user
+  `ycc` marketplace while another `@ycc` install (such as a project `ycc@ycc`
+  that reuses it) is still recorded, because removing a marketplace uninstalls
+  every plugin installed from it.
+- Project scope is refused at `$HOME`, and `install --package ycc` stays at
+  user scope.
 
 The native plugins replace the MCP servers and `WorktreeCreate` hook older
 installers merged into `~/.claude.json` and `~/.claude/settings.json`. The
