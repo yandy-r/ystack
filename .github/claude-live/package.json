@@ -1,0 +1,8 @@
+{
+  "name": "ystack-claude-live",
+  "private": true,
+  "description": "Pinned Claude Code for .github/workflows/claude-live.yml (YAN-1589). Install with npm ci so the lockfile's integrity covers the wrapper and its platform package.",
+  "dependencies": {
+    "@anthropic-ai/claude-code": "2.1.346"
+  }
+}

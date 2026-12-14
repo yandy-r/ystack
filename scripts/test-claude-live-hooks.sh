@@ -36,7 +36,7 @@
 set -euo pipefail
 
 # The Claude Code release the workarounds were last verified against. Bump it
-# (and the npm pin in .github/workflows/claude-live.yml) after re-running this.
+# (and .github/claude-live/package.json plus its lockfile) after re-running this.
 PINNED_CLAUDE_VERSION="2.1.346"
 # A release tag of yandy-r/ystack that ships packages/claude/ycc-hooks (S4).
 PINNED_YSTACK_REF="v6.6.0"
@@ -62,7 +62,8 @@ for tool in python3 git; do
     command -v "${tool}" >/dev/null 2>&1 || { echo "test-claude-live-hooks: ${tool} is required" >&2; exit 1; }
 done
 
-CLAUDE_BIN="$(command -v claude 2>/dev/null || true)"
+# type -P: an executable file only, never a shell function or alias.
+CLAUDE_BIN="$(type -P claude 2>/dev/null || true)"
 if [[ -z "${CLAUDE_BIN}" ]]; then
     if [[ ${REQUIRE} -eq 1 ]]; then
         echo "test-claude-live-hooks: claude CLI not found and --require was given" >&2
@@ -71,6 +72,8 @@ if [[ -z "${CLAUDE_BIN}" ]]; then
     echo "SKIP: claude CLI not installed"
     exit 0
 fi
+# Absolute, so the wrapper still finds it after in_sandbox changes directories.
+CLAUDE_BIN="$(cd "$(dirname "${CLAUDE_BIN}")" && pwd -P)/$(basename "${CLAUDE_BIN}")"
 CLAUDE_VERSION="$("${CLAUDE_BIN}" --version 2>/dev/null | awk '{print $1}' || true)"
 if [[ "${CLAUDE_VERSION}" != "${PINNED_CLAUDE_VERSION}" ]]; then
     if [[ ${REQUIRE} -eq 1 ]]; then
