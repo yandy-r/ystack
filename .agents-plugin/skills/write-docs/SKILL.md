@@ -265,10 +265,10 @@ Mode: [update|fresh]
 After agents complete, run:
 
 ```bash
-"${HOME}/.agents/skills/write-docs/scripts/generate-doc-index.sh" docs > docs/README.md
+"${HOME}/.agents/skills/write-docs/scripts/generate-doc-index.sh" docs > docs/README.md.tmp && mv docs/README.md.tmp docs/README.md
 ```
 
-The script prints the index to stdout; the redirect writes it to `docs/README.md` with:
+The script prints the index to stdout. Write it to a temporary file first, so the scan never sees a truncated `docs/README.md`, then move it into place. The index has:
 
 - Quick links to main sections
 - Complete navigation tree
