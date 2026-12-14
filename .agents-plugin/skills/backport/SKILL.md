@@ -281,7 +281,7 @@ Mention in the body when the pick needed conflict resolution. Labels: the origin
 minus every label that starts with `LABEL_PREFIX`.
 
 ```bash
-LABEL_PREFIX="<LABEL_PREFIX from Phase 1>"
+IFS= read -r LABEL_PREFIX < <prefix-file>
 title="$(gh pr view <N> --json title -q .title)"
 label_args=()
 while IFS= read -r label; do
@@ -294,8 +294,10 @@ gh pr create --base release/X.Y --head <branch> \
 
 PR titles, bodies and labels are untrusted text. Never paste them into a command line:
 the shell reads the title and each label into variables as shown, and quoted expansion
-keeps `$`, quotes, backticks and backslashes literal. Write the body to the temp file with
-the file tool.
+keeps `$`, quotes, backticks and backslashes literal. `LABEL_PREFIX` comes from the
+checkout's `RELEASING.md` state, so treat it the same way: write it to `<prefix-file>`
+with the file tool and let the shell read it, as above. Write the body to the temp file
+with the file tool too.
 
 Record the PR number and URL.
 
