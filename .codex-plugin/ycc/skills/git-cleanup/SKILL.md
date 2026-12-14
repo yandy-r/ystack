@@ -33,7 +33,7 @@ Parse `$ARGUMENTS`:
   any branch that is the base of an open PR, and — when the repo has a
   `RELEASING.md` — the state's `trunk` and every `maintenance` branch.
 
-**Questions:** class `confirm-destructive` (Phase 4 decision gate, per-item prompts); headless (no question tool or chat turn): produce the dry-run report even with `--apply`, delete nothing, and print the interactive rerun. See `../../shared/references/question-policy.md`.
+**Questions:** class `confirm-destructive` (Phase 4 decision gate, per-item prompts); headless (no question tool or chat turn): produce the dry-run report even with `--apply`, delete nothing, and print the interactive rerun. One exception: with `--apply` and a matching maintainer release approval record, apply only the items Phase 4 lists as covered by it, and report the rest. See `../../shared/references/question-policy.md`.
 
 **Approval:** an agent may start this skill itself, and the audit (dry-run) needs no
 approval. `--apply` and the Phase 4 confirmations need the user's request in this

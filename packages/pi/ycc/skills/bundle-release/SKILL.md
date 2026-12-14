@@ -197,16 +197,16 @@ for path in ycc/.claude-plugin/plugin.json .claude-plugin/marketplace.json \
 done
 git commit -m "chore(release): v<new-version>" &&
   git tag v<new-version> &&
-  git push origin main v<new-version>
-
-# Optional GitHub release:
-gh release create v<new-version> --notes-file docs/releases/<new-version>.md --title "v<new-version>"
+  git push origin <branch> v<new-version> &&
+  gh release create v<new-version> --notes-file docs/releases/<new-version>.md --title "v<new-version>"
 ```
 
 The loop skips absent paths safely. If `--skip-notes` was passed, omit the
-`docs/releases/<new-version>.md` line from the loop.
-
-The push names `main` and the one release tag; it never pushes other local tags.
+`docs/releases/<new-version>.md` line from the loop and drop the final
+`&& gh release create …` clause. `<branch>` is the branch that receives the release
+commit: `main`, or the release branch the user confirmed in Phase 0, so the pushed tag
+always points at a commit on the pushed branch. The push names that branch and the one
+release tag; it never pushes other local tags.
 
 With a maintainer approval record for `<new-version>`, and only after Phases 0–6 passed,
 the agent reviews the diff and the drafted notes, then runs these commands itself and

@@ -50,8 +50,9 @@ With an approval record for version `X.Y.Z`, the agent may:
 
 - **`bundle-release`**: answer its `confirm-publish` question for `X.Y.Z` itself, then,
   after preflight, sync and validation pass and the agent has reviewed the drafted notes,
-  run the Phase 7 commands: the release commit, tag `vX.Y.Z`, the push of `main` with the
-  tag and `gh release create`.
+  run the Phase 7 commands on `main`: the release commit, tag `vX.Y.Z`, the push of `main`
+  with that one tag and `gh release create`. With `--no-publish` it stops after the local
+  commit and tag: the tag push starts the npm publish workflow, so it is withheld too.
 - **`backport`**: run `--audit`, and open backport PRs for picks that applied cleanly
   (Phase 3.3–3.4), but only into the release line being released: `release/X.Y` for an
   approved `X.Y.Z`. Pass `--to release/X.Y` with `--pending`; rows for other lines need
