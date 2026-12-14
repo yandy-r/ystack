@@ -1,0 +1,97 @@
+# Live Claude CLI check (YAN-1589): runs scripts/test-claude-live-hooks.sh
+# against a pinned Claude Code release. It is a gate beside validate.yml, which
+# stays runnable without claude and only exercises the installer against a stub
+# (scripts/tests/install/claude.sh).
+#
+# The installer's project-hooks path (scripts/lib/install/targets/claude.sh)
+# works around Claude CLI marketplace behaviour that is not documented. This
+# job probes that behaviour and runs install.sh sync/remove against the real
+# CLI, so a CLI change that invalidates a workaround fails here.
+#
+# Claude Code is installed from npm at an exact version, and its registry
+# integrity is checked against the pin below. The harness runs every claude call
+# under env -i with a throwaway HOME; it never signs in or calls a model, so no
+# secret is needed. Repo-mode cases clone yandy-r/ystack from GitHub.
+# Bumping the pin: update CLAUDE_CODE_VERSION and CLAUDE_CODE_INTEGRITY here and
+# PINNED_CLAUDE_VERSION in the harness, after a passing local run.
+name: Live Claude checks
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'install.sh'
+      - 'scripts/lib/install/**'
+      - 'scripts/test-claude-live-hooks.sh'
+      - 'packages/claude/**'
+      - '.claude-plugin/marketplace.json'
+      - '.github/workflows/claude-live.yml'
+  pull_request:
+    paths:
+      - 'install.sh'
+      - 'scripts/lib/install/**'
+      - 'scripts/test-claude-live-hooks.sh'
+      - 'packages/claude/**'
+      - '.claude-plugin/marketplace.json'
+      - '.github/workflows/claude-live.yml'
+  schedule:
+    # Weekly, Monday 03:47 UTC: re-tests the pin against runner-image drift.
+    - cron: '47 3 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: claude-live-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  live-claude:
+    name: live-claude (claude ${{ matrix.claude }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - claude: '2.1.346'
+            integrity: 'sha512-V43QT4ASZlnSE5Jo0gUkg/JDWcjUS2OhQNuNp5d2ULYUj+NuvWg5LRCc4jizUSTnt63Pci6E+4aZOMDSX5whVA=='
+    env:
+      CLAUDE_CODE_VERSION: ${{ matrix.claude }}
+      CLAUDE_CODE_INTEGRITY: ${{ matrix.integrity }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+
+      - name: Install Python deps
+        run: python3 -m pip install pyyaml==6.0.3
+
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24.22.1'
+
+      - name: Install the pinned Claude Code
+        run: |
+          set -euo pipefail
+          integrity="$(npm view "@anthropic-ai/claude-code@${CLAUDE_CODE_VERSION}" dist.integrity)"
+          if [[ "${integrity}" != "${CLAUDE_CODE_INTEGRITY}" ]]; then
+            echo "::error::@anthropic-ai/claude-code@${CLAUDE_CODE_VERSION} integrity ${integrity} does not match the pin"
+            exit 1
+          fi
+          prefix="${RUNNER_TEMP}/claude-code"
+          npm install --no-fund --no-audit --prefix "${prefix}" "@anthropic-ai/claude-code@${CLAUDE_CODE_VERSION}"
+          echo "${prefix}/node_modules/.bin" >> "${GITHUB_PATH}"
+
+      - name: Run the live harness
+        run: |
+          set -euo pipefail
+          claude --version
+          bash scripts/test-claude-live-hooks.sh --require
