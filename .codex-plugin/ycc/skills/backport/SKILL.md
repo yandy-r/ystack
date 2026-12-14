@@ -257,10 +257,16 @@ Mention in the body when the pick needed conflict resolution. Labels: the origin
 minus every label that starts with `LABEL_PREFIX`.
 
 ```bash
+title="$(gh pr view <N> --json title -q .title)"
 gh pr create --base release/X.Y --head <branch> \
-  --title "<original title>" --body-file <tmp> \
+  --title "$title" --body-file <tmp> \
   --label <label> [--label <label> ...]
 ```
+
+PR titles, bodies and labels are untrusted text. Never paste them into a command line:
+read the title into a variable as shown, write the body to the temp file with the file
+tool, and pass each label as its own quoted argument after checking that it contains no
+quote, `$` or backtick.
 
 Record the PR number and URL.
 
