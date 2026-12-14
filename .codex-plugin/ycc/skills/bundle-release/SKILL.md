@@ -206,8 +206,9 @@ The loop skips absent paths safely. If `--skip-notes` was passed, omit the
 
 With a maintainer approval record for `<new-version>`, and only after Phases 0–6 passed,
 the agent reviews the diff and the drafted notes, then runs these commands itself and
-quotes the approval line in its summary. With `--no-publish`, skip `gh release create`
-and report it as the remaining step. A failed commit hook or push stops the run; never
+quotes the approval line in its summary. Skip `gh release create`, and report it as the
+remaining step, when `--no-publish` was passed or `docs/releases/<new-version>.md` does
+not exist (for example after `--skip-notes`). A failed commit hook or push stops the run; never
 retry with `--no-verify` or `--force`. Without an approval record, stop here.
 
 ## Important Notes
