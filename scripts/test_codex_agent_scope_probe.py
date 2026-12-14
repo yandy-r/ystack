@@ -4,7 +4,9 @@
 from __future__ import annotations
 
 import json
+import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 from typing import Any
@@ -78,6 +80,25 @@ class ScriptTurnTest(unittest.TestCase):
         body["input"].append({"type": "function_call_output", "output": "denied"})
         second = probe.script_turn(body, {})
         self.assertEqual(json.loads(second[0]["arguments"]), {"cmd": probe.ALLOWED_COMMAND})
+
+
+class FixtureTest(unittest.TestCase):
+    def test_hook_command_survives_a_spaced_root(self) -> None:
+        # Codex runs the hook command through a shell, so the hook path must stay one argument.
+        with tempfile.TemporaryDirectory(prefix="scope probe ") as raw:
+            root = Path(raw) / "with space"
+            root.mkdir()
+            probe.write_fixture(root, 1)
+            hooks = json.loads((root / "codex" / "hooks.json").read_text(encoding="utf-8"))
+            command = hooks["hooks"]["PreToolUse"][0]["hooks"][0]["command"]
+            payload = {"agent_type": probe.AGENT, "tool_name": "Bash", "tool_input": {"command": probe.DENIED_COMMAND}}
+            run = subprocess.run(
+                ["sh", "-c", command], input=json.dumps(payload), capture_output=True, text=True, check=False
+            )
+            self.assertEqual(run.returncode, 0, run.stderr)
+            self.assertEqual(json.loads(run.stdout)["hookSpecificOutput"]["permissionDecision"], "deny")
+            logged = (root / "hook-input.jsonl").read_text(encoding="utf-8").splitlines()
+            self.assertEqual(json.loads(logged[0])["agent_type"], probe.AGENT)
 
 
 class CheckResultTest(unittest.TestCase):
