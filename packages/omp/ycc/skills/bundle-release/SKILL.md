@@ -3,7 +3,6 @@ name: bundle-release
 description: Prepares ycc bundle releases for ycc maintainers only. Use when bumping
   ycc version, regenerating release bundles, or drafting ycc release notes.
 argument-hint: <new-version> [--dry-run] [--skip-notes] [--no-publish]
-disable-model-invocation: true
 ---
 
 # ycc Bundle Release
@@ -11,8 +10,9 @@ disable-model-invocation: true
 This skill prepares a `ycc` release by validating a clean tree, bumping the version
 across all source product version fields, regenerating the derived Cursor,
 Codex, and opencode bundles, running the full validator sweep, and drafting release notes. It
-never auto-commits or pushes — the user reviews all changes and runs the emitted
-commands manually.
+never commits or pushes on its own. The maintainer reviews the changes and runs the
+emitted commands, or approves the release first so the agent may run them (see
+Approval below).
 
 ## Arguments
 
@@ -24,7 +24,11 @@ Parse `$ARGUMENTS` for:
 - **--no-publish** — this is the default; the skill never invokes `gh release create`.
   The flag is accepted silently for clarity.
 
-**Questions:** class `confirm-publish` (semver concern, release-branch intent); headless (no question tool or chat turn): stop before the bump and print the concern plus the rerun command. See `skill://ycc-shared/references/question-policy.md`.
+**Questions:** class `confirm-publish` (semver concern, release-branch intent, running the Phase 7 commands); headless (no question tool or chat turn): stop before the bump and print the concern plus the rerun command. See `skill://ycc-shared/references/question-policy.md`.
+
+**Approval:** an agent may start this skill itself. A maintainer approval record for
+`<new-version>` (see `skill://ycc-shared/references/release-approval.md`)
+lets the agent run the Phase 7 commands; without one, the skill stops after emitting them.
 
 ## Phase 0: Pre-flight
 
@@ -197,10 +201,15 @@ gh release create v<new-version> --notes-file docs/releases/<new-version>.md --t
 The loop skips absent paths safely. If `--skip-notes` was passed, omit the
 `docs/releases/<new-version>.md` line from the loop.
 
+With a maintainer approval record for `<new-version>`, and only after Phases 0–6 passed,
+the agent reviews the diff and the drafted notes, then runs these commands itself and
+quotes the approval line in its summary. A failed commit hook or push stops the run; never
+retry with `--no-verify` or `--force`. Without an approval record, stop here.
+
 ## Important Notes
 
-- Never auto-commits or pushes. The user reviews all changes and runs the emitted
-  commands manually.
+- Never commits or pushes without a maintainer approval record for the version. Without
+  one, the user reviews all changes and runs the emitted commands.
 - Never hand-edits generated paths, including `packages/**`; use `./scripts/sync.sh`.
 - Rollback command for any mid-run failure after Phase 3: the conditional
   `git checkout` loop from Phase 4 followed by `./scripts/sync.sh`.

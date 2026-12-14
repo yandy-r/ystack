@@ -47,6 +47,9 @@ Model: **trunk-only**. Support window: latest-minor.
 6. **`main` is always releasable.** CI green, and nothing half-built reachable by users.
 7. **A maintainer approves each release once** ("ship x.y.z to prod?"), following
    [Releasing](#releasing). After that approval, agents may tag, publish and cut the release.
+   The approval must name the version; the
+   [release approval contract](ycc/skills/_shared/references/release-approval.md) says what
+   it covers.
 
 ## Where does my change go?
 
@@ -113,8 +116,10 @@ set is complete. Breaking changes are always a major.
 3. Tag `vX.Y.Z` on that commit and push `main` with the tag.
 4. Publish the GitHub release from `docs/releases/<version>.md`.
 
-`/ycc:bundle-release` prints the exact commands for steps 2–4. Use `/ycc:releaser` only
-for other projects.
+`/ycc:bundle-release` prints the exact commands for steps 2–4. An agent holding the
+maintainer's approval for the version (rule 7) starts `/ycc:bundle-release` itself and runs
+steps 2–4; nobody types a second command. Without that approval it stops after step 1.
+Use `/ycc:releaser` only for other projects.
 
 ## Planning
 

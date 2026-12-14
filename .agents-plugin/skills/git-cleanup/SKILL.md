@@ -55,6 +55,12 @@ Parse `$ARGUMENTS`:
 
 **Questions:** class `confirm-destructive` (Phase 4 decision gate, per-item prompts); headless (no question tool or chat turn): produce the dry-run report even with `--apply`, delete nothing, and print the interactive rerun. See `~/.agents/ycc-shared/references/question-policy.md`.
 
+**Approval:** an agent may start this skill itself, and the audit (dry-run) needs no
+approval. `--apply` and the Phase 4 confirmations need the user's request in this
+conversation, or, for the post-release cleanup only, a maintainer approval record for the
+release (see `~/.agents/ycc-shared/references/release-approval.md`). That
+record covers only branches merged into the release tag and their clean worktrees.
+
 ## Phase 0: Setup and Host Detection
 
 1. **Verify working tree is a git repo**: `git rev-parse --git-dir`. Abort if not.

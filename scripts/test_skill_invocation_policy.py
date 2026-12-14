@@ -123,15 +123,44 @@ class OpenCodeTest(unittest.TestCase):
                     opencode_transform(skill(marker + "disable-model-invocation: true\n"), {})
 
 
+SKILLS_DIR = Path(__file__).resolve().parent.parent / "ycc/skills"
+MANUAL_ONLY = {"blueprint", "bundle-author", "clean", "compatibility-audit", "hooks-workflow"}
+RELEASE_SKILLS = {"releaser", "bundle-release", "backport", "git-cleanup"}
+
+
+def source_frontmatter(skill_name: str) -> dict[str, object]:
+    frontmatter, _ = parse_frontmatter((SKILLS_DIR / skill_name / "SKILL.md").read_text(encoding="utf-8"))
+    return frontmatter
+
+
 class RealTypesTest(unittest.TestCase):
     def test_boolean_is_yaml_bool(self) -> None:
-        path = Path(__file__).resolve().parent.parent / "ycc/skills/releaser/SKILL.md"
-        frontmatter, _ = parse_frontmatter(path.read_text(encoding="utf-8"))
-        self.assertIs(frontmatter["disable-model-invocation"], True)
+        self.assertIs(source_frontmatter("clean")["disable-model-invocation"], True)
 
     def test_quoted_boolean_rejected(self) -> None:
         with self.assertRaisesRegex(ValueError, "disable-model-invocation"):
             model_invocation_disabled({"disable-model-invocation": "false"}, "x")
+
+
+class RealPolicyTest(unittest.TestCase):
+    """YAN-3137: release skills are model-invocable and gate through release-approval.md."""
+
+    def test_manual_only_set_is_exact(self) -> None:
+        flagged = {
+            path.parent.name
+            for path in SKILLS_DIR.glob("*/SKILL.md")
+            if model_invocation_disabled(source_frontmatter(path.parent.name), path.parent.name)
+        }
+        self.assertEqual(flagged, MANUAL_ONLY)
+
+    def test_release_skills_point_at_approval_contract(self) -> None:
+        self.assertTrue((SKILLS_DIR / "_shared/references/release-approval.md").is_file())
+        for name in sorted(RELEASE_SKILLS):
+            with self.subTest(skill=name):
+                self.assertNotIn("disable-model-invocation", source_frontmatter(name))
+                body = (SKILLS_DIR / name / "SKILL.md").read_text(encoding="utf-8")
+                self.assertIn("**Approval:**", body)
+                self.assertIn("_shared/references/release-approval.md", body)
 
 
 class CursorTest(unittest.TestCase):

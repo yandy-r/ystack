@@ -1,6 +1,5 @@
 ---
 name: backport
-disable-model-invocation: true
 description: 'Backports merged trunk PRs to maintenance branches. Use when backporting a fix, opening backport PRs, or auditing pending backports.'
 argument-hint: '<PR#> [--to release/X.Y] | --pending [--resolve] [--ci] [--ci-yes] [--dry-run] | --audit [release/X.Y] [--since REF]'
 allowed-tools:
@@ -70,6 +69,12 @@ Validation — stop with the usage line on failure:
 - Each `--to` value must match `release/X.Y`.
 
 **Questions:** class `confirm-destructive` (continue the cherry-pick and push); headless (no question tool or chat turn): do not continue or push, leave the backport worktree in place, report the conflict and stop. Class `confirm-publish` (Phase 5 CI authorization): headless and without `--ci-yes`, skip CI monitoring and print `rerun with --ci-yes`. See `${CLAUDE_PLUGIN_ROOT}/skills/_shared/references/question-policy.md`.
+
+**Approval:** an agent may start this skill itself. `--audit` and `--dry-run` are always
+allowed. Pushing and opening PRs (Phase 3.3–3.4) need the user's request to backport those
+PRs in this conversation, or a maintainer approval record for the release (see
+`${CLAUDE_PLUGIN_ROOT}/skills/_shared/references/release-approval.md`); without either,
+run with `--dry-run` and report.
 
 ## Phase 1 — Preflight
 

@@ -2,7 +2,6 @@
 name: git-cleanup
 description: Audits stale Git resources and cleans them with approval. Use when pruning
   branches, removing abandoned worktrees, or closing stale PRs and issues.
-disable-model-invocation: true
 argument-hint: '[--dry-run|--apply] [--branches] [--worktrees] [--remotes] [--stashes]
   [--tags] [--prs] [--issues] [--stale-days=N] [--host=github|gitlab|auto] [--protect=<pattern>]
   [--report-only]'
@@ -36,6 +35,12 @@ Parse `$ARGUMENTS`:
   `RELEASING.md` — the state's `trunk` and every `maintenance` branch.
 
 **Questions:** class `confirm-destructive` (Phase 4 decision gate, per-item prompts); headless (no question tool or chat turn): produce the dry-run report even with `--apply`, delete nothing, and print the interactive rerun. See `~/.local/share/ycc/muse/ycc/ycc-shared/references/question-policy.md`.
+
+**Approval:** an agent may start this skill itself, and the audit (dry-run) needs no
+approval. `--apply` and the Phase 4 confirmations need the user's request in this
+conversation, or, for the post-release cleanup only, a maintainer approval record for the
+release (see `~/.local/share/ycc/muse/ycc/ycc-shared/references/release-approval.md`). That
+record covers only branches merged into the release tag and their clean worktrees.
 
 ## Phase 0: Setup and Host Detection
 

@@ -139,7 +139,10 @@ installer writes no standalone copies.
 
 **INVOCATION POLICY**
 `disable-model-invocation: true` is source frontmatter for manual-only skills; it is
-distinct from `user-invocable: false`. Claude and Cursor keep the native flag. Codex
+distinct from `user-invocable: false`. Manual-only skills are `blueprint`,
+`bundle-author`, `clean`, `compatibility-audit` and `hooks-workflow`. The release skills
+(`releaser`, `bundle-release`, `backport`, `git-cleanup`) are model-invocable and gate
+publishing and deletion through `_shared/references/release-approval.md`. Claude and Cursor keep the native flag. Codex
 emits a skill-local `agents/openai.yaml` with `policy.allow_implicit_invocation: false`.
 opencode emits skill metadata `opencode/autoinvoke: 'false'`. The cross-tool `agents`
 target has no portable key, so it omits the flag and keeps the description.

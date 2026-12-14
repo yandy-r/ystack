@@ -46,6 +46,12 @@ Validation — stop with the usage line on failure:
 
 **Questions:** class `confirm-destructive` (continue the cherry-pick and push); headless (no question tool or chat turn): do not continue or push, leave the backport worktree in place, report the conflict and stop. Class `confirm-publish` (Phase 5 CI authorization): headless and without `--ci-yes`, skip CI monitoring and print `rerun with --ci-yes`. See `../../shared/references/question-policy.md`.
 
+**Approval:** an agent may start this skill itself. `--audit` and `--dry-run` are always
+allowed. Pushing and opening PRs (Phase 3.3–3.4) need the user's request to backport those
+PRs in this conversation, or a maintainer approval record for the release (see
+`../../shared/references/release-approval.md`); without either,
+run with `--dry-run` and report.
+
 ## Phase 1 — Preflight
 
 1. **Forge.** Source `../../shared/scripts/lib/forge.sh` and run

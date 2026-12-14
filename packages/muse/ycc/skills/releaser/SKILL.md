@@ -3,7 +3,6 @@ name: releaser
 description: Prepares external-project releases, notes, and release CI. Use when cutting
   an application release, planning platform artifacts, or auditing a GitHub Actions
   release workflow.
-disable-model-invocation: true
 argument-hint: '[version] [--arch=list] [--os=list] [--ci-config[=generate|audit]]
   [--platform=name] [--skip-notes] [--dry-run] [--exclude-internal] [--publish[=create|edit|auto]]
   [--confirm] [--ci] [--ci-max-pushes=N] [--ci-max-same-failure=N] [--ci-timeout-min=N]
@@ -20,6 +19,10 @@ exact `git tag`, `git push`, and `gh release create` commands the user runs.
 > **Not for this bundle.** For `ycc` bundle releases use `ycc:bundle-release`, which is
 > scoped to this repo's `plugin.json` + `marketplace.json` version-parity contract.
 
+**Approval:** an agent may start this skill itself; it carries no manual-only flag. That
+changes no gate: every human gate below still waits for the user. See
+`~/.local/share/ycc/muse/ycc/ycc-shared/references/release-approval.md`.
+
 ## Hard Safety (non-negotiable)
 
 - NEVER commit, push, or tag automatically except inside the explicitly authorized
@@ -34,7 +37,7 @@ exact `git tag`, `git push`, and `gh release create` commands the user runs.
   is reachable ONLY with an explicit `--ci-recut=destructive`.
 - Human gates — Phase 2 version confirm, Phase 2 backport-gate decisions, Phase 5
   manifest diff review, Phase 8.5.1 CI authorization — are NEVER auto-approved or
-  bypassed, including under an active `/goal`.
+  bypassed, including under an active `/goal` or a release approval record.
 - `--dry-run` beats `--publish`: when both are passed the publish helper does not run;
   dry-run writes nothing and executes no state-changing command.
 - The Phase 8.5 loop never edits release notes or manifest files — only files
