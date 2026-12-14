@@ -26,6 +26,8 @@ files = [
   "scripts/generate_codex_plugin.py",
   "scripts/codex_native_smoke.py",
   "scripts/test_codex_native_smoke.py",
+  "scripts/codex_agent_scope_probe.py",
+  "scripts/test_codex_agent_scope_probe.py",
   "scripts/validate_capability_matrix.py",
   "scripts/validate_generated_shell_paths.py",
   "scripts/test_validate_generated_shell_paths.py",

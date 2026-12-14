@@ -176,8 +176,12 @@ can only switch off whole capabilities (`features.shell_tool`, `apps`, `plugins`
 `request_permissions_tool`); `sandbox_mode`, `approval_policy` and command rules come from the
 parent session (codex-rs `core/src/agent/role.rs`, rust-v0.164.0). Prefix rules
 (`rules/*.rules`) apply per config layer, never per agent. The restricted fixers need their
-validation commands, so the shell stays on and the allowlist is a prompt instruction only. A
-`PreToolUse` hook input does carry `agent_type`, but ycc ships no Codex hooks (YAN-1149).
+validation commands, so the shell stays on and the allowlist is a prompt instruction only.
+Codex 0.175.0 passes a spawned custom agent's TOML `name` as `agent_type` in `PreToolUse`
+input, and a hook deny blocks its shell call (verified live, YAN-1579). ycc still ships no
+Codex scope hook: plugin hooks run only after each user trusts them (YAN-1149), and only the
+`exec_command` path was verified, so enforcement stays documented-only
+(`docs/internal/spikes/codex-agent-scope-hook.md`).
 Sources: learn.chatgpt.com/docs/agent-configuration/subagents, `.../rules`, `.../hooks`.
 
 **HOOKS.PreToolUse:cursor**
@@ -192,9 +196,9 @@ Same constraint as HOOKS.PreToolUse:cursor. PostToolUse hook guidance is rule-em
 Same constraint as HOOKS.PreToolUse:cursor. Stop hook guidance is rule-embedded only.
 
 **HOOKS.PreToolUse:codex**
-The Codex config reference documents `features.codex_hooks` as under development as of
-the April 2026 research audit. No primary source confirms production availability. Marked
-`unsupported` pending a verified Codex GA announcement.
+Codex runs `PreToolUse` hooks: on 0.175.0 a user-level hook received the event and its
+deny blocked a shell call (YAN-1579), and plugin hooks need per-user trust (YAN-1149).
+ycc ships no Codex hooks (`ycc-hooks` is excluded), so this stays `unsupported` for ycc.
 
 **HOOKS.PostToolUse:codex**
 Same constraint as HOOKS.PreToolUse:codex.

@@ -244,3 +244,8 @@ directory as the Codex CLI/TUI.
   type-check and build commands, so their allowlist is a prompt instruction
   here. Run them under a sandbox and approval policy you trust. OpenCode and OMP
   enforce the same lists natively.
+- A Codex `PreToolUse` hook can see which custom agent made a call (`agent_type`
+  is the agent's TOML `name`) and can deny its shell commands; this was verified
+  on Codex 0.175.0 (YAN-1579). ycc does not ship such a hook, because Codex runs
+  plugin hooks only after you trust them and not every tool path is covered. See
+  the [agent scope hook spike](../internal/spikes/codex-agent-scope-hook.md).
