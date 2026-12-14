@@ -71,7 +71,7 @@ if [[ -z "${CLAUDE_BIN}" ]]; then
     echo "SKIP: claude CLI not installed"
     exit 0
 fi
-CLAUDE_VERSION="$("${CLAUDE_BIN}" --version 2>/dev/null | awk '{print $1}')"
+CLAUDE_VERSION="$("${CLAUDE_BIN}" --version 2>/dev/null | awk '{print $1}' || true)"
 if [[ "${CLAUDE_VERSION}" != "${PINNED_CLAUDE_VERSION}" ]]; then
     if [[ ${REQUIRE} -eq 1 ]]; then
         echo "test-claude-live-hooks: claude ${CLAUDE_VERSION:-unknown} is not the pinned ${PINNED_CLAUDE_VERSION}" >&2
@@ -251,18 +251,18 @@ make_marketplace "${MB}"
 # P1: an add from another source repoints the machine-wide registration.
 p1a="$(new_project p1a)"
 p1b="$(new_project p1b)"
-claude_in "${p1a}" plugin marketplace add "${MA}" --scope local >/dev/null
-claude_in "${p1b}" plugin marketplace add "${MB}" --scope local >/dev/null
+claude_in "${p1a}" plugin marketplace add "${MA}" --scope local >/dev/null || true
+claude_in "${p1b}" plugin marketplace add "${MB}" --scope local >/dev/null || true
 check_eq "$(registration "${p1a}")" "directory ${MB}" \
     "P1 a second add from another source repoints the registration (claude.sh guards with claude_registered_source_matches)"
 check_eq "$(declaration "${p1a}/.claude/settings.local.json")" "$(dir_decl "${MA}")" \
     "P1 the first project's declaration still names its own source"
 
 # P2: one project's remove drops the registration and the other project's install.
-claude_in "${p1a}" plugin marketplace add "${MA}" --scope local >/dev/null
-claude_in "${p1a}" plugin install plug@ycc --scope project >/dev/null
+claude_in "${p1a}" plugin marketplace add "${MA}" --scope local >/dev/null || true
+claude_in "${p1a}" plugin install plug@ycc --scope project >/dev/null || true
 check_eq "$(installed plug@ycc "${p1a}")" "yes" "P2 setup: plug@ycc installed in the first project"
-claude_in "${p1b}" plugin marketplace remove ycc --scope local >/dev/null
+claude_in "${p1b}" plugin marketplace remove ycc --scope local >/dev/null || true
 check_eq "$(registration "${p1a}")" "absent" \
     "P2 removing one project's declaration drops the machine registration"
 check_eq "$(installed plug@ycc "${p1a}")" "no" \
@@ -282,12 +282,12 @@ new_case probe5
 p5="$(new_project p5)"
 printf '{"extraKnownMarketplaces":{"ycc":{"source":{"source":"directory","path":"%s"},"autoUpdate":true}}}\n' "${MA}" \
     > "${p5}/.claude/settings.local.json"
-claude_in "${p5}" plugin marketplace add "${MA}" --scope local >/dev/null
+claude_in "${p5}" plugin marketplace add "${MA}" --scope local >/dev/null || true
 check_eq "$(declaration "${p5}/.claude/settings.local.json")" "$(dir_decl "${MA}")" \
     "P5 marketplace add drops extra keys such as autoUpdate (claude.sh only re-adds exact declarations)"
 p5r="$(new_project p5r)"
 cp -R "${MA}" "${p5r}/mk"
-claude_in "${p5r}" plugin marketplace add ./mk --scope local >/dev/null
+claude_in "${p5r}" plugin marketplace add ./mk --scope local >/dev/null || true
 check_eq "$(declaration "${p5r}/.claude/settings.local.json")" "$(dir_decl "${p5r}/mk")" \
     "P5 marketplace add writes a relative path as an absolute one"
 
