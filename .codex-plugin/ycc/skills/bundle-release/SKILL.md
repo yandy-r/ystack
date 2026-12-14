@@ -44,10 +44,12 @@ them, and STOP on any mismatch:
 
 1. `git fetch origin main`;
 2. `git symbolic-ref --short HEAD` prints `main`;
-3. `git rev-parse HEAD` equals `git rev-parse origin/main`.
+3. `git rev-parse HEAD` equals `git rev-parse origin/main`;
+4. `git status --porcelain --untracked-files=all` prints nothing, so no uncommitted or
+   untracked change can alter a script.
 
-This trusts only code already merged to `main`. A pull-request branch, fork checkout or
-local commit fails the check.
+This trusts only code already merged to `main`. A pull-request branch, fork checkout,
+local commit or local edit fails the check.
 
 Run `ycc/skills/bundle-release/scripts/preflight.sh`. On non-zero
 exit, STOP and surface the full stderr output to the user. Do not proceed.
