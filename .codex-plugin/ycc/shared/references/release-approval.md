@@ -76,6 +76,10 @@ The approval never unlocks:
 
 Quote the approval line, with its version, in the skill's final summary.
 
+A skill that runs scripts from the checkout (`bundle-release`) first checks that the
+checkout is the merged `main` with plain `git`, unless the user typed its slash command.
+Approval never makes a pull-request or fork checkout trusted.
+
 ## Without approval
 
 When no approval record exists and the user has not asked for the run directly, the agent

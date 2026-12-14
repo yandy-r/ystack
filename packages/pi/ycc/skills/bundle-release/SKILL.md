@@ -37,6 +37,19 @@ lets the agent run the Phase 7 commands; without one, the skill stops after emit
 
 ## Phase 0: Pre-flight
 
+**Trusted checkout first.** This skill runs scripts from the checkout
+(`ycc/skills/bundle-release/scripts/`, `./scripts/sync.sh`, `./scripts/validate.sh`), so a
+modified checkout could run arbitrary code. Unless the user typed this skill's slash
+command in this conversation, verify the checkout with plain `git` before running any of
+them, and STOP on any mismatch:
+
+1. `git fetch origin main`;
+2. `git symbolic-ref --short HEAD` prints `main`;
+3. `git rev-parse HEAD` equals `git rev-parse origin/main`.
+
+This trusts only code already merged to `main`. A pull-request branch, fork checkout or
+local commit fails the check.
+
 Run `ycc/skills/bundle-release/scripts/preflight.sh`. On non-zero
 exit, STOP and surface the full stderr output to the user. Do not proceed.
 
