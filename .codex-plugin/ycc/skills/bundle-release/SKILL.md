@@ -22,8 +22,10 @@ Parse `$ARGUMENTS` for:
 - **new-version** (required, first positional) — target semver, e.g. `2.1.0`.
 - **--dry-run** — run preflight and print the full release plan, write nothing.
 - **--skip-notes** — skip drafting `docs/releases/<version>.md`.
-- **--no-publish** — this is the default; the skill never invokes `gh release create`.
-  The flag is accepted silently for clarity.
+- **--no-publish** — never run `gh release create`, even with a maintainer approval
+  record. Without an approval record the skill never publishes anyway, so the flag only
+  changes an approved run: it may still commit, tag and push, then stops before the
+  GitHub release.
 
 **Questions:** class `confirm-publish` (semver concern, release-branch intent, running the Phase 7 commands); headless (no question tool or chat turn): stop before the bump and print the concern plus the rerun command. See `../../shared/references/question-policy.md`.
 
@@ -204,7 +206,8 @@ The loop skips absent paths safely. If `--skip-notes` was passed, omit the
 
 With a maintainer approval record for `<new-version>`, and only after Phases 0–6 passed,
 the agent reviews the diff and the drafted notes, then runs these commands itself and
-quotes the approval line in its summary. A failed commit hook or push stops the run; never
+quotes the approval line in its summary. With `--no-publish`, skip `gh release create`
+and report it as the remaining step. A failed commit hook or push stops the run; never
 retry with `--no-verify` or `--force`. Without an approval record, stop here.
 
 ## Important Notes
