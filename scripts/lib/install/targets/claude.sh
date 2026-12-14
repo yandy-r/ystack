@@ -40,6 +40,12 @@ claude_intent_steps() {
 # The intent filter (and its order) lives in config_groups_for_target.
 claude_config_groups() { echo "settings,plugins"; }
 
+# claude_project_steps — steps an explicit --project opts into (YAN-221). base
+# stays user scope by default: a ycc install is usually machine-wide, so only
+# --project installs ycc@ycc for one project (claude_plugin_step). Package
+# installs stay global, as for mcp and hooks.
+claude_project_steps() { [[ -n "${PACKAGE:-}" ]] || echo "base"; }
+
 # claude_project_groups — settings-file config groups mergeable at project
 # scope (<project>/.claude/settings.json): 'settings' through the helper's
 # settings-project allowlist (preference keys; no statusLine, permissions,
@@ -82,7 +88,7 @@ claude_project_entries() {
         if [[ "${name}" == *@ycc ]]; then dropped+=("${name}"); else keep+=("${name}"); fi
     done
     if [[ ${#dropped[@]} -gt 0 && -n "$2" ]]; then
-        warn "claude: ${dropped[*]} not merged at project scope: the ycc marketplace there belongs to the native ycc packages (install ycc with --only base at user scope; ycc-mcp and ycc-hooks with --intent mcp,hooks --project)" >&2
+        warn "claude: ${dropped[*]} not merged at project scope: the ycc marketplace there belongs to the native ycc packages (install ycc with --only base, adding --project for this project only; ycc-mcp and ycc-hooks with --intent mcp,hooks --project)" >&2
     fi
     local IFS=','
     echo "${keep[*]:-}"
@@ -477,8 +483,8 @@ claude_step_selected() {
     )
 }
 
-# claude_plugin_unavailable_reason <step> — why the native plugin behind
-# <step> (mcp → ycc-mcp, hooks → ycc-hooks) cannot run at its scope. Project
+# claude_plugin_unavailable_reason <step> — why the plugin behind <step>
+# (base → ycc, mcp → ycc-mcp, hooks → ycc-hooks) cannot run at its scope. Project
 # scope needs a project directory; ycc-hooks also needs Claude Code 2.1.300+.
 # Empty means the step can run.
 claude_plugin_unavailable_reason() {
@@ -509,13 +515,15 @@ claude_plugin_unavailable_reason() {
     return 0
 }
 
-# claude_preflight — reject an unavailable mcp/hooks plugin step when Claude
-# was explicitly selected (all-target runs skip the step with a warning).
+# claude_preflight — reject an unavailable mcp/hooks plugin step, or a
+# project-scope base, when Claude was explicitly selected (all-target runs skip
+# the step with a warning).
 claude_preflight() {
     [[ "${TARGET}" == "all" ]] && return 0
     local step reason
-    for step in mcp hooks; do
+    for step in base mcp hooks; do
         claude_step_selected "${step}" || continue
+        [[ "${step}" != base || "$(step_scope claude base)" == "project" ]] || continue
         reason="$(claude_plugin_unavailable_reason "${step}")"
         if [[ -n "${reason}" ]]; then
             err "${reason}"
@@ -610,25 +618,30 @@ sys.exit(0 if isinstance(entries, list) and users else 1)
 PY
 }
 
-# claude_mcp_global_hint — after a project-scope mcp install, point at the
-# ycc-mcp@ycc an earlier --global (or pre-project-default) install left at user
-# scope, which would load the same MCP servers twice. Prints a hint only: user
-# scope is never changed here. The project install may have been skipped, failed
-# or only previewed, so the hint asks the user to confirm it first. The command
-# names this installer's path unless the '${CLI_NAME}' shortcut is on PATH.
-claude_mcp_global_hint() {
-    claude_user_plugin_installed ycc-mcp || return 0
+# claude_global_copy_hint <step> <plugin> — after a project-scope install of
+# <plugin> (ycc-mcp for mcp, ycc for base), point at the copy an earlier --global
+# (or pre-project-default) install left at user scope, which would load the
+# same MCP servers or skills twice. Prints a hint only: user scope is never
+# changed here. The project install may have been skipped, failed or only
+# previewed, so the hint asks the user to confirm it first. The command names
+# this installer's path unless the '${CLI_NAME}' shortcut is on PATH.
+claude_global_copy_hint() {
+    local step="$1" plugin="$2" what="its MCP servers"
+    claude_user_plugin_installed "${plugin}" || return 0
+    [[ "${step}" == base ]] && what="its skills and agents"
     local cli="${CLI_NAME:-ycc}"
     command -v "${cli}" >/dev/null 2>&1 || cli="$(printf '%q' "${SCRIPT_DIR}/install.sh")"
-    warn "claude: ycc-mcp@ycc is also installed at user scope. Once the project install works, remove the user-scope copy so its MCP servers do not load twice: ${cli} remove --target claude --only mcp --global"
+    warn "claude: ${plugin}@ycc is also installed at user scope. Once the project install works, remove the user-scope copy so ${what} do not load twice: ${cli} remove --target claude --only ${step} --global"
 }
 
-# claude_plugin_step <step> — install or remove the native plugin behind
-# <step> (mcp → ycc-mcp, hooks → ycc-hooks) at the step's scope: project
+# claude_plugin_step <step> — install or remove the plugin behind <step>
+# (base → ycc, mcp → ycc-mcp, hooks → ycc-hooks) at the step's scope: project
 # through the guarded project declaration route, user (--global) through the
 # user marketplace. An unavailable scope or CLI is warned about and skipped.
+# The user-scope base keeps its own route in sync/remove_claude_target.
 claude_plugin_step() {
     local step="$1" plugin="ycc-$1" reason
+    [[ "${step}" == base ]] && plugin=ycc
     reason="$(claude_plugin_unavailable_reason "${step}")"
     if [[ -n "${reason}" ]]; then
         warn "Skipping Claude ${step}: ${reason}"
@@ -640,7 +653,7 @@ claude_plugin_step() {
         printf '\n%sClaude: %s %s@ycc at project scope (%s)%s\n' "${BOLD}" "${verb}" "${plugin}" "$(project_root)" "${NC}"
         if [[ "${verb}" == install ]]; then
             claude_project_install_plugin "${plugin}"
-            if [[ "${step}" == mcp ]]; then claude_mcp_global_hint; fi
+            if [[ "${step}" == mcp || "${step}" == base ]]; then claude_global_copy_hint "${step}" "${plugin}"; fi
         else
             claude_project_remove_plugin "${plugin}"
         fi
@@ -712,7 +725,12 @@ sync_claude_target() {
 
     local ran=0
     local base_ran=0
-    if step_enabled base; then
+    if step_enabled base && [[ "$(step_scope claude base)" == "project" ]]; then
+        # Explicit --project: ycc@ycc for this project only, through the same
+        # guarded declaration route as the mcp and hooks plugins.
+        claude_plugin_step base
+        ran=1
+    elif step_enabled base; then
         if [[ "${MODE:-local}" == "repo" ]]; then
             printf '\n%sClaude: register github repo as marketplace (yandy-r/ystack)%s\n' "${BOLD}" "${NC}"
         else
@@ -835,7 +853,9 @@ remove_claude_target() {
             fi
         fi
     fi
-    if step_enabled base; then
+    if step_enabled base && [[ "$(step_scope claude base)" == "project" ]]; then
+        claude_plugin_step base
+    elif step_enabled base; then
         printf '\n%sClaude: uninstall ycc + the ycc marketplace%s\n' "${BOLD}" "${NC}"
         require_claude_cli
         run_claude_cli plugin uninstall ycc@ycc --scope user

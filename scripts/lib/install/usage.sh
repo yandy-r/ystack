@@ -221,9 +221,9 @@ Scope (--project | --global, mutually exclusive):
   stay global; cursor and omp settings are skipped with a notice (their
   --project is an error). --project with a step lacking project support is
   an error. The project is the git toplevel of the current directory (else
-  the directory). Package installs keep mcp, hooks and settings global. omp
-  base,dedupe are opt-in: only with an explicit --project (omp installs
-  default to user scope; dedupe always writes the user config.yml).
+  the directory). Package installs keep mcp, hooks and settings global. claude
+  base and omp base,dedupe are opt-in: only with an explicit --project (they
+  default to user scope; omp dedupe always writes the user config.yml).
 
   Settings write only user-global files with --global (install, sync and
   remove alike). A defaulted run warns while the global file still holds
@@ -262,6 +262,10 @@ Scope (--project | --global, mutually exclusive):
     before committing. Refused at \$HOME (default scope skips with a notice).
 
     target    base --project                  base (default, or --global)
+    claude    claude plugin install           claude plugin install
+              ycc@ycc --scope project         ycc@ycc --scope user
+              (writes <project>/.claude/settings.json; local mode declares
+              the checkout in settings.local.json; refused at \$HOME)
     omp       omp plugin install --scope      omp plugin install --scope user
               project (refused at \$HOME)
 
