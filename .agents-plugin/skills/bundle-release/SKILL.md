@@ -8,6 +8,7 @@ allowed-tools:
 - Glob
 - Write
 - Bash(git:*)
+- Bash(gh release create:*)
 - Bash(python3:*)
 - Bash(ycc/skills/bundle-release/scripts/*.sh:*)
 - Bash(~/.agents/skills/bundle-release/scripts/*.sh:*)
