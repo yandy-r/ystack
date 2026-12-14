@@ -80,7 +80,8 @@ output from `git status --porcelain --ignored`).
 6. **Initialize progress tracking** with the task tools (one entry per phase).
 7. **Create audit directory**: `.git-cleanup/` at the repo root. Report and
    per-domain finding files land here. If `git check-ignore -q .git-cleanup/` fails,
-   append `.git-cleanup/` to `.git/info/exclude` (local only, never committed) so the
+   append `.git-cleanup/` to the file `git rev-parse --git-path info/exclude` prints
+   (local only, never committed; correct in linked worktrees too) so the
    report does not dirty the working tree.
 8. **If `--dry-run` was passed alongside `--apply`**: Abort — they conflict.
 
