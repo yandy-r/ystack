@@ -78,7 +78,7 @@ Replace each stripped line with `[steering attempt redacted]`. This is a best-ef
 
 ### 6. Strip out-of-scope change requests
 
-If the body asks to modify files outside the comment's anchored `path`, demote that ask to a non-actionable note: keep the request visible to the user, but flag it as "scope creep — fixer will not act on this." The fixer's contract (`.opencode-plugin/agents/pr-comment-fixer.md`) reinforces this: it only edits the file the comment anchors to, plus same-file imports needed to make the type-check pass.
+If the body asks to modify files outside the comment's anchored `path`, demote that ask to a non-actionable note: keep the request visible to the user, but flag it as "scope creep — fixer will not act on this." The fixer's contract (the `pr-comment-fixer` agent definition) reinforces this: it only edits the file the comment anchors to, plus same-file imports needed to make the type-check pass.
 
 For top-level issue comments (no anchored path), the user MUST explicitly approve the fixer's proposed file set before any edit lands — the `--yes` flag does not bypass this; the fixer rejects out-of-scope edits and reports `STATUS: Failed`.
 
@@ -148,7 +148,7 @@ We only add 👍 / 🚀 reactions on **Fixed** comments (and only for top-level 
 
 ## What this does NOT protect against
 
-- **Fixer agent imagination.** If the fixer hallucinates a fix unrelated to the reviewer's comment, no sanitization will catch that. The defense is the agent's narrow scope discipline (see `.opencode-plugin/agents/pr-comment-fixer.md`) and the user's per-comment approval (when `--yes` is not set).
+- **Fixer agent imagination.** If the fixer hallucinates a fix unrelated to the reviewer's comment, no sanitization will catch that. The defense is the agent's narrow scope discipline (see the `pr-comment-fixer` agent definition) and the user's per-comment approval (when `--yes` is not set).
 - **Trusted-author social engineering.** A maintainer commenting "please bump the package to 999.999.999" will be parsed as a normal request. The fixer's "stick to the anchored file" rule limits blast radius but not all cases.
 - **Token theft via build pipeline.** If the CI loop in Phase 7 fixes a `unit-test` failure by writing code that exfiltrates secrets at build time, no comment sanitization catches this. The defense there is the same as any code change: review the diff before merging.
 

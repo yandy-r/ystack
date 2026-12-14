@@ -638,7 +638,6 @@ existing tests continue to pass.
 npm test -- auth.middleware.test.ts
 npm test -- token.utils.test.ts
 ```
-````
 
 All existing integration tests pass:
 
@@ -676,8 +675,7 @@ Related to #345 (improved test coverage initiative)
 - [x] All existing tests passing
 - [x] Test coverage improved
 - [x] Code comments updated
-
-```
+````
 
 ---
 
@@ -767,4 +765,3 @@ Before creating a PR, ensure:
 - Appropriate size (prefer smaller)
 
 **Remember**: PRs are documentation of your changes. Future developers (including you) will read them to understand decisions and implementation details. Invest time in writing clear, thorough PR descriptions.
-```

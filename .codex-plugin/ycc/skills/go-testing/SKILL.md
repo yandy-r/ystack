@@ -70,11 +70,14 @@ go test -race -coverprofile=coverage.out ./...
 
 ### Excluding Generated Code from Coverage
 
-```go
-//go:generate mockgen -source=interface.go -destination=mock_interface.go
+`//go:generate` is a directive, not a build tag, so `-tags` cannot exclude
+generated files. Filter them out of the coverage profile instead, or keep
+generated code in its own package outside the tested pattern:
 
-// In coverage profile, exclude with build tags:
-// go test -cover -tags=!generate ./...
+```bash
+go test -coverprofile=coverage.out ./...
+grep -v '_mock.go' coverage.out > coverage.filtered.out
+go tool cover -func=coverage.filtered.out
 ```
 
 ## Testing Commands

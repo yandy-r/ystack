@@ -51,9 +51,9 @@ Parse and strip `--parallel`, `--team`, `--enhanced`, `--dry-run`, `--no-worktre
 Validation errors (abort):
 
 - Dry-run without team/enhanced: `--dry-run requires --team or --enhanced (no-op for the single-agent path).`
-- Team in Cursor/Codex: `--team requires team tools, which Cursor/Codex bundles do not ship. Use --parallel instead.`
+- Team in Cursor/Codex: `--team requires team tools, which Cursor/Codex bundles do not ship. Drop --team for the single-planner path, or use --enhanced for standalone multi-persona planning.`
 - Enhanced team in Cursor/Codex: `--enhanced --team requires team tools, which Cursor/Codex bundles do not ship. Drop --team to use the standalone 5-persona path.`
-- Team without environment flag: `--team requires CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1. Use --parallel instead, or set CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1 in your Claude Code settings if you intentionally want agent-team dispatch.`
+- Team without environment flag: `--team requires CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1. Drop --team for the single-planner path, use --enhanced for standalone multi-persona planning, or set CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1 in your Claude Code settings if you intentionally want agent-team dispatch.`
 
 Read request and referenced files. Ambiguous request: ask one focused question before dispatch.
 

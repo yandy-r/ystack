@@ -2,8 +2,9 @@
 
 ## Contents
 
-This file is the canonical quality bar for HTML wireframes / `WireframeBlock`
-content, shared word for word by `ycc:visual-plan` and `ycc:visual-recap`. Read it in
+This file is the `ycc:visual-recap` quality bar for HTML wireframes / `WireframeBlock`
+content: a recap-specific copy of the `ycc:visual-plan` wireframe bar, not a word-for-word
+duplicate. Read it in
 full before authoring ANY wireframe; do not author wireframes from memory or paraphrase
 these rules per command.
 

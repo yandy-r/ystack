@@ -99,7 +99,7 @@ The three output templates under `ycc/skills/hooks-workflow/references/templates
 a common placeholder set. Build scripts substitute these values at generation time.
 
 - `{{LANGUAGE}}` — the language slug passed as the first positional argument to the
-  skill, e.g. `python`, `typescript`, `go`. Resolves to the `ycc/rules/<language>/`
+  skill, e.g. `python`, `typescript`, `golang`. Resolves to the `ycc/rules/<language>/`
   directory name.
 
 - `{{EVENT}}` — the hook event name, one of `PreToolUse`, `PostToolUse`, or `Stop`.

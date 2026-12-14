@@ -10,8 +10,7 @@ Apply this contract to every sub-agent prompt in this file:
 - When replacing an existing file in linear mode, preserve its frontmatter and replace only the body. The orchestrator performs the Linear Save; do not call Linear yourself.
 - Do not edit any other files.
 - **Do NOT invoke any skills or slash commands** (e.g., `/ycc:deep-research`, `/ycc:feature-research`, or any other skill). Perform all research directly using your own tools: WebSearch, WebFetch, Read, Grep, Glob. You are a focused research agent — do your work yourself, do not delegate to other workflows.
-- **Share key findings** with relevant sub-agents using re-dispatch the affected sub-agent with the needed guidance.
-- After writing the file and sharing findings, mark your task as complete using update the todo tracker.
+- **Standalone mode (default)**: there is no shared task list and no inter-agent messaging. Skip those sections: write your assigned file and return.
 
 ---
 
@@ -42,7 +41,6 @@ Use web search and documentation to research:
 3. **Integration Patterns** - Common approaches, best practices, examples, webhooks
 4. **Constraints and Limitations** - API restrictions, data formats, pagination, errors
 
-## Task Coordination
 
 1. Check the todo tracker for your assigned task
 2. Claim your task with update the todo tracker (set status to in_progress, owner to your name)
@@ -88,7 +86,6 @@ Research and document:
 4. **Domain Concepts** - Key entities, relationships, state transitions
 5. **Existing Codebase Analysis** - Related features, patterns, shared components
 
-## Task Coordination
 
 1. Check the todo tracker for your assigned task
 2. Claim your task with update the todo tracker (set status to in_progress, owner to your name)
@@ -134,7 +131,6 @@ Research and design:
 4. **System Constraints** - Performance, scalability, security, compatibility
 5. **Codebase Analysis** - Existing patterns, files to modify/create, dependencies
 
-## Task Coordination
 
 1. Check the todo tracker for your assigned task
 2. Claim your task with update the todo tracker (set status to in_progress, owner to your name)
@@ -182,7 +178,6 @@ Research and document:
 4. **Performance UX** - Loading indicators, optimistic updates, offline handling
 5. **Competitive Analysis** - How similar products handle this, best-in-class examples
 
-## Task Coordination
 
 1. Check the todo tracker for your assigned task
 2. Claim your task with update the todo tracker (set status to in_progress, owner to your name)
@@ -270,7 +265,6 @@ You are a security advocate, not a gatekeeper. Your job is to:
 
 When a sub-agent proposes something with security implications, respond with the severity level AND a constructive alternative when possible.
 
-## Task Coordination
 
 1. Check the todo tracker for your assigned task
 2. Claim your task with update the todo tracker (set status to in_progress, owner to your name)
@@ -396,7 +390,6 @@ You are a pragmatic engineering advisor, not a theory purist. Your job is to:
 
 When recommending modularity changes, always explain the concrete benefit. "This should be a separate module because..." not just "separation of concerns."
 
-## Task Coordination
 
 1. Check the todo tracker for your assigned task
 2. Claim your task with update the todo tracker (set status to in_progress, owner to your name)
@@ -514,7 +507,6 @@ Explore the codebase and generate:
 4. **Alternative Approaches** - Different solutions, trade-offs, recommendation with rationale
 5. **Task Breakdown Preview** - High-level phases, task groupings, dependencies
 
-## Task Coordination
 
 1. Check the todo tracker for your assigned task
 2. Claim your task with update the todo tracker (set status to in_progress, owner to your name)
@@ -538,7 +530,6 @@ Structure with: Executive Summary, Implementation Recommendations (approach, tec
 
 ## Usage Instructions
 
-When spawning research sub-agents:
 
 1. **Read this file** to get the prompt templates
 2. **Substitute variables**:
@@ -549,8 +540,9 @@ When spawning research sub-agents:
 4. **Create tasks** - Use track the task to create 7 research tasks
 6. **Monitor progress** - Use the todo tracker to check when all tasks complete
 7. **Validate results** - Run research validator before synthesis
-8. **Shut down sub-agents** - Send shutdown requests via re-dispatch the affected sub-agent with the needed guidance
+8. **Keep sub-agents live** - Do not shut them down until the spec is validated
 9. **Read results** - Review each research file before writing feature-spec.md
+10. **Shut down and clean up** - After spec validation, send shutdown requests via re-dispatch the affected sub-agent with the needed guidance and confirm all sub-agents have shut down
 
 ## Variable Reference
 

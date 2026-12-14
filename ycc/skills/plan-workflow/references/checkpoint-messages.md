@@ -125,7 +125,7 @@ Use with AskUserQuestion after research completes:
    - Description: Display the shared context document, then decide
 
 3. **Stop here**
-   - Description: End workflow - continue manually with /parallel-plan later
+   - Description: End workflow - continue manually with /ycc:parallel-plan later
 
 ---
 
@@ -172,11 +172,11 @@ Optimized mode (`--research-only --optimized`) — no `research-*.md`; the unifi
 
 To continue with planning:
 
-/plan-workflow {{FEATURE_NAME}} --plan-only
+/ycc:plan-workflow {{FEATURE_NAME}} --plan-only
 
 Or use the parallel-plan skill directly:
 
-/parallel-plan {{FEATURE_NAME}}
+/ycc:parallel-plan {{FEATURE_NAME}}
 
 To review the shared context:
 
@@ -249,7 +249,7 @@ Optimized mode — the five unified files replace both the research and analysis
 
 In local mode only, print:
 
-/implement-plan {{FEATURE_NAME}}
+/ycc:implement-plan {{FEATURE_NAME}}
 
 This will execute the plan with parallel agents where dependencies allow.
 
@@ -310,7 +310,7 @@ mv {{FEATURE_DIR}}/parallel-plan.md {{FEATURE_DIR}}/parallel-plan.backup.md
 ```
 Error: Feature name required
 
-Usage: /plan-workflow [feature-name] [options]
+Usage: /ycc:plan-workflow [feature-name] [options]
 
 Options:
   --research-only   Stop after research phase
@@ -320,7 +320,7 @@ Options:
   --dry-run         Show execution plan without running
 
 Example:
-  /plan-workflow user-authentication
+  /ycc:plan-workflow user-authentication
 ```
 
 ### Missing shared.md for --plan-only
@@ -331,7 +331,7 @@ Error: Cannot use --plan-only without existing shared.md
 {{FEATURE_DIR}}/shared.md not found.
 
 --plan-only never runs research inline. Either:
-1. Run /shared-context {{FEATURE_NAME}} first (or: /plan-workflow {{FEATURE_NAME}} --research-only)
+1. Run /ycc:shared-context {{FEATURE_NAME}} first (or: /ycc:plan-workflow {{FEATURE_NAME}} --research-only)
 2. Create shared.md manually, then re-run with --plan-only
 ```
 
@@ -356,7 +356,7 @@ Examples of valid names:
 Read when the feature name is missing; abort with this complete usage block.
 
 ```
-Usage: /plan-workflow [--team] [options] [--visual] [--store=local|linear] [feature-name]
+Usage: /ycc:plan-workflow [--team] [options] [--visual] [--store=local|linear] [feature-name]
 
 Options:
   --team            (Claude Code only) Dispatch stages as agent team (default: standalone sub-agents)
@@ -371,13 +371,13 @@ Options:
   --store=local|linear  Optional artifact-store override (default: linear)
 
 Examples:
-  /plan-workflow user-authentication
-  /plan-workflow payment-integration --no-checkpoint
-  /plan-workflow api-refactor --research-only
-  /plan-workflow user-auth --plan-only
-  /plan-workflow --team new-feature --optimized
-  /plan-workflow --team --dry-run new-feature
-  /plan-workflow add-billing-dashboard                 # worktree annotations included by default
-  /plan-workflow --no-worktree add-billing-dashboard   # skip worktree annotations
-  /plan-workflow --visual add-billing-dashboard        # render the finished plan as a visual artifact
+  /ycc:plan-workflow user-authentication
+  /ycc:plan-workflow payment-integration --no-checkpoint
+  /ycc:plan-workflow api-refactor --research-only
+  /ycc:plan-workflow user-auth --plan-only
+  /ycc:plan-workflow --team new-feature --optimized
+  /ycc:plan-workflow --team --dry-run new-feature
+  /ycc:plan-workflow add-billing-dashboard                 # worktree annotations included by default
+  /ycc:plan-workflow --no-worktree add-billing-dashboard   # skip worktree annotations
+  /ycc:plan-workflow --visual add-billing-dashboard        # render the finished plan as a visual artifact
 ```

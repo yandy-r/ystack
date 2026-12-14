@@ -157,12 +157,12 @@ bound large lists the same way `--limit` bounds `gh` output.
 
 ### GitHub
 
-| Action                 | MCP tool                                                            | `gh` fallback                       |
-| ---------------------- | ------------------------------------------------------------------- | ----------------------------------- |
-| Close a PR             | `mcp__github__pull_request_review_write` (dismiss) or `issue_write` | `gh pr close <n>`                   |
-| Close an issue         | `mcp__github__issue_write`                                          | `gh issue close <n>`                |
-| Add a label            | `mcp__github__issue_write`                                          | `gh issue edit <n> --add-label ...` |
-| Delete a remote branch | (n/a — use git)                                                     | `git push origin --delete <name>`   |
+| Action                 | MCP tool                                             | `gh` fallback                       |
+| ---------------------- | ---------------------------------------------------- | ----------------------------------- |
+| Close a PR             | `mcp__github__update_pull_request` (`state: closed`) | `gh pr close <n>`                   |
+| Close an issue         | `mcp__github__issue_write`                           | `gh issue close <n>`                |
+| Add a label            | `mcp__github__issue_write`                           | `gh issue edit <n> --add-label ...` |
+| Delete a remote branch | (n/a — use git)                                      | `git push origin --delete <name>`   |
 
 ### GitLab
 

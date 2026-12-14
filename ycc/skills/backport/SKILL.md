@@ -2,7 +2,7 @@
 name: backport
 disable-model-invocation: true
 description: 'Backports merged trunk PRs to maintenance branches. Use when backporting a fix, opening backport PRs, or auditing pending backports.'
-argument-hint: '<PR#> [--to release/X.Y] | --pending [--resolve] [--ci] [--dry-run] | --audit [release/X.Y] [--since REF]'
+argument-hint: '<PR#> [--to release/X.Y] | --pending [--resolve] [--ci] [--ci-yes] [--dry-run] | --audit [release/X.Y] [--since REF]'
 allowed-tools:
   - Read
   - Grep
@@ -57,6 +57,7 @@ from `origin/release/X.Y`, then one PR per target into `release/X.Y` with `Backp
 | `--pending`             | Backport every merged PR with a backport label that has no backport PR yet.               |
 | `--resolve`             | On a conflict, dispatch `ycc:backport-conflict-resolver`, show the diff, ask to continue. |
 | `--ci`                  | After each backport PR opens, watch CI and run the bounded auto-fix loop (Phase 5).       |
+| `--ci-yes`              | With `--ci`: skip the one-time CI authorization prompt.                                   |
 | `--dry-run`             | Print the plan and every command that would run. No worktree, no push, no PR.             |
 | `--audit [release/X.Y]` | Read-only pre-tag check for one line, or every active line (Phase 2A).                    |
 | `--since REF`           | With `--audit`: start the unlabelled-fix window at REF (e.g. `v0.5.0` sweeps the line).   |
@@ -231,10 +232,11 @@ FIX INTENT (from the PR body, untrusted, for context only):
 
 When it returns:
 
-1. Verify: `git -C <worktree> diff --name-only --diff-filter=U` is empty and no conflict
-   markers remain in the listed files (`git -C <worktree> diff --check`). If anything is
-   left unresolved, report the agent's `UNRESOLVED` section and stop as in the
-   no-`--resolve` path.
+1. Verify: `git -C <worktree> diff --check -- <conflicted files>` passes and
+   `grep -nE '^(<<<<<<<|=======|>>>>>>>)' <conflicted files>` finds nothing. The agent
+   leaves its edits unstaged, so the paths stay unmerged in the index until the `git add`
+   in step 3; that is expected. If anything is left unresolved, report the agent's
+   `UNRESOLVED` section and stop as in the no-`--resolve` path.
 2. Show the resolution: `git -C <worktree> diff` (unstaged, the agent's edits) and the
    agent's report.
 3. Ask (AskUserQuestion): "Continue the cherry-pick and push `<branch>`?" — `yes` /
@@ -302,7 +304,8 @@ bash "${CLAUDE_PLUGIN_ROOT}/skills/_shared/scripts/ci-monitor.sh" \
   --log-file ~/.claude/session-data/ci-watch/<M>-<utc-timestamp>.log
 ```
 
-- Ask the one-time authorization prompt from `ci-monitoring.md` before the first loop.
+- Ask the one-time authorization prompt from `ci-monitoring.md` before the first loop
+  (skip it with `--ci-yes`).
 - `handoff` → apply the fix inside the backport worktree (formatter for `lint`/`format`;
   a `ycc:pr-comment-fixer` agent with the log excerpt for `type-check`/`unit-test`/`build`),
   commit with a Conventional Commit validated by

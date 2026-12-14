@@ -104,7 +104,7 @@ When deploying an implementor agent:
 2. **Extract all variables** from the task section
 3. **Substitute variables** in this template
 4. **Deploy agent** with:
-   - `subagent_type`: `implementor`
+   - `subagent_type`: `ycc/implementor`
    - `description`: "Implement {{TASK_ID}}: {{TASK_TITLE}}"
    - `prompt`: The substituted template
 
@@ -203,7 +203,7 @@ Followed BaseModel pattern exactly. User model ready for validation task 1.2.
 
 | Setting       | Value                  |
 | ------------- | ---------------------- |
-| Subagent Type | `implementor`          |
+| Subagent Type | `ycc/implementor`      |
 | Readonly      | No (must modify files) |
 | Model         | Default                |
 

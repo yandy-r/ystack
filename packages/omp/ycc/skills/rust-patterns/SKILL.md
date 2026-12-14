@@ -35,10 +35,10 @@ This skill enforces idiomatic Rust conventions across six key areas: ownership a
 Paths are relative to this SKILL.md's directory. Read only the file that matches the task. If a file cannot be read, say so.
 
 - [references/ownership-errors-types.md](references/ownership-errors-types.md)
-  Read when: ownership and borrowing, lifetimes, `Cow`; error handling with `Result`, `?`, `thiserror`/`anyhow`; enums and exhaustive pattern matching; traits, generics, trait objects; sealed traits; serde-tagged response envelopes.
+  Read when: ownership and borrowing, lifetimes, `Cow`; error handling with `Result`, `?`, `thiserror`/`anyhow`; enums and exhaustive pattern matching; traits, generics, trait objects; sealed traits; newtypes; serde-tagged response envelopes.
 
 - [references/concurrency-unsafe-modules.md](references/concurrency-unsafe-modules.md)
-  Read when: structs and data modeling, newtypes; iterators and closures; concurrency (`Arc`, `Mutex`, channels, async); unsafe code with SAFETY invariants; module system and crate structure; tooling (clippy, rustfmt, cargo commands).
+  Read when: structs and data modeling; iterators and closures; concurrency (`Arc`, `Mutex`, channels, async); unsafe code with SAFETY invariants; module system and crate structure; tooling (clippy, rustfmt, cargo commands).
 
 ## Quick Reference: Rust Idioms
 

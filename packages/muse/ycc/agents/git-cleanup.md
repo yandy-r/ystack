@@ -29,9 +29,10 @@ rules below are what keep the audit read-only.
 
 - Collect git state for the requested domains: branches, worktrees, remote
   tracking refs, stashes, tags, PRs, issues.
-- Detect the remote host (GitHub / GitLab) via `origin` URL and choose the
-  best available client (MCP `mcp__github__*` > `gh` > `glab`). Skip any
-  domain whose backing CLI is unavailable and note it in the report.
+- Detect the remote host (GitHub / GitLab) via `origin` URL and use `gh` for
+  GitHub or `glab` for GitLab. MCP tools are not available to this agent; if
+  the caller passed host data collected via MCP, use it. Skip any domain whose
+  backing CLI is unavailable and note it in the report.
 - Run the active-code analysis pass (see "Analysis Rules" below) to classify
   each candidate.
 - Compose a single Markdown report and return it inline in the response (do

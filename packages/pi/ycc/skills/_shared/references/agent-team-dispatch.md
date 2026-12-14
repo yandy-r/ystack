@@ -276,8 +276,8 @@ Flat roster: register one `TaskCreate` per teammate (no `addBlockedBy`), one `Ag
 `name=`, `TaskList` until complete, merge, `SendMessage` shutdown to every spawned
 teammate, confirm shutdown always (even on abort/partial failure). Prompt per teammate: role focus,
 verbatim request/context, coordination via `SendMessage` with the roster for overlapping scope,
-output directives (`standalone-dispatch.md` sections 8.4 and 9.2). Teams are deleted before the
-plan is relayed; any re-dispatch spawns fresh teammates (same names fine) and never messages the old ones.
+output directives (`standalone-dispatch.md` sections 8.4 and 9.2). Every teammate is shut down
+before the plan is relayed (the implicit team is never deleted); any re-dispatch spawns fresh teammates (same names fine) and never messages the old ones.
 Critical teammate failure: abort and shut down the rest.
 
 Plan adapter exact registration subjects (description: `Multi-perspective planning team for: <user request>`):

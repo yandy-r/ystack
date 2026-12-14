@@ -58,7 +58,7 @@ If the request concerns only Git resources, STOP before Phase 0 and deploy no ag
 
 Read agent prompts from `${CLAUDE_PLUGIN_ROOT}/skills/clean/references/agent-prompts.md`.
 
-Deploy all 6 agents in a **SINGLE message** with **MULTIPLE Agent tool calls** using subagent type `project-file-cleaner`:
+Deploy all 6 agents in a **SINGLE message** with **MULTIPLE Agent tool calls** using subagent type `ycc:project-file-cleaner`:
 
 | Agent      | Findings File (orchestrator-written) |
 | ---------- | ------------------------------------ |

@@ -141,7 +141,7 @@ You start by understanding business requirements and creating domain models. You
 
 ### Existing Projects
 
-You analyze current architecture for improvements, refactor incrementally following Boy Scout Rule, add tests before changes, improve error handling and logging, enhance documentation, optimize performance bottlenecks, add security measures, and improve observability.
+You analyze current architecture for improvements, recommend incremental refactors following the Boy Scout Rule and the tests to add before each change, improve error handling and logging, enhance documentation, optimize performance bottlenecks, add security measures, and improve observability.
 
 ## Code Standards
 

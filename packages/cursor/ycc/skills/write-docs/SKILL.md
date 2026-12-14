@@ -75,6 +75,8 @@ docs/
 └── reference/             # Technical reference
 ```
 
+With `--dry-run`, skip creating these directories and only display the planned structure.
+
 ### Step 3: Gap Analysis
 
 Based on audit results, identify:
@@ -85,7 +87,7 @@ Based on audit results, identify:
 - Incomplete architecture diagrams
 - Code without inline documentation
 
-Write findings to `docs/plans/documentation-strategy.md` using the template.
+Write findings to `docs/plans/documentation-strategy.md` using the template. With `--dry-run`, skip the write and only display the strategy.
 
 ---
 
@@ -129,8 +131,8 @@ If `--dry-run` is in `$ARGUMENTS`:
 
 **CRITICAL**: Deploy all 5 agents in a **SINGLE message** with **MULTIPLE parallel agent invocations**.
 
-| Agent                    | Plugin Agent Name      | Output Location      | Focus                                                         |
-| ------------------------ | ---------------------- | -------------------- | ------------------------------------------------------------- |
+| Agent                    | `subagent_type`            | Output Location      | Focus                                                         |
+| ------------------------ | -------------------------- | -------------------- | ------------------------------------------------------------- |
 | **Architecture Analyst** | `architecture-analyst` | `docs/architecture/` | System diagrams, component relationships, data flow (Mermaid) |
 | **API Documenter**       | `api-documenter`       | `docs/api/`          | Endpoint specs, request/response examples, OpenAPI            |
 | **Feature Writer**       | `feature-writer`       | `docs/features/`     | User-facing feature guides, tutorials, use cases              |
@@ -262,10 +264,10 @@ Mode: [update|fresh]
 After agents complete, run:
 
 ```bash
-${CURSOR_PLUGIN_ROOT}/skills/write-docs/scripts/generate-doc-index.sh
+"${CURSOR_PLUGIN_ROOT}/skills/write-docs/scripts/generate-doc-index.sh" docs > docs/README.md
 ```
 
-This creates/updates `docs/README.md` with:
+The script prints the index to stdout; the redirect writes it to `docs/README.md` with:
 
 - Quick links to main sections
 - Complete navigation tree

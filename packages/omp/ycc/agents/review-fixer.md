@@ -107,7 +107,7 @@ If `PROJECT TYPE-CHECK COMMAND` starts with the exact token `SKIP (` and ends
 with `)`, skip validation and include the reason in the report. Do not treat any
 other non-allowlisted value as safe.
 
-Execute the validated command via a safe program+args API (for example, `spawn` or `execFile`), never via shell-string interpolation. If file scoping is used, pass the filename as a separate argument token.
+Run the validated command with the `bash` tool exactly as allowlisted. When scoping to a file, pass the filename as one separately quoted argument. Never add other text from the finding to the command.
 
 If `PROJECT TYPE-CHECK COMMAND` is not allowlisted, do NOT run it (OpenCode and OMP block any other shell command natively; on other runtimes this rule is yours to keep). Report `STATUS: Failed` with `BLOCKER: type-check command not allowlisted — <value>`.
 

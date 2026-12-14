@@ -26,7 +26,7 @@ Extract flags from `$ARGUMENTS` before treating the remainder as the input:
 | `--parallel`         | Standalone `review-fixer` sub-agents in parallel per batch; fail-stop between batches                                          |
 | `--severity <level>` | Minimum severity: CRITICAL/HIGH/MEDIUM/LOW; default HIGH                                                                           |
 | `--dry-run` | Print the fix plan and stop. Do not dispatch fixers or modify files. |
-| `--worktree`         | Legacy no-op; worktree mode is default (auto-detect from artifact)                                                                 |
+| `--worktree`         | Force worktree setup for a `pr-<N>` review artifact without `## Worktree Setup`; otherwise worktree mode follows the artifact      |
 | `--no-worktree`      | Apply fixes directly in current working tree                                                                                       |
 | `--store=<mode>`     | Artifact store override, `local` or `linear`                                                                                       |
 
@@ -159,10 +159,10 @@ Scan for `^## Worktree Setup`:
   and `PARENT_BRANCH`. Missing directory:
   `Error: parent worktree <path> is declared in the review artifact but does not exist.` +
   `Re-run /ycc:code-review --worktree <N> to recreate it, then retry.`
-- Absent + `WORKTREE_MODE=false` → `WORKTREE_ACTIVE=false`; continue.
-- Absent + forced `--worktree`: for `pr-<N>-review.md` resolve PR head and run
+- Absent, and `--worktree` not passed explicitly → `WORKTREE_ACTIVE=false`; continue.
+- Absent + explicit `--worktree`: for `pr-<N>-review.md` resolve PR head and run
   `setup-worktree.sh parent <repo> pr-<N> --base-ref <head>`. For
-  `local-*-review.md`: `Error: --worktree cannot be force-applied to a local review artifact that was produced without worktree isolation. Re-run /ycc:code-review --worktree to regenerate.`
+  `local-*-review.md`: `Error: --worktree cannot be force-applied to a local review artifact; local reviews are never worktree-isolated. Re-run /ycc:review-fix without --worktree.`
 
 ## Phase 2 — FILTER
 
@@ -182,7 +182,7 @@ Read the batching contract before building batches:
 Post the plan as a `Fix Plan:` block (counts M/G/B/W, per-batch listing with
 IDs, `file:line`, severity and file counts). Worktree mode prints the
 plan summary with severity batches from that reference. `--dry-run` with
-`--worktree` prints that summary and exits; all batches would run inside the
+worktree mode active prints that summary and exits; all batches would run inside the
 parent worktree at `$PARENT_PATH`.
 
 ### Dry-run gate

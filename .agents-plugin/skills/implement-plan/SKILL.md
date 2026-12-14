@@ -132,7 +132,7 @@ Parse task specifications from the body, not identity frontmatter.
 
 ### How Worktree Mode Is Decided
 
-Use standalone-dispatch.md §8.1 for precedence and variables in both modes. Local skill input: `WT_FEATURE_SLUG` is the parsed annotation slug if present, otherwise the resolved feature slug (the feature-name argument in local mode; no extra sanitization/cap). In linear mode, derive `WT_FEATURE_SLUG` from the cache slug per artifact-store.md **Resolve and hydrate** step 4: lowercase, replace `[^a-z0-9-]` with `-`, collapse runs, trim `-`, truncate to 40 characters, and fall back to `untitled` if empty. Keep the raw cache slug for every resolver `--slug=` call. Always derive `WT_REPO_NAME` and `FEATURE_BRANCH`; `--no-worktree` sets `WORKTREE_ACTIVE=false` even when parser headers exist.
+Use standalone-dispatch.md §8.1 for precedence and variables in both modes. Local skill input: `WT_FEATURE_SLUG` is the parsed annotation slug with its leading `${WT_REPO_NAME}-` prefix stripped (the parser emits the full `<repo>-<feature>` directory name; do not split on every `-`) if present, otherwise the resolved feature slug (the feature-name argument in local mode; no extra sanitization/cap). In linear mode, derive `WT_FEATURE_SLUG` from the cache slug per artifact-store.md **Resolve and hydrate** step 4: lowercase, replace `[^a-z0-9-]` with `-`, collapse runs, trim `-`, truncate to 40 characters, and fall back to `untitled` if empty. Keep the raw cache slug for every resolver `--slug=` call. Always derive `WT_REPO_NAME` and `FEATURE_BRANCH`; `--no-worktree` sets `WORKTREE_ACTIVE=false` even when parser headers exist.
 
 ### Step 4: Build Dependency Graph
 

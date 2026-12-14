@@ -140,7 +140,7 @@ Step 15 — deploy all agents in a SINGLE message with MULTIPLE Agent tool calls
 
 | Field         | Value                                                             |
 | ------------- | ----------------------------------------------------------------- |
-| subagent_type | `docs-git-committer`                                              |
+| subagent_type | `docs-git-committer`                                          |
 | description   | "Commit [feature-name] with docs"                                 |
 | prompt        | Complete instructions including scope, files, documentation needs |
 

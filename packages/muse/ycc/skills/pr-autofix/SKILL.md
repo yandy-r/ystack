@@ -11,7 +11,7 @@ argument-hint: '[<pr-number|pr-url>] [--include-resolved] [--include-outdated] [
 
 # PR Autofix
 
-Vendor-neutral counterpart to `coderabbit:autofix`. Pulls every comment surface on a GitHub PR (review threads, file-level review comments, top-level PR conversation) from any author (bot or human), dispatches per-comment fix agents, resolves threads on successful fixes, replies-then-resolves skipped comments, leaves Failed threads open with a failure reply, and optionally drives the PR to green via the bounded CI auto-fix loop (`--ci`).
+Vendor-neutral counterpart to `coderabbit:autofix`. Pulls every comment surface on a GitHub PR (review threads, which carry file-level review comments, and top-level PR conversation comments) from any author (bot or human), dispatches per-comment fix agents, resolves threads on successful fixes, replies-then-resolves skipped comments, leaves Failed threads open with a failure reply, and optionally drives the PR to green via the bounded CI auto-fix loop (`--ci`).
 
 ## Hard safety (read first, survives compaction)
 
@@ -61,7 +61,7 @@ Paths are relative to this skill directory unless they are absolute plugin paths
 - `~/.local/share/ycc/muse/ycc/ycc-shared/references/goal-pairing.md` — shared `/goal` contract.
 - `~/.local/share/ycc/muse/ycc/ycc-shared/references/standalone-dispatch.md` — read when using `--parallel`.
 - `~/.local/share/ycc/muse/ycc/skills/git-workflow/scripts/validate-commit.sh` — commit message validator.
-- `ycc/agents/pr-comment-fixer.md` — per-comment fixer agent contract.
+- the `ycc/pr-comment-fixer` agent definition — per-comment fixer agent contract.
 
 ---
 
@@ -151,7 +151,7 @@ bash "${HOME}/.local/share/ycc/muse/ycc/skills/pr-autofix/scripts/fetch-pr-comme
   --out "$JSONL_FILE"
 ```
 
-The script resolves `owner`/`repo` via `gh repo view`, runs three paginated GraphQL queries (review threads, file-level review comments, issue-level PR comments; see `references/comment-sources.md`), and emits one JSONL record per comment of interest (shape in `references/data-shapes.md`). Materialize with `cat "$JSONL_FILE" | jq -s '.'`. If empty, stop: "No comments found on PR #<N>."
+The script resolves `owner`/`repo` via `gh repo view`, runs two paginated GraphQL queries (review threads with their file-anchored comments, and top-level PR conversation comments; see `references/comment-sources.md`), and emits one JSONL record per comment of interest (shape in `references/data-shapes.md`). Materialize with `cat "$JSONL_FILE" | jq -s '.'`. If empty, stop: "No comments found on PR #<N>."
 
 ---
 
@@ -196,7 +196,7 @@ For each `Apply` entry, sanitize the body per `references/prompt-injection-safet
 - **Sequential (default)**: one `ycc/pr-comment-fixer` per group in order; wait for its `STATUS:` report before the next.
 - **Parallel (`--parallel`, `--commit-style one` only)**: per batch, dispatch all fixers in a single message with multiple `Agent` tool calls (standalone dispatch per `standalone-dispatch.md`); wait for all before the next batch. `per-comment` overrides `--parallel` with sequential single-comment dispatch and immediate commits.
 
-Each fixer returns `STATUS: Fixed` or `STATUS: Failed` per comment, with `CHANGES:` and (on failure) `BLOCKER` + `RECOMMENDATION` (contract: `ycc/agents/pr-comment-fixer.md`). Track results in a status map keyed by comment index. Never auto-retry a Failed fix.
+Each fixer returns `STATUS: Fixed` or `STATUS: Failed` per comment, with `CHANGES:` and (on failure) `BLOCKER` + `RECOMMENDATION` (contract: the `ycc/pr-comment-fixer` agent definition). Track results in a status map keyed by comment index. Never auto-retry a Failed fix.
 
 ---
 

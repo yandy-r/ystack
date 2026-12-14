@@ -77,7 +77,7 @@ Batch 3 — MEDIUM (1 fix, 1 file)
 (LOW batch skipped — 0 eligible findings or below MIN_SEVERITY)
 ```
 
-When `--dry-run` is combined with `--worktree`, print this summary and exit. All batches would run inside the parent worktree at `$PARENT_PATH`.
+When `--dry-run` runs with worktree mode active (`## Worktree Setup` present or an explicit `--worktree`), print this summary and exit. All batches would run inside the parent worktree at `$PARENT_PATH`.
 
 ## Phase 4 lead-in
 
@@ -90,7 +90,7 @@ inside the single feature worktree from
 `../_shared/references/worktree-strategy.md` §1. There are
 no per-severity child worktrees and no fan-in merge.
 
-**One-time parent setup** (only when `WORKTREE_MODE=true` was forced and
+**One-time parent setup** (only when `--worktree` was passed explicitly (`WORKTREE_FORCED=true`) and
 `$PARENT_PATH` needs creation; skip if already ensured by `/skill:code-review`):
 
 ```bash

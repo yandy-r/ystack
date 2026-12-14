@@ -62,8 +62,9 @@ message: `--ci will not run because no PR will be created.`
 **PR already exists — `--ci` continuation:** If `gh pr list --head <branch>` finds
 an existing open PR and `--ci` was passed, instead of stopping, prompt:
 `PR #<num> already exists. Run --ci against it? (yes/no)`. On `yes`, record the
-existing PR number and skip Phases 2–4 (no new PR is created), then proceed
-directly to Phase 5 (VERIFY) and Phase 7 (CI Monitoring). On `no`, exit cleanly
+existing PR number and skip Phases 2–4 (no new PR is created), then run Phase 5
+(VERIFY), Phase 6 (OUTPUT, with the Goal Signals block deferred to Phase 7 as usual
+under `--ci`), and Phase 7 (CI Monitoring). On `no`, exit cleanly
 with: `CI monitoring declined; PR already exists and was not monitored.`
 
 If all checks pass, proceed.

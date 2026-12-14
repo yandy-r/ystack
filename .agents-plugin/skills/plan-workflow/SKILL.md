@@ -69,7 +69,7 @@ Parse flags first, then the feature name (first non-flag argument, required; art
 - **--worktree**: legacy no-op (worktree annotations are the default; safe to omit).
 - **--no-worktree**: opt out of worktree annotations in the generated `parallel-plan.md`. No effect with `--research-only` (no plan file). Honored with `--plan-only`.
 - **--store=local|linear**: optional artifact-store override. Forward it to every artifact-store helper call. Linear is the default; `local` opts out.
-- **--visual**: render the finished plan as an Agent-Native visual artifact (MDX) via `visual-plan`; local files by default, hosted link requires `--share`.
+- **--visual**: render the finished plan as an Agent-Native visual artifact (MDX) via `visual-plan`; local files by default; for a hosted shareable link, run `/visual-plan --share <plan-path>` afterwards.
 
 If no feature name is provided, abort with the full usage instructions from `references/checkpoint-messages.md` — read when the feature name is missing ("Usage Instructions" section).
 
@@ -206,8 +206,8 @@ Create 4 tasks in the shared task list: "Research architecture for [feature-name
 
 Read `references/research-agents.md`. Deploy all 4 research agents in one message with 4 `Agent` tool calls so they run in parallel. Separate messages run the agents one after another. No `name` — standalone dispatch. Each call uses the `subagent_type` and `model` from the table below and the prompt from `references/research-agents.md`.
 
-| Name                      | Subagent Type     | Output File                | Model  | Focus                                    |
-| ------------------------- | ----------------- | -------------------------- | ------ | ---------------------------------------- |
+| Name                      | Subagent Type         | Output File                | Model  | Focus                                    |
+| ------------------------- | --------------------- | -------------------------- | ------ | ---------------------------------------- |
 | `architecture-researcher` | `code-researcher` | `research-architecture.md` | sonnet | System structure, components, data flow  |
 | `patterns-researcher`     | `code-researcher` | `research-patterns.md`     | sonnet | Existing patterns, conventions, examples |
 | `integration-researcher`  | `code-researcher` | `research-integration.md`  | sonnet | APIs, databases, external systems        |
@@ -307,8 +307,8 @@ Deploy all 3 analysis agents in one message with 3 `Agent` tool calls so they ru
 
 Team mode instead spawns 3 (standard) or 5 (optimized) teammates in one message with `name=`, per Step 19.
 
-| Name                  | Subagent Type     | Output File           | Model  | Focus                  |
-| --------------------- | ----------------- | --------------------- | ------ | ---------------------- |
+| Name                  | Subagent Type         | Output File           | Model  | Focus                  |
+| --------------------- | --------------------- | --------------------- | ------ | ---------------------- |
 | `context-synthesizer` | `code-researcher` | `analysis-context.md` | sonnet | Condense planning docs |
 | `code-analyzer`       | `code-researcher` | `analysis-code.md`    | sonnet | Extract code patterns  |
 | `task-structurer`     | `code-researcher` | `analysis-tasks.md`   | sonnet | Suggest task breakdown |
@@ -391,17 +391,17 @@ Standard mode, 3 tasks: "Validate file paths in [feature-name] plan", "Validate 
 
 **Standard mode** — 3 agents:
 
-| Name / Teammate `name`   | Subagent Type     | Model  | Focus                                   |
-| ------------------------ | ----------------- | ------ | --------------------------------------- |
-| `path-validator`         | `explore`         | haiku  | Verify all referenced files exist       |
-| `dependency-validator`   | `explore`         | haiku  | Check for circular/invalid dependencies |
+| Name / Teammate `name`   | Subagent Type         | Model  | Focus                                   |
+| ------------------------ | --------------------- | ------ | --------------------------------------- |
+| `path-validator`         | `explore`             | haiku  | Verify all referenced files exist       |
+| `dependency-validator`   | `explore`             | haiku  | Check for circular/invalid dependencies |
 | `completeness-validator` | `code-researcher` | sonnet | Ensure tasks are actionable             |
 
 **Optimized mode** — 2 agents:
 
-| Name / Teammate `name`   | Subagent Type     | Model  | Focus                           |
-| ------------------------ | ----------------- | ------ | ------------------------------- |
-| `path-dep-validator`     | `explore`         | haiku  | Verify paths + dependency graph |
+| Name / Teammate `name`   | Subagent Type         | Model  | Focus                           |
+| ------------------------ | --------------------- | ------ | ------------------------------- |
+| `path-dep-validator`     | `explore`             | haiku  | Verify paths + dependency graph |
 | `completeness-validator` | `code-researcher` | sonnet | Task quality + completeness     |
 
 Deploy all validation agents (3 in standard, 2 in optimized) in one message with one `Agent` tool call per validator so they run in parallel. No `name`. Each call uses the `subagent_type` and `model` from the relevant table in `references/validation-agents.md`. Collect findings from each agent's return value.

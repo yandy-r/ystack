@@ -77,6 +77,8 @@ docs/
 └── reference/             # Technical reference
 ```
 
+With `--dry-run`, skip creating these directories and only display the planned structure.
+
 ### Step 3: Gap Analysis
 
 Based on audit results, identify:
@@ -87,7 +89,7 @@ Based on audit results, identify:
 - Incomplete architecture diagrams
 - Code without inline documentation
 
-Write findings to `docs/plans/documentation-strategy.md` using the template.
+Write findings to `docs/plans/documentation-strategy.md` using the template. With `--dry-run`, skip the write and only display the strategy.
 
 ---
 
@@ -131,13 +133,13 @@ If `--dry-run` is in `$ARGUMENTS`:
 
 **CRITICAL**: Deploy all 5 agents in a **SINGLE message** with **MULTIPLE Agent tool calls**.
 
-| Agent                    | Plugin Agent Name      | Output Location      | Focus                                                         |
-| ------------------------ | ---------------------- | -------------------- | ------------------------------------------------------------- |
-| **Architecture Analyst** | `architecture-analyst` | `docs/architecture/` | System diagrams, component relationships, data flow (Mermaid) |
-| **API Documenter**       | `api-documenter`       | `docs/api/`          | Endpoint specs, request/response examples, OpenAPI            |
-| **Feature Writer**       | `feature-writer`       | `docs/features/`     | User-facing feature guides, tutorials, use cases              |
-| **Code Documenter**      | `code-documenter`      | Source files         | JSDoc, type docs, inline comments for complex logic           |
-| **README Generator**     | `readme-generator`     | `README.md` files    | Project/directory READMEs, setup, usage                       |
+| Agent                    | `subagent_type`            | Output Location      | Focus                                                         |
+| ------------------------ | -------------------------- | -------------------- | ------------------------------------------------------------- |
+| **Architecture Analyst** | `ycc/architecture-analyst` | `docs/architecture/` | System diagrams, component relationships, data flow (Mermaid) |
+| **API Documenter**       | `ycc/api-documenter`       | `docs/api/`          | Endpoint specs, request/response examples, OpenAPI            |
+| **Feature Writer**       | `ycc/feature-writer`       | `docs/features/`     | User-facing feature guides, tutorials, use cases              |
+| **Code Documenter**      | `ycc/code-documenter`      | Source files         | JSDoc, type docs, inline comments for complex logic           |
+| **README Generator**     | `ycc/readme-generator`     | `README.md` files    | Project/directory READMEs, setup, usage                       |
 
 ### Agent Deployment Instructions
 
@@ -264,10 +266,10 @@ Mode: [update|fresh]
 After agents complete, run:
 
 ```bash
-~/.local/share/ycc/muse/ycc/skills/write-docs/scripts/generate-doc-index.sh
+"${HOME}/.local/share/ycc/muse/ycc/skills/write-docs/scripts/generate-doc-index.sh" docs > docs/README.md
 ```
 
-This creates/updates `docs/README.md` with:
+The script prints the index to stdout; the redirect writes it to `docs/README.md` with:
 
 - Quick links to main sections
 - Complete navigation tree

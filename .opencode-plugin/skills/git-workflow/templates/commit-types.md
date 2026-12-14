@@ -225,7 +225,7 @@ The scope is optional but recommended. It indicates the area of the codebase aff
 **Common scopes:**
 
 - **Module/feature**: `auth`, `api`, `ui`, `database`
-- **Component**: `Button`, `UserProfile`, `Header`
+- **Component**: `button`, `user-profile`, `header`
 - **Layer**: `frontend`, `backend`, `middleware`
 - **Package**: `server`, `client`, `shared`
 

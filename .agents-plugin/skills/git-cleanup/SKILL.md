@@ -110,7 +110,8 @@ flags that emit machine-readable output.
   per `active-code-rules.md`.
   The managed roots under the repo root are `.claude/worktrees/`,
   `.opencode/worktrees/`, `.codex/worktrees/`, `.cursor/worktrees/`,
-  `.omp/worktrees/` and `.agents/worktrees/`; every runtime checks all of them.
+  `.omp/worktrees/`, `.antigravity/worktrees/`, `.muse/worktrees/` and
+  `.agents/worktrees/`; every runtime checks all of them.
   Entries under `~/.omp/wt` are OMP-managed (`omp worktree clear`): report only,
   never delete.
 
@@ -310,7 +311,8 @@ release-model rules (a malformed state has already stopped the run in Phase 0).
 
 
 - **Worktrees under any repo-local managed root** (`.claude/`, `.opencode/`,
-  `.codex/`, `.cursor/`, `.omp/` or `.agents/` followed by `worktrees/`) are fair
+  `.codex/`, `.cursor/`, `.omp/`, `.antigravity/`, `.muse/` or `.agents/`
+  followed by `worktrees/`) are fair
   game per this repo's convention. Never delete worktrees under `~/.omp/wt`; OMP
   manages them (`omp worktree clear`).
 

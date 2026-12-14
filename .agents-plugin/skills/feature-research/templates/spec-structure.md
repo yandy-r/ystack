@@ -8,7 +8,8 @@ Resolve research links for the active store: in linear mode (default) use `./res
 
 ## Complete Example Format
 
-```markdown
+<!-- prettier-ignore -->
+````markdown
 # Feature Spec: [Feature Name]
 
 ## Executive Summary
@@ -86,15 +87,12 @@ Resolve research links for the active store: in linear mode (default) use `./res
 
 ### Architecture Overview
 ```
-
 [ASCII diagram showing component relationships]
-
 [Component A] ──▶ [Component B] ──▶ [External Service]
-│ │
-▼ ▼
-[Database] [Cache/Queue]
-
-````
+       │                │
+       ▼                ▼
+  [Database]      [Cache/Queue]
+```
 
 ### Data Models
 

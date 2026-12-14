@@ -9,7 +9,7 @@ flag surfaces of `ycc/skills/init/SKILL.md` and `ycc/skills/formatters/SKILL.md`
 
 | Bootstrap key         | Values                                                          | `/ycc:init` flag            | `/ycc:formatters` flag                                       | Notes                                                                       |
 | --------------------- | --------------------------------------------------------------- | --------------------------- | ------------------------------------------------------------ | --------------------------------------------------------------------------- |
-| `profile`             | `rust \| ts-node \| python \| go \| mixed \| empty`             | `--profile=<value>`         | `--profile=<value>`                                          | The only language vocabulary `init` accepts. Coerce out-of-vocab answers.   |
+| `profile`             | `rust \| ts-node \| python \| go \| mixed \| empty`             | `--profile=<value>`         | `--profile=<value>`; omit when `empty`                       | The only language vocabulary `init` accepts. Coerce out-of-vocab answers.   |
 | `secondary_languages` | comma list (e.g. `python, shell`)                               | (informs `mixed`)           | per-stack flags (below)                                      | Drives multi-stack gitignore / style activation.                            |
 | `package_manager`     | `pnpm \| npm \| yarn \| uv \| poetry \| pip \| cargo \| go mod` | —                           | —                                                            | Captured for the init "next steps" + formatters aliases; not a direct flag. |
 | `ci`                  | `yes \| no`                                                     | `--templates` (if yes)      | `--ci` (if yes)                                              | CI from day one.                                                            |
@@ -34,7 +34,8 @@ flag surfaces of `ycc/skills/init/SKILL.md` and `ycc/skills/formatters/SKILL.md`
 | No code yet / undecided                     | `empty`           |
 
 Record any coercion in the blueprint's **Decisions Log** so the choice is auditable and the
-orchestrated `--profile=<value>` call cannot fail.
+orchestrated `/ycc:init --profile=<value>` call cannot fail. `/ycc:formatters` accepts only
+`rust | ts-node | python | go | docs | mixed`, so omit its `--profile` when the value is `empty`.
 
 ## Release Model
 

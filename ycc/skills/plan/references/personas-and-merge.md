@@ -102,7 +102,7 @@ Mitigations` section.
 - **Batches section** (if `PARALLEL_MODE=true`): use `architect`'s numbering; re-index
   if `risk-analyst` or `test-strategist` added follow-on steps.
 - When `ENHANCED_MODE=true`, also fold in:
-  - **`security-reviewer`** → add a top-level `## Security Considerations` section listing the threat-model findings and validation requirements. If specific steps need callouts (e.g., "input must be validated against …"), also annotate the matching `architect` step with `> **Security**: …`. If `security-reviewer` returned no significant findings, omit the section entirely (do not write "N/A").
-  - **`ux-reviewer`** → add a top-level `## UX Impact` section with Before / After / Interaction Changes. If `ux-reviewer` returned "Internal change — no user-facing UX impact", omit the section entirely.
+  - **`security-reviewer`** → add a top-level `## Security Considerations` section listing the threat-model findings and validation requirements. If specific steps need callouts (e.g., "input must be validated against …"), also annotate the matching `architect` step with `> **Security**: …`. If `security-reviewer` returned no significant findings, omit the section (do not write "N/A") and instead add the one-line note "Security-reviewer: no significant risks identified" to `## Risks`.
+  - **`ux-reviewer`** → add a top-level `## UX Impact` section with Before / After / Interaction Changes. If `ux-reviewer` returned "Internal change — no user-facing UX impact", omit the section and instead add that exact one-line note ("Internal change — no user-facing UX impact") to the plan summary.
 - End with the standard confirmation prompt: `**WAITING FOR CONFIRMATION**: Proceed
 with this plan? (yes / no / modify)`

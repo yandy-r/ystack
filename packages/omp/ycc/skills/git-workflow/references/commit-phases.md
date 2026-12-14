@@ -140,7 +140,7 @@ Step 15 — deploy all agents in a SINGLE message with MULTIPLE `task` tool call
 
 | Field         | Value                                                             |
 | ------------- | ----------------------------------------------------------------- |
-| agent | `docs-git-committer`                                              |
+| agent | `docs-git-committer`                                          |
 | name | CamelCase label for "Commit [feature-name] with docs" |
 | task | Complete instructions including scope, files, documentation needs |
 | solutionSpace | how open-ended the work is (item shape: `skill://ycc-shared/references/standalone-dispatch.md` §1) |

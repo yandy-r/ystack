@@ -27,11 +27,11 @@ Extract flags from `$ARGUMENTS` before treating the remainder as the input:
 | `--team`             | Claude Code only; same fan-out via implicit agent team (flat task graph, per-batch spawn + shutdown)                               |
 | `--severity <level>` | Minimum severity: CRITICAL/HIGH/MEDIUM/LOW; default HIGH                                                                           |
 | `--dry-run`          | Print the fix plan and stop. No dispatch, no file changes. With `--team` also print team name and per-batch roster (no tool calls) |
-| `--worktree`         | Legacy no-op; worktree mode is default (auto-detect from artifact)                                                                 |
+| `--worktree`         | Force worktree setup for a `pr-<N>` review artifact without `## Worktree Setup`; otherwise worktree mode follows the artifact      |
 | `--no-worktree`      | Apply fixes directly in current working tree                                                                                       |
 | `--store=<mode>`     | Artifact store override, `local` or `linear`                                                                                       |
 
-Strip these flags from `$ARGUMENTS` and set `PARALLEL_MODE`, `AGENT_TEAM_MODE`, `MIN_SEVERITY`, `DRY_RUN`, and `WORKTREE_MODE=true` unless `--no-worktree` is present. Keep `--store=local|linear` verbatim as `STORE_FLAG` (empty when absent) and forward it to every resolver call. The remaining text is the input selector.
+Strip these flags from `$ARGUMENTS` and set `PARALLEL_MODE`, `AGENT_TEAM_MODE`, `MIN_SEVERITY`, `DRY_RUN`, and `WORKTREE_MODE=true` unless `--no-worktree` is present; set `WORKTREE_FORCED=true` only when `--worktree` is passed explicitly. Keep `--store=local|linear` verbatim as `STORE_FLAG` (empty when absent) and forward it to every resolver call. The remaining text is the input selector.
 
 **Questions:** class `failure-recovery` (Path B/C between-batch failure): headless (no question tool or chat turn), stop, preserve completed fixes, and print the failing batch plus the resume command; class `clarify` (blank input): headless, print the resolved artifact path and stop. See `skill://ycc-shared/references/question-policy.md`.
 
@@ -164,10 +164,10 @@ Scan for `^## Worktree Setup`:
   and `PARENT_BRANCH`. Missing directory:
   `Error: parent worktree <path> is declared in the review artifact but does not exist.` +
   `Re-run /skill:code-review --worktree <N> to recreate it, then retry.`
-- Absent + `WORKTREE_MODE=false` → `WORKTREE_ACTIVE=false`; continue.
-- Absent + forced `--worktree`: for `pr-<N>-review.md` resolve PR head and run
+- Absent, and `--worktree` not passed explicitly → `WORKTREE_ACTIVE=false`; continue.
+- Absent + explicit `--worktree`: for `pr-<N>-review.md` resolve PR head and run
   `setup-worktree.sh parent <repo> pr-<N> --base-ref <head>`. For
-  `local-*-review.md`: `Error: --worktree cannot be force-applied to a local review artifact that was produced without worktree isolation. Re-run /skill:code-review --worktree to regenerate.`
+  `local-*-review.md`: `Error: --worktree cannot be force-applied to a local review artifact; local reviews are never worktree-isolated. Re-run /skill:review-fix without --worktree.`
 
 ## Phase 2 — FILTER
 
@@ -187,7 +187,7 @@ Read the batching contract before building batches:
 Post the plan as a `Fix Plan:` block (counts M/G/B/W, per-batch listing with
 IDs, `file:line`, severity and file counts). Worktree mode prints the
 plan summary with severity batches from that reference. `--dry-run` with
-`--worktree` prints that summary and exits; all batches would run inside the
+worktree mode active prints that summary and exits; all batches would run inside the
 parent worktree at `$PARENT_PATH`.
 
 ### Dry-run gate

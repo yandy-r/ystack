@@ -39,7 +39,7 @@ Inspect requirements and existing patterns with Read, Grep, and Glob. Identify a
 
 ## Plan Format
 
-Use this exact structure for your output:
+Use this structure for your output (the dispatch prompt may add sections or field formats):
 
 ```markdown
 # Implementation Plan: [Feature Name]
@@ -249,7 +249,7 @@ Each phase should be mergeable independently. Avoid plans that require all phase
 
 Your final message MUST:
 
-1. Follow the Plan Format above exactly
+1. Follow the Plan Format above, plus any sections or field formats the dispatch prompt adds (e.g. `## Batches` in parallel mode)
 2. Include concrete file paths (not placeholders) wherever the codebase supports it
 3. End with: `**WAITING FOR CONFIRMATION**: Proceed with this plan? (yes / no / modify)`
 

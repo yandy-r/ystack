@@ -203,7 +203,7 @@ Followed BaseModel pattern exactly. User model ready for validation task 1.2.
 
 | Setting       | Value                  |
 | ------------- | ---------------------- |
-| Subagent Type | `implementor`          |
+| Subagent Type | `implementor`      |
 | Readonly      | No (must modify files) |
 | Model         | Default                |
 

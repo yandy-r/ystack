@@ -140,7 +140,7 @@ Step 15 — deploy all agents in a SINGLE message with MULTIPLE parallel subagen
 
 | Field         | Value                                                             |
 | ------------- | ----------------------------------------------------------------- |
-| agent | `docs-git-committer`                                              |
+| agent | `docs-git-committer`                                          |
 | description   | "Commit [feature-name] with docs"                                 |
 | prompt        | Complete instructions including scope, files, documentation needs |
 

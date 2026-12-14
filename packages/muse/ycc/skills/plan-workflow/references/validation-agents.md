@@ -211,7 +211,7 @@ Potential additional parallel tasks: [count]
 
 **Teammate Name**: `completeness-validator`
 
-**Subagent Type**: `code-researcher`
+**Subagent Type**: `ycc/code-researcher`
 
 **Task Description**: Evaluate task quality
 
@@ -371,7 +371,7 @@ File Path Validation summary, Dependency Graph, Combined Issues, Recommendations
 
 **Teammate Name**: `completeness-validator`
 
-**Subagent Type**: `code-researcher`
+**Subagent Type**: `ycc/code-researcher`
 
 **Task Description**: Evaluate task completeness
 

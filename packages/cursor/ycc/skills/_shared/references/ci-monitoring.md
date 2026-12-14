@@ -90,17 +90,17 @@ invocation:
 
 ## Caps and Defaults
 
-| Flag                    | Default | Purpose                                                    |
-| ----------------------- | ------- | ---------------------------------------------------------- |
-| `--ci-max-pushes`       | 5       | Hard cap on auto-pushes per invocation                     |
-| `--ci-max-same-failure` | 3       | Bail after the same failure signature recurs N times       |
-| `--ci-timeout-min`      | 30      | Wall-clock cap in minutes from first iteration to bail     |
-| `--ci-yes`              | (off)   | Skip the one-time auth prompt (non-interactive)            |
-| `--ci-dry-run`          | (off)   | Wire-test only — script returns `RESULT=green` immediately |
+| Flag                    | Default | Purpose                                                |
+| ----------------------- | ------- | ------------------------------------------------------ |
+| `--ci-max-pushes`       | 5       | Hard cap on auto-pushes per invocation                 |
+| `--ci-max-same-failure` | 3       | Bail after the same failure signature recurs N times   |
+| `--ci-timeout-min`      | 30      | Wall-clock cap in minutes from first iteration to bail |
+| `--ci-yes`              | (off)   | Skip the one-time auth prompt (non-interactive)        |
 
-Skills pass these as `--max-pushes`, `--max-same-failure`, `--timeout-min`, and
-`--dry-run` to `ci-monitor.sh`. `--ci-yes` is consumed by the skill layer (no
-script flag).
+Skills pass these as `--max-pushes`, `--max-same-failure`, and `--timeout-min` to
+`ci-monitor.sh`. `--ci-yes` is consumed by the skill layer (no script flag). The
+script's own `--dry-run` (returns `RESULT=green` immediately) is a maintainer wire
+test; no skill exposes it.
 
 ---
 
@@ -366,7 +366,9 @@ loop watches the release-event workflow run for the published tag, not a PR.
 
 All other contract surfaces — exit codes, `RESULT=` values, classification
 categories, signature computation, recurrence/timeout/push caps, JSONL schema
-columns (other than the `pr` vs `tag` key) — are identical.
+columns (other than the `pr` vs `tag` key) — are identical. One exception:
+`release-ci-monitor.sh` reports a missing run as `RESULT=not-found`, where PR mode
+reports `RESULT=pr-not-found`.
 
 ### Retry strategy on `handoff`
 
@@ -395,13 +397,14 @@ commit, not a replacement published release.
 
 **Fallback: destructive re-cut (requires `--ci-recut=destructive`).** When safe
 branch-ref dispatch is unavailable, only after the original publish-success,
-8.5.1 authorization, `/goal` re-confirmation and branch-protection gates:
-
-```
-gh release delete <tag> --cleanup-tag --yes
-${CURSOR_PLUGIN_ROOT}/skills/releaser/scripts/publish-release.sh \
-  <tag> <notes-path> --mode=create --confirm
-```
+8.5.1 authorization, `/goal` re-confirmation and branch-protection gates, run the
+checked recut transaction in
+`${CURSOR_PLUGIN_ROOT}/skills/releaser/references/release-ci-loop.md` (8.5.3): preflight,
+`gh release delete <tag> --cleanup-tag --yes`, recreate the annotated tag at the fix
+SHA, push only that tag without force, then `publish-release.sh <tag> <notes-path>
+--mode=create --confirm`. Never run the delete and the publish alone:
+`publish-release.sh` uses `gh release create --verify-tag`, so publishing without the
+recreated, pushed tag fails (or publishes the pre-fix SHA if an old tag remains).
 
 The release and tag are deleted and re-created, triggering the release event.
 Never take this path without explicit `--ci-recut=destructive`. Deleting a release

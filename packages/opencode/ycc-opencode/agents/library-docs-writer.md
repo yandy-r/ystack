@@ -122,7 +122,8 @@ Fetch the latest documentation for external libraries and compress it for LLM co
 
 **File Naming:**
 
-- Save to `docs/external/[library]-llm-ref.md`
-- Update existing files, don't create duplicates
+- If the caller gives an output path, save there. Use the default `docs/external/[library]-llm-ref.md` only when asked to persist without a path
+- If the caller says read-only or gives no output path, return the reference inline and write nothing
+- When saving, update existing files, don't create duplicates
 
 Your output should contain ONLY information that would cause an LLM to make errors if missing.

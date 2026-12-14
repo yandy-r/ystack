@@ -40,7 +40,7 @@ Read `${CLAUDE_PLUGIN_ROOT}/skills/_shared/references/agent-team-dispatch.md` on
 
    ```
    Error: --research-only and --plan-only are mutually exclusive
-   Usage: /plan-workflow [--team] [--research-only | --plan-only] [--no-checkpoint] [--optimized] [--dry-run] [--no-worktree] [--visual] [--store=local|linear] [feature-name]
+   Usage: /ycc:plan-workflow [--team] [--research-only | --plan-only] [--no-checkpoint] [--optimized] [--dry-run] [--no-worktree] [--visual] [--store=local|linear] [feature-name]
    ```
 
 2. **Feature name required**: kebab-case (lowercase, hyphens), no other special characters. If missing or invalid, abort with the matching error block from `references/checkpoint-messages.md` ("Error Messages": Missing Feature Name / Invalid Feature Name).
@@ -68,7 +68,7 @@ Parse flags first, then the feature name (first non-flag argument, required; art
 - **--worktree**: legacy no-op (worktree annotations are the default; safe to omit).
 - **--no-worktree**: opt out of worktree annotations in the generated `parallel-plan.md`. No effect with `--research-only` (no plan file). Honored with `--plan-only`.
 - **--store=local|linear**: optional artifact-store override. Forward it to every artifact-store helper call. Linear is the default; `local` opts out.
-- **--visual**: render the finished plan as an Agent-Native visual artifact (MDX) via `ycc:visual-plan`; local files by default, hosted link requires `--share`.
+- **--visual**: render the finished plan as an Agent-Native visual artifact (MDX) via `ycc:visual-plan`; local files by default; for a hosted shareable link, run `/ycc:visual-plan --share <plan-path>` afterwards.
 
 If no feature name is provided, abort with the full usage instructions from `references/checkpoint-messages.md` — read when the feature name is missing ("Usage Instructions" section).
 
@@ -205,12 +205,12 @@ Create 4 tasks in the shared task list: "Research architecture for [feature-name
 
 Read `references/research-agents.md`. Deploy all 4 research agents in one message with 4 `Agent` tool calls so they run in parallel. Separate messages run the agents one after another. No `name` — standalone dispatch. Each call uses the `subagent_type` and `model` from the table below and the prompt from `references/research-agents.md`.
 
-| Name                      | Subagent Type     | Output File                | Model  | Focus                                    |
-| ------------------------- | ----------------- | -------------------------- | ------ | ---------------------------------------- |
-| `architecture-researcher` | `code-researcher` | `research-architecture.md` | sonnet | System structure, components, data flow  |
-| `patterns-researcher`     | `code-researcher` | `research-patterns.md`     | sonnet | Existing patterns, conventions, examples |
-| `integration-researcher`  | `code-researcher` | `research-integration.md`  | sonnet | APIs, databases, external systems        |
-| `docs-researcher`         | `code-researcher` | `research-docs.md`         | sonnet | Relevant documentation files             |
+| Name                      | Subagent Type         | Output File                | Model  | Focus                                    |
+| ------------------------- | --------------------- | -------------------------- | ------ | ---------------------------------------- |
+| `architecture-researcher` | `ycc:code-researcher` | `research-architecture.md` | sonnet | System structure, components, data flow  |
+| `patterns-researcher`     | `ycc:code-researcher` | `research-patterns.md`     | sonnet | Existing patterns, conventions, examples |
+| `integration-researcher`  | `ycc:code-researcher` | `research-integration.md`  | sonnet | APIs, databases, external systems        |
+| `docs-researcher`         | `ycc:code-researcher` | `research-docs.md`         | sonnet | Relevant documentation files             |
 
 Pass `model: "sonnet"` for all research agents; each writes its resolved `research-<lens>` path (under `${research_dir}`). In `--optimized`, spawn the 5 unified agents from `references/research-agents-optimized.md` instead (see "Optimized Mode" below). Standalone dispatch follows the shared contract.
 With `--team`, spawn the teammates registered in Step 9 in one message and confirm all are `completed` via `TaskList` before Step 11; do not re-create tasks.
@@ -306,11 +306,11 @@ Deploy all 3 analysis agents in one message with 3 `Agent` tool calls so they ru
 
 Team mode instead spawns 3 (standard) or 5 (optimized) teammates in one message with `name=`, per Step 19.
 
-| Name                  | Subagent Type     | Output File           | Model  | Focus                  |
-| --------------------- | ----------------- | --------------------- | ------ | ---------------------- |
-| `context-synthesizer` | `code-researcher` | `analysis-context.md` | sonnet | Condense planning docs |
-| `code-analyzer`       | `code-researcher` | `analysis-code.md`    | sonnet | Extract code patterns  |
-| `task-structurer`     | `code-researcher` | `analysis-tasks.md`   | sonnet | Suggest task breakdown |
+| Name                  | Subagent Type         | Output File           | Model  | Focus                  |
+| --------------------- | --------------------- | --------------------- | ------ | ---------------------- |
+| `context-synthesizer` | `ycc:code-researcher` | `analysis-context.md` | sonnet | Condense planning docs |
+| `code-analyzer`       | `ycc:code-researcher` | `analysis-code.md`    | sonnet | Extract code patterns  |
+| `task-structurer`     | `ycc:code-researcher` | `analysis-tasks.md`   | sonnet | Suggest task breakdown |
 
 Pass `model: "sonnet"`; each writes its resolved `analysis-<name>` path under `${feature_dir}`. Standalone dispatch follows the shared contract.
 With `--team`, spawn the tasks registered in Step 19 in one message and confirm `completed` via `TaskList`.
@@ -390,18 +390,18 @@ Standard mode, 3 tasks: "Validate file paths in [feature-name] plan", "Validate 
 
 **Standard mode** — 3 agents:
 
-| Name / Teammate `name`   | Subagent Type     | Model  | Focus                                   |
-| ------------------------ | ----------------- | ------ | --------------------------------------- |
-| `path-validator`         | `explore`         | haiku  | Verify all referenced files exist       |
-| `dependency-validator`   | `explore`         | haiku  | Check for circular/invalid dependencies |
-| `completeness-validator` | `code-researcher` | sonnet | Ensure tasks are actionable             |
+| Name / Teammate `name`   | Subagent Type         | Model  | Focus                                   |
+| ------------------------ | --------------------- | ------ | --------------------------------------- |
+| `path-validator`         | `explore`             | haiku  | Verify all referenced files exist       |
+| `dependency-validator`   | `explore`             | haiku  | Check for circular/invalid dependencies |
+| `completeness-validator` | `ycc:code-researcher` | sonnet | Ensure tasks are actionable             |
 
 **Optimized mode** — 2 agents:
 
-| Name / Teammate `name`   | Subagent Type     | Model  | Focus                           |
-| ------------------------ | ----------------- | ------ | ------------------------------- |
-| `path-dep-validator`     | `explore`         | haiku  | Verify paths + dependency graph |
-| `completeness-validator` | `code-researcher` | sonnet | Task quality + completeness     |
+| Name / Teammate `name`   | Subagent Type         | Model  | Focus                           |
+| ------------------------ | --------------------- | ------ | ------------------------------- |
+| `path-dep-validator`     | `explore`             | haiku  | Verify paths + dependency graph |
+| `completeness-validator` | `ycc:code-researcher` | sonnet | Task quality + completeness     |
 
 Deploy all validation agents (3 in standard, 2 in optimized) in one message with one `Agent` tool call per validator so they run in parallel. No `name`. Each call uses the `subagent_type` and `model` from the relevant table in `references/validation-agents.md`. Collect findings from each agent's return value.
 

@@ -46,20 +46,24 @@ local review. PR review mode adapted from PRPs-agentic-eng by Wirasm.
 
 Extract flags before interpreting the remaining text as the selector:
 
-| Flag                | Effect                                                       |
-| ------------------- | ------------------------------------------------------------ |
-| `--approve`         | Override PR decision to APPROVE; still report findings       |
-| `--request-changes` | Override PR decision to REQUEST CHANGES                      |
-| `--parallel`        | 3 standalone `code-reviewer` reviewers                   |
-| `--team`            | Same roster, Claude Code agent team                          |
-| `--worktree`        | Legacy no-op; PR worktree isolation is default               |
-| `--no-worktree`     | PR: skip worktree, artifact commit/push and cleanup          |
-| `--keep-draft`      | PR: skip draft-to-ready promotion; draft decision is COMMENT |
-| `--keep-worktree`   | PR: keep worktree after successful publish                   |
-| `--quick`           | Alias for `/quick-review` after validation               |
-| `--store=<mode>`    | Artifact store override, `local` or `linear`                 |
+| Flag                 | Effect                                                           |
+| -------------------- | ---------------------------------------------------------------- |
+| `--approve`          | Override PR decision to APPROVE; still report findings           |
+| `--request-changes`  | Override PR decision to REQUEST CHANGES                          |
+| `--parallel`         | 3 standalone `code-reviewer` reviewers                       |
+| `--team`             | Same roster, Claude Code agent team                              |
+| `--worktree`         | Legacy no-op; PR worktree isolation is default                   |
+| `--no-worktree`      | PR: skip worktree, artifact commit/push and cleanup              |
+| `--keep-draft`       | PR: skip draft-to-ready promotion; draft decision is COMMENT     |
+| `--keep-worktree`    | PR: keep worktree after successful publish                       |
+| `--quick`            | Alias for `/quick-review` after validation                   |
+| `--store=<mode>`     | Artifact store override, `local` or `linear`                     |
+| `--yes`              | Quick mode only; forwarded to `/quick-review`                |
+| `--save`             | Quick mode only; forwarded to `/quick-review`                |
+| `--write-and-apply`  | Quick mode only; forwarded to `/quick-review`                |
+| `--severity <level>` | Quick mode only; forwarded with its value to `/quick-review` |
 
-Strip these from `$ARGUMENTS` and set `QUICK_MODE=true|false`, `PARALLEL_MODE=true|false`, `AGENT_TEAM_MODE=true|false`, `NO_WORKTREE_MODE=true|false`, `KEEP_DRAFT=true|false`, and `KEEP_WORKTREE=true|false`. Keep `--store=local|linear` verbatim as `STORE_FLAG` (empty when absent) and forward it to every resolver call. Compute `WORKTREE_MODE=true` unless `--no-worktree` is present (default-on in PR mode; ignored for local mode as before). The remaining text is the mode selector (PR number/URL or blank for local).
+Strip these from `$ARGUMENTS` and set `QUICK_MODE=true|false`, `PARALLEL_MODE=true|false`, `AGENT_TEAM_MODE=true|false`, `NO_WORKTREE_MODE=true|false`, `KEEP_DRAFT=true|false`, and `KEEP_WORKTREE=true|false`. Keep the quick-only flags (`--yes`, `--save`, `--write-and-apply`, `--severity <level>` with its value) verbatim as `QUICK_FORWARD_FLAGS` for Quick delegation. Keep `--store=local|linear` verbatim as `STORE_FLAG` (empty when absent) and forward it to every resolver call. Compute `WORKTREE_MODE=true` unless `--no-worktree` is present (default-on in PR mode; ignored for local mode as before). The remaining text is the mode selector (PR number/URL or blank for local).
 
 Gates (abort on invalid combinations):
 
@@ -75,6 +79,8 @@ Gates (abort on invalid combinations):
   `--approve / --request-changes have no meaning in quick mode (no GitHub review is posted). Drop the flag or use PR mode.`
 - Quick mode accepts `--no-worktree`, `--keep-draft`, `--keep-worktree` as
   no-ops; print `<flag> has no effect in quick mode.`
+- Quick-only flags (`--yes`, `--save`, `--write-and-apply`, `--severity`) without
+  `--quick` are ignored; print `<flag> only applies with --quick.`
 
 Mode selection: `--quick` first; PR number/URL (or branch selector) means PR;
 blank means local. Local/quick mode MUST NOT post to GitHub, promote drafts,

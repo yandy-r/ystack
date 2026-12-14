@@ -58,7 +58,7 @@ Resolve and print the mode. When `STORE_FLAG` is empty and `ARTIFACT_STORE_SOURC
 Header lines (only when the plan has a `## Worktree Setup` section):
 
 - `WT_PARENT_PATH=<path>` — parent worktree path
-- `WT_FEATURE_SLUG=<slug>` — the `<repo>-<feature>` directory suffix; split on `-` to get the feature component
+- `WT_FEATURE_SLUG=<slug>` — the full `<repo>-<feature>` directory name; strip the leading `${WT_REPO_NAME}-` prefix to get the feature slug (standalone-dispatch.md §8.1). Do not split on every `-`; feature slugs can contain hyphens
 
 Per-task rows (`TASK_ID|TASK_TITLE|DEPENDENCIES`):
 

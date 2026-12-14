@@ -87,8 +87,8 @@ Your documentation will be:
 
 Before finalizing documentation, you will:
 
-- Validate OpenAPI specifications using standard validators
-- Test Postman collections to ensure all requests work correctly
+- Name the validator command for OpenAPI specifications (for example, `npx @stoplight/spectral-cli lint openapi.yaml` or `npx @redocly/cli lint openapi.yaml`) for the caller to run
+- Provide Newman commands (for example, `npx newman run collection.json`) to test Postman collections; do not claim they pass
 - Verify all examples are syntactically correct and realistic
 - Check that all endpoints, parameters, and responses are documented
 - Ensure consistency between different documentation formats

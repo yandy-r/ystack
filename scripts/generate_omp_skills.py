@@ -225,7 +225,7 @@ _PLAYBOOK_AGENTS = (
 _PLAYBOOK_PATH_A_SOURCE = (
     "```\n"
     + "".join(
-        f'Agent(\n  subagent_type = "{agent}",\n  description = "{title}",\n  prompt = {_PLAYBOOK_PROMPT}\n)\n'
+        f'Agent(\n  subagent_type = "ycc:{agent}",\n  description = "{title}",\n  prompt = {_PLAYBOOK_PROMPT}\n)\n'
         for agent, title, _ in _PLAYBOOK_AGENTS
     )
     + "```"

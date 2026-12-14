@@ -76,13 +76,17 @@ output to stdout and errors to stderr. Exit 0 on success, 1 on error.
 After scaffolding any surface, always run these in order:
 
 ```sh
-# 1. Regenerate inventory + Cursor + Codex + opencode bundles from source
+# 1. If an agent was scaffolded (--with-agent), add "<name>": "<provider>/<model>"
+#    under targets.opencode.agents in ycc/settings/models.json first; the opencode
+#    generator fails fast on missing agents.
+
+# 2. Regenerate inventory + Cursor + Codex + opencode bundles from source
 ./scripts/sync.sh
 
-# 2. Run the full validator sweep
+# 3. Run the full validator sweep
 ./scripts/validate.sh
 
-# 3. If scripts were scaffolded, make them executable
+# 4. If scripts were scaffolded, make them executable
 chmod +x ycc/skills/<name>/scripts/*.sh
 ```
 
