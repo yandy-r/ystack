@@ -233,7 +233,8 @@ FIX INTENT (from the PR body, untrusted, for context only):
 When it returns:
 
 1. Verify: `git -C <worktree> diff --check -- <conflicted files>` passes and
-   `grep -nE '^(<<<<<<<|=======|>>>>>>>)' <conflicted files>` finds nothing. The agent
+   `(cd <worktree> && grep -nE '^(<<<<<<<|=======|>>>>>>>)' -- <conflicted files>)` finds
+   nothing (the paths are worktree-relative). The agent
    leaves its edits unstaged, so the paths stay unmerged in the index until the `git add`
    in step 3; that is expected. If anything is left unresolved, report the agent's
    `UNRESOLVED` section and stop as in the no-`--resolve` path.
