@@ -236,10 +236,12 @@ release tag; it never pushes other local tags.
 
 With a maintainer approval record for `<new-version>`, and only after Phases 0–6 passed,
 the agent reviews the diff and the drafted notes, then runs these commands itself and
-quotes the approval line in its summary. Before the commit it checks two things and stops
-if either fails: the current branch is `main` (a confirmed release branch gets the
-emitted commands only), and `git rev-parse -q --verify refs/tags/v<new-version>` finds no
-existing tag. It then:
+quotes the approval line in its summary. Before the commit it checks three things and
+stops if any fails: the current branch is `main` (a confirmed release branch gets the
+emitted commands only); `git rev-parse -q --verify refs/tags/v<new-version>` finds no
+existing tag; and `git remote get-url --push origin` is the canonical repository,
+`git@github.com:yandy-r/ystack.git` or `https://github.com/yandy-r/ystack.git` (with or
+without `.git`), so the push cannot land on a fork. It then:
 
 - stops after the local commit and tag, and reports the push and the GitHub release as the
   remaining steps, when `--no-publish` was passed;
