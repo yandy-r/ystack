@@ -71,3 +71,6 @@ graphify-out/
 ycc/evals/results/
 ycc/evals-quarantine/results/
 .omp/**
+
+# git-cleanup audit reports (ycc:git-cleanup)
+.git-cleanup/

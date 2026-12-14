@@ -34,10 +34,11 @@ Parse `$ARGUMENTS` for:
 - **new-version** (required, first positional) — target semver, e.g. `2.1.0`.
 - **--dry-run** — run preflight and print the full release plan, write nothing.
 - **--skip-notes** — skip drafting `docs/releases/<version>.md`.
-- **--no-publish** — never run `gh release create`, even with a maintainer approval
-  record. Without an approval record the skill never publishes anyway, so the flag only
-  changes an approved run: it may still commit, tag and push, then stops before the
-  GitHub release.
+- **--no-publish** — publish nothing, even with a maintainer approval record. Pushing the
+  `v<new-version>` tag starts `.github/workflows/release.yml`, which publishes the
+  opencode npm package, so an approved `--no-publish` run commits and tags locally, then
+  stops before the push and `gh release create`. Without an approval record the skill
+  never publishes anyway.
 
 **Questions:** class `confirm-publish` (semver concern, release-branch intent, running the Phase 7 commands); headless (no question tool or chat turn): stop before the bump and print the concern plus the rerun command. See `${CLAUDE_PLUGIN_ROOT}/skills/_shared/references/question-policy.md`.
 
@@ -205,9 +206,9 @@ for path in ycc/.claude-plugin/plugin.json .claude-plugin/marketplace.json \
     git add -A -- "$path"
   fi
 done
-git commit -m "chore(release): v<new-version>"
-git tag v<new-version>
-git push origin main --tags
+git commit -m "chore(release): v<new-version>" &&
+  git tag v<new-version> &&
+  git push origin main v<new-version>
 
 # Optional GitHub release:
 gh release create v<new-version> --notes-file docs/releases/<new-version>.md --title "v<new-version>"
@@ -216,12 +217,22 @@ gh release create v<new-version> --notes-file docs/releases/<new-version>.md --t
 The loop skips absent paths safely. If `--skip-notes` was passed, omit the
 `docs/releases/<new-version>.md` line from the loop.
 
+The push names `main` and the one release tag; it never pushes other local tags.
+
 With a maintainer approval record for `<new-version>`, and only after Phases 0–6 passed,
 the agent reviews the diff and the drafted notes, then runs these commands itself and
-quotes the approval line in its summary. Skip `gh release create`, and report it as the
-remaining step, when `--no-publish` was passed or `docs/releases/<new-version>.md` does
-not exist (for example after `--skip-notes`). A failed commit hook or push stops the run; never
-retry with `--no-verify` or `--force`. Without an approval record, stop here.
+quotes the approval line in its summary. Before the commit it checks two things and stops
+if either fails: the current branch is `main` (a confirmed release branch gets the
+emitted commands only), and `git rev-parse -q --verify refs/tags/v<new-version>` finds no
+existing tag. It then:
+
+- stops after the local commit and tag, and reports the push and the GitHub release as the
+  remaining steps, when `--no-publish` was passed;
+- skips `gh release create`, and reports it as the remaining step, when
+  `docs/releases/<new-version>.md` does not exist (for example after `--skip-notes`).
+
+A failed commit hook, tag or push stops the run; never retry with `--no-verify` or
+`--force`. Without an approval record, stop here.
 
 ## Important Notes
 

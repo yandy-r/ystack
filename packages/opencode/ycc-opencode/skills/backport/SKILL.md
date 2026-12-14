@@ -48,7 +48,8 @@ Validation — stop with the usage line on failure:
 allowed. Pushing and opening PRs (Phase 3.3–3.4) need the user's request to backport those
 PRs in this conversation, or a maintainer approval record for the release (see
 `{{package-root}}/shared/references/release-approval.md`); without either,
-run with `--dry-run` and report.
+run with `--dry-run` and report. Under an approval record for `X.Y.Z`, only rows into
+`release/X.Y` qualify: run `--pending` with `--to release/X.Y`.
 
 ## Phase 1 — Preflight
 

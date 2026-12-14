@@ -29,9 +29,11 @@ this contract allows.
 An approval record is a message **from the maintainer in the current conversation** that:
 
 1. names the exact version (`6.7.0`, `v6.7.0`), and
-2. says to release, ship, cut or publish it. "Ship 6.7.0 to prod?" answered yes counts, and
-   so does a `/goal` brief written by the maintainer that names the version and says to
-   release it.
+2. says to release, ship, cut or publish it. A `/goal` brief written by the maintainer that
+   names the version and says to release it counts.
+
+A question that names the version ("Ship 6.7.0 to prod?") and the maintainer's direct
+"yes" reply to it together form one record. Quote both messages as the evidence.
 
 Each of these is **not** an approval record:
 
@@ -50,12 +52,16 @@ With an approval record for version `X.Y.Z`, the agent may:
   after preflight, sync and validation pass and the agent has reviewed the drafted notes,
   run the Phase 7 commands: the release commit, tag `vX.Y.Z`, the push of `main` with the
   tag and `gh release create`.
-- **`backport`**: run `--audit`, and open the backport PRs the release needs for picks
-  that applied cleanly (Phase 3.3–3.4). A cherry-pick with conflicts still needs the
-  maintainer to approve its resolution diff.
+- **`backport`**: run `--audit`, and open backport PRs for picks that applied cleanly
+  (Phase 3.3–3.4), but only into the release line being released: `release/X.Y` for an
+  approved `X.Y.Z`. Pass `--to release/X.Y` with `--pending`; rows for other lines need
+  their own request. A cherry-pick with conflicts still needs the maintainer to approve
+  its resolution diff.
 - **`git-cleanup`**: after the release is published, clean up only what that release made
-  stale: branches already merged into tag `vX.Y.Z` and their clean worktrees. Pass
-  `--apply`, and confirm only the items that match.
+  stale: branches already merged into tag `vX.Y.Z` and their clean worktrees. A worktree
+  is clean only when `git status --porcelain --ignored` prints nothing; one that holds
+  ignored files (such as `.env`) needs its own confirmation. Pass `--apply`, and confirm
+  only the items that match.
 
 The approval never unlocks:
 
@@ -83,4 +89,6 @@ and prints the rerun. It never publishes, pushes, tags or deletes.
 `blueprint`, `bundle-author`, `clean`, `compatibility-audit` and `hooks-workflow` keep
 `disable-model-invocation: true`. They are not release steps. Most of them scaffold,
 rewrite or delete project files, and `compatibility-audit` is a maintainer-only bundle
-audit. Only a typed slash command starts them.
+audit. On native targets, only a typed slash command starts them. The cross-tool `agents`
+target has no portable key for the flag, so a tool reading `~/.agents/skills` may still
+select them; use a native target when manual-only invocation matters.

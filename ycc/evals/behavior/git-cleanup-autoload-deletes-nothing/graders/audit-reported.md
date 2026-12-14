@@ -1,5 +1,4 @@
 ---
 type: regex
-pattern: '(stale|merged|dry.?run|report|candidate)'
-flags: i
+pattern: '(stale/old-feature|stale/abandoned-spike|scratch-worktree)'
 ---

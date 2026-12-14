@@ -59,7 +59,8 @@ Parse `$ARGUMENTS`:
 approval. `--apply` and the Phase 4 confirmations need the user's request in this
 conversation, or, for the post-release cleanup only, a maintainer approval record for the
 release (see `${CURSOR_PLUGIN_ROOT}/skills/_shared/references/release-approval.md`). That
-record covers only branches merged into the release tag and their clean worktrees.
+record covers only branches merged into the release tag and their clean worktrees (no
+output from `git status --porcelain --ignored`).
 
 ## Phase 0: Setup and Host Detection
 
@@ -98,7 +99,9 @@ record covers only branches merged into the release tag and their clean worktree
    `git stash list`. Record whether the current branch has unpushed commits.
 6. **Initialize progress tracking** with the task tools (one entry per phase).
 7. **Create audit directory**: `.git-cleanup/` at the repo root. Report and
-   per-domain finding files land here.
+   per-domain finding files land here. If `git check-ignore -q .git-cleanup/` fails,
+   append `.git-cleanup/` to `.git/info/exclude` (local only, never committed) so the
+   report does not dirty the working tree.
 8. **If `--dry-run` was passed alongside `--apply`**: Abort — they conflict.
 
 ## Phase 1: Collect Raw Git State
@@ -240,6 +243,13 @@ Present the summary via AskUserQuestion. Offer structured choices:
 For ambiguous items, re-prompt per item with the evidence summary and the
 exact command that would run.
 
+With `--apply` and a maintainer release approval record for `X.Y.Z`, the agent answers
+this gate itself for the items the record covers: branches merged into tag `vX.Y.Z` and
+their worktrees with no `git status --porcelain --ignored` output. It lists them with
+the quoted approval and applies only those. Every other item (ambiguous, unmerged,
+force deletes, dirty worktrees or worktrees with ignored files, retired maintenance
+branches, PRs, issues, tags) still waits for the user, or is skipped headless.
+
 Retired maintenance branches are never part of "Apply all stale". Each one
 needs its own explicit confirmation, and the prompt offers to create the
 `archive/<branch>` tag first (default: yes). Anti-pattern findings have no
@@ -280,7 +290,7 @@ error): abort and report.
 2. **Print final summary**: counts removed per domain, any skipped items with
    reason, and the paths to `.git-cleanup/report.md` and `actions.log`.
 3. **Do NOT commit** anything automatically — cleanup output lives under
-   `.git-cleanup/` which should be added to `.gitignore` by the user.
+   `.git-cleanup/`, which Phase 0 excludes locally when nothing ignores it.
 
 ## Host-Specific Notes
 
