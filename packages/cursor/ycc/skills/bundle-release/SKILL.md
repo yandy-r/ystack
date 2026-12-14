@@ -54,14 +54,15 @@ modified checkout could run arbitrary code. Unless the user typed this skill's s
 command in this conversation, verify the checkout with plain `git` before running any of
 them, and STOP on any mismatch:
 
-1. `git fetch origin main`;
+1. `git fetch https://github.com/yandy-r/ystack.git main`, the canonical repository
+   named here rather than whatever `origin` points at;
 2. `git symbolic-ref --short HEAD` prints `main`;
-3. `git rev-parse HEAD` equals `git rev-parse origin/main`;
+3. `git rev-parse HEAD` equals `git rev-parse FETCH_HEAD` from step 1;
 4. `git status --porcelain --untracked-files=all` prints nothing, so no uncommitted or
    untracked change can alter a script.
 
-This trusts only code already merged to `main`. A pull-request branch, fork checkout,
-local commit or local edit fails the check.
+This trusts only code already merged to the canonical `main`. A pull-request branch, a
+clone whose `origin` is a fork, a local commit or a local edit fails the check.
 
 Run `ycc/skills/bundle-release/scripts/preflight.sh`. On non-zero
 exit, STOP and surface the full stderr output to the user. Do not proceed.
