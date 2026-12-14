@@ -87,6 +87,8 @@ def check_result(result: dict[str, Any]) -> list[str]:
         failures.append("agent shell calls did not share one non-empty agent_id")
     if result.get("denied_marker_exists"):
         failures.append("denied command ran (marker exists)")
+    if not result.get("deny_reason_surfaced"):
+        failures.append("hook denial reason never reached the session (no proof the hook blocked the call)")
     if not result.get("allowed_marker_exists"):
         failures.append("control command did not run")
     if result.get("auth_json_exists") or any(r.get("auth") for r in result.get("requests", [])):

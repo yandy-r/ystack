@@ -25,6 +25,7 @@ def passing_result() -> dict[str, Any]:
             {**agent, "tool_input": {"command": probe.DENIED_COMMAND}},
             {**agent, "tool_input": {"command": probe.ALLOWED_COMMAND}},
         ],
+        "deny_reason_surfaced": True,
         "denied_marker_exists": False,
         "allowed_marker_exists": True,
         "auth_json_exists": False,
@@ -110,6 +111,7 @@ class CheckResultTest(unittest.TestCase):
             "denied command ran": {"denied_marker_exists": True},
             "control command did not run": {"allowed_marker_exists": False},
             "credentials were used": {"auth_json_exists": True},
+            "denial reason never reached the session": {"deny_reason_surfaced": False},
         }
         for needle, change in cases.items():
             with self.subTest(needle=needle):
