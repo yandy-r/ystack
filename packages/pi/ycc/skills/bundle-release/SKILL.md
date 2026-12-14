@@ -48,7 +48,10 @@ them, and STOP on any mismatch:
 2. `git symbolic-ref --short HEAD` prints `main`;
 3. `git rev-parse HEAD` equals `git rev-parse FETCH_HEAD` from step 1;
 4. `git status --porcelain --untracked-files=all` prints nothing, so no uncommitted or
-   untracked change can alter a script.
+   untracked change can alter a script;
+5. `git status --porcelain --ignored --untracked-files=all -- ycc scripts` lists no
+   ignored file outside `__pycache__/` directories, so no ignored module can shadow an
+   import of the checkout's scripts.
 
 This trusts only code already merged to the canonical `main`. A pull-request branch, a
 clone whose `origin` is a fork, a local commit or a local edit fails the check.
@@ -202,6 +205,8 @@ ALWAYS emit the following block, substituting the actual `<new-version>` value:
 ```
 Release prepared. No commits have been made — review the diff, then run:
 
+(
+set -e
 for path in ycc/.claude-plugin/plugin.json .claude-plugin/marketplace.json \
             ycc/package.json \
             packages .agents/plugins/marketplace.json .agents-plugin \
@@ -211,15 +216,21 @@ for path in ycc/.claude-plugin/plugin.json .claude-plugin/marketplace.json \
     git add -A -- "$path"
   fi
 done
-git commit -m "chore(release): v<new-version>" &&
-  git tag v<new-version> &&
-  git push origin <branch> v<new-version> &&
-  gh release create v<new-version> --notes-file docs/releases/<new-version>.md --title "v<new-version>"
+git commit -m "chore(release): v<new-version>"
+git tag v<new-version>
+git push --atomic origin <branch> v<new-version>
+gh release create v<new-version> --notes-file docs/releases/<new-version>.md --title "v<new-version>"
+)
 ```
 
-The loop skips absent paths safely. If `--skip-notes` was passed, omit the
-`docs/releases/<new-version>.md` line from the loop and drop the final
-`&& gh release create …` clause. `<branch>` is the branch that receives the release
+The subshell runs with `set -e`, so a failed `git add`, commit, tag or push stops every
+later step without closing the user's shell. `--atomic` makes the branch and the tag land
+together or not at all. The loop skips absent paths safely. If `--skip-notes` was passed,
+omit the `docs/releases/<new-version>.md` line from the loop and the `gh release create`
+line. If `--no-publish` was passed, the block ends at `git tag v<new-version>`: omit the
+push and `gh release create` lines, and tell the user that pushing the tag starts the npm
+publish workflow, so the push and the GitHub release are manual steps this skill does not
+emit. `<branch>` is the branch that receives the release
 commit: `main`, or the release branch the user confirmed in Phase 0, so the pushed tag
 always points at a commit on the pushed branch. The push names that branch and the one
 release tag; it never pushes other local tags.

@@ -32,8 +32,10 @@ An approval record is a message **from the maintainer in the current conversatio
 2. says to release, ship, cut or publish it. A `/goal` brief written by the maintainer that
    names the version and says to release it counts.
 
-A question that names the version ("Ship 6.7.0 to prod?") and the maintainer's direct
-"yes" reply to it together form one record. Quote both messages as the evidence.
+A question that asks to release that version ("Ship 6.7.0 to prod?") and the
+maintainer's direct "yes" reply to it together form one record. A question about anything
+else ("Should we delay 6.7.0?") does not, even if the reply is "yes". Quote both messages
+as the evidence.
 
 Each of these is **not** an approval record:
 
@@ -60,8 +62,10 @@ With an approval record for version `X.Y.Z`, the agent may:
   its resolution diff.
 - **`git-cleanup`**: after the release is published, clean up only what that release made
   stale: branches already merged into tag `vX.Y.Z` and their clean worktrees. A worktree
-  is clean only when `git status --porcelain --ignored` prints nothing; one that holds
-  ignored files (such as `.env`) needs its own confirmation. Pass `--apply`, and confirm
+  is clean only when `git status --porcelain --ignored --untracked-files=all` prints
+  nothing and `git ls-files -v` shows no `assume-unchanged` or `skip-worktree` entry
+  (a lowercase or `S` tag). A worktree that fails either check, for example one holding an
+  ignored `.env`, needs its own confirmation. Pass `--apply`, and confirm
   only the items that match.
 
 The approval never unlocks:

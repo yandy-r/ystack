@@ -41,7 +41,8 @@ approval. `--apply` and the Phase 4 confirmations need the user's request in thi
 conversation, or, for the post-release cleanup only, a maintainer approval record for the
 release (see `../_shared/references/release-approval.md`). That
 record covers only branches merged into the release tag and their clean worktrees (no
-output from `git status --porcelain --ignored`).
+output from `git status --porcelain --ignored --untracked-files=all`, and no
+`assume-unchanged` or `skip-worktree` entry in `git ls-files -v`).
 
 ## Phase 0: Setup and Host Detection
 
@@ -148,7 +149,7 @@ of the following is true:
 2. **Unpushed work**: The local branch has commits not in its upstream (or no
    upstream is configured and commits are ahead of the default branch).
 3. **Uncommitted / stashed changes**: For worktrees — dirty working tree
-   (`git -C <worktree> status --porcelain` non-empty) or a stash attached to
+   (`git -C <worktree> status --porcelain --untracked-files=all` non-empty) or a stash attached to
    the branch.
 4. **Referenced in open PR**: The branch is the `headRef` of any open PR, OR
    the `baseRef` of an open PR (never touch a base branch).
@@ -227,7 +228,9 @@ exact command that would run.
 
 With `--apply` and a maintainer release approval record for `X.Y.Z`, the agent answers
 this gate itself for the items the record covers: branches merged into tag `vX.Y.Z` and
-their worktrees with no `git status --porcelain --ignored` output. It lists them with
+their worktrees with no `git status --porcelain --ignored --untracked-files=all` output
+and no `assume-unchanged` or `skip-worktree` entry (a lowercase or `S` tag in
+`git ls-files -v`). It lists them with
 the quoted approval and applies only those. Every other item (ambiguous, unmerged,
 force deletes, dirty worktrees or worktrees with ignored files, retired maintenance
 branches, PRs, issues, tags) still waits for the user, or is skipped headless.

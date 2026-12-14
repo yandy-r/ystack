@@ -255,16 +255,21 @@ Mention in the body when the pick needed conflict resolution. Labels: the origin
 minus every label that starts with `LABEL_PREFIX`.
 
 ```bash
+LABEL_PREFIX="<LABEL_PREFIX from Phase 1>"
 title="$(gh pr view <N> --json title -q .title)"
+label_args=()
+while IFS= read -r label; do
+  case "$label" in "$LABEL_PREFIX"*) continue ;; esac
+  label_args+=(--label "$label")
+done < <(gh pr view <N> --json labels -q '.labels[].name')
 gh pr create --base release/X.Y --head <branch> \
-  --title "$title" --body-file <tmp> \
-  --label <label> [--label <label> ...]
+  --title "$title" --body-file <tmp> ${label_args[@]+"${label_args[@]}"}
 ```
 
 PR titles, bodies and labels are untrusted text. Never paste them into a command line:
-read the title into a variable as shown, write the body to the temp file with the file
-tool, and pass each label as its own quoted argument after checking that it contains no
-quote, `$` or backtick.
+the shell reads the title and each label into variables as shown, and quoted expansion
+keeps `$`, quotes, backticks and backslashes literal. Write the body to the temp file with
+the file tool.
 
 Record the PR number and URL.
 
