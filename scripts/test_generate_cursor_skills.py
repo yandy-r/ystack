@@ -110,5 +110,21 @@ class CursorSkillsTransformsTestCase(unittest.TestCase):
         self.assertIn("calls. Each call uses native foreground arguments.", out)
 
 
+class BundleAuthorSourcePathTestCase(unittest.TestCase):
+    """YAN-3533: the packaged scaffold must find the ystack checkout by its source manifest."""
+
+    SOURCE = Path(__file__).resolve().parent.parent / "ycc/skills"
+
+    def test_scaffold_script_keeps_source_manifest(self) -> None:
+        rel = Path("bundle-author/scripts/scaffold-skill.sh")
+        source = (self.SOURCE / rel).read_text(encoding="utf-8")
+        self.assertEqual(transform_text_content(source, rel), source)
+
+    def test_surface_map_keeps_generated_cursor_marketplace(self) -> None:
+        rel = Path("bundle-author/references/surface-map.md")
+        source = (self.SOURCE / rel).read_text(encoding="utf-8")
+        self.assertIn(".cursor-plugin/marketplace.json", transform_text_content(source, rel))
+
+
 if __name__ == "__main__":
     unittest.main()

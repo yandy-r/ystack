@@ -86,9 +86,11 @@ is_verbatim() {
   return 1
 }
 
-is_bundle_release_file() {
+# bundle-release and bundle-author are maintainer-only skills that name the
+# ystack source manifest (ycc/.claude-plugin/plugin.json) on purpose.
+is_source_metadata_skill_file() {
   local rel="${1#"${SKILLS_DIR}/"}"
-  [[ "$rel" == bundle-release/* ]]
+  [[ "$rel" == bundle-release/* || "$rel" == bundle-author/* ]]
 }
 
 # check_rewrite_regressions <file>... — one interpreter for every file; a
@@ -130,7 +132,7 @@ while IFS= read -r -d '' f; do
   if is_verbatim "$f"; then
     continue
   fi
-  if is_bundle_release_file "$f"; then
+  if is_source_metadata_skill_file "$f"; then
     # bundle-release intentionally manages Claude plugin metadata as the
     # source-of-truth version surface, even from generated Codex skills.
     pattern='/ycc:|\bycc:|CLAUDE_PLUGIN_ROOT|~/.claude/|TeamCreate|TeamDelete|TaskCreate|TaskUpdate|TaskList|TaskGet|SendMessage|AskUserQuestion|TodoWrite|subagent_type:'

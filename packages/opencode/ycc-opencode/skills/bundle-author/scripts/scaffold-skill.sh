@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# scaffold-skill.sh — Scaffold a new skill in .opencode-plugin/skills/<skill-name>/.
+# scaffold-skill.sh — Scaffold a new skill in ycc/skills/<skill-name>/.
 #
 # Skills are directly slash-invocable by default. --skill-only marks passive
 # guidance with user-invocable: false. No wrapper commands are created.
@@ -14,12 +14,12 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "${SCRIPT_DIR}/../../../.." && pwd)"
-# A generated bundle copy (packages/<target>/.opencode-plugin/skills/...) sits deeper than the
+# A generated bundle copy (packages/<target>/ycc/skills/...) sits deeper than the
 # canonical ycc/skills tree; scaffold into the canonical source, never the bundle.
-if [[ ! -f "${REPO_ROOT}/ycc/.opencode-plugin/plugin.json" ]]; then
+if [[ ! -f "${REPO_ROOT}/ycc/.claude-plugin/plugin.json" ]]; then
     REPO_ROOT="$(git -C "${PWD}" rev-parse --show-toplevel 2>/dev/null || true)"
-    [[ -n "${REPO_ROOT}" && -f "${REPO_ROOT}/ycc/.opencode-plugin/plugin.json" ]] || {
-        echo "scaffold-skill.sh: run from a ystack checkout (no ycc/.opencode-plugin/plugin.json found)" >&2
+    [[ -n "${REPO_ROOT}" && -f "${REPO_ROOT}/ycc/.claude-plugin/plugin.json" ]] || {
+        echo "scaffold-skill.sh: run from a ystack checkout (no ycc/.claude-plugin/plugin.json found)" >&2
         exit 1
     }
 fi
@@ -32,15 +32,15 @@ usage() {
     cat <<EOF
 Usage: scaffold-skill.sh <skill-name> [--skill-only] [--with-agent]
 
-Scaffold a directly invocable skill in .opencode-plugin/skills/<skill-name>/. Optionally
-create an agent under .opencode-plugin/agents/<skill-name>.md.
-Templates are read from .opencode-plugin/skills/bundle-author/references/templates/.
+Scaffold a directly invocable skill in ycc/skills/<skill-name>/. Optionally
+create an agent under ycc/agents/<skill-name>.md.
+Templates are read from ycc/skills/bundle-author/references/templates/.
 
 Options:
   --skill-only     Stamp 'user-invocable: false' into the skill frontmatter.
                    Use only for passive guidance hidden from the slash menu.
   --with-command   Legacy no-op; skills are directly invocable by default
-  --with-agent     Also create .opencode-plugin/agents/<skill-name>.md
+  --with-agent     Also create ycc/agents/<skill-name>.md
   -h, --help       Show this help
 EOF
 }
@@ -95,20 +95,20 @@ if ! [[ "${SKILL_NAME}" =~ ^[a-z][a-z0-9]*(-[a-z0-9]+)*$ ]]; then
 fi
 
 # Collision checks
-[[ -e "${REPO_ROOT}/.opencode-plugin/skills/${SKILL_NAME}" ]] && {
-    echo "scaffold-skill.sh: refuse: .opencode-plugin/skills/${SKILL_NAME} already exists" >&2
+[[ -e "${REPO_ROOT}/ycc/skills/${SKILL_NAME}" ]] && {
+    echo "scaffold-skill.sh: refuse: ycc/skills/${SKILL_NAME} already exists" >&2
     exit 1
 }
 
 if [[ "${WITH_AGENT}" -eq 1 ]]; then
-    [[ -e "${REPO_ROOT}/.opencode-plugin/agents/${SKILL_NAME}.md" ]] && {
-        echo "scaffold-skill.sh: refuse: .opencode-plugin/agents/${SKILL_NAME}.md already exists" >&2
+    [[ -e "${REPO_ROOT}/ycc/agents/${SKILL_NAME}.md" ]] && {
+        echo "scaffold-skill.sh: refuse: ycc/agents/${SKILL_NAME}.md already exists" >&2
         exit 1
     }
 fi
 
 # Verify templates directory exists
-TEMPLATES_DIR="${REPO_ROOT}/.opencode-plugin/skills/bundle-author/references/templates"
+TEMPLATES_DIR="${REPO_ROOT}/ycc/skills/bundle-author/references/templates"
 [[ -d "${TEMPLATES_DIR}" ]] || {
     echo "scaffold-skill.sh: missing templates dir: ${TEMPLATES_DIR}" >&2
     exit 1
@@ -143,23 +143,23 @@ open(sys.argv[2], "w", encoding="utf-8").write(text)
 }
 
 # Create skill directory and render SKILL.md
-mkdir -p "${REPO_ROOT}/.opencode-plugin/skills/${SKILL_NAME}"
+mkdir -p "${REPO_ROOT}/ycc/skills/${SKILL_NAME}"
 render \
     "${TEMPLATES_DIR}/skill-template.md" \
-    "${REPO_ROOT}/.opencode-plugin/skills/${SKILL_NAME}/SKILL.md" \
+    "${REPO_ROOT}/ycc/skills/${SKILL_NAME}/SKILL.md" \
     "${SKILL_NAME}" \
     "${DESC}" \
     "${INVOCATION_OPT_OUT}"
-echo "${REPO_ROOT}/.opencode-plugin/skills/${SKILL_NAME}/SKILL.md"
+echo "${REPO_ROOT}/ycc/skills/${SKILL_NAME}/SKILL.md"
 
 # Optionally render agent stub
 if [[ "${WITH_AGENT}" -eq 1 ]]; then
     render \
         "${TEMPLATES_DIR}/agent-template.md" \
-        "${REPO_ROOT}/.opencode-plugin/agents/${SKILL_NAME}.md" \
+        "${REPO_ROOT}/ycc/agents/${SKILL_NAME}.md" \
         "${SKILL_NAME}" \
         "${DESC}"
-    echo "${REPO_ROOT}/.opencode-plugin/agents/${SKILL_NAME}.md"
+    echo "${REPO_ROOT}/ycc/agents/${SKILL_NAME}.md"
 fi
 
 exit 0

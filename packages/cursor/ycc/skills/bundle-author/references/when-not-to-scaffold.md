@@ -42,7 +42,7 @@ just to house shared logic.
 ## 4. New Top-Level Plugin
 
 **Rationale:** `ycc` is the single plugin in this repo. Adding entries to
-`.cursor-plugin/marketplace.json` breaks the 2.0 consolidation contract.
+`.claude-plugin/marketplace.json` breaks the 2.0 consolidation contract.
 
 **Do this instead:** Add a new skill under `ycc/skills/`. The `ycc` namespace
 accommodates unlimited skills without requiring a new plugin registration.

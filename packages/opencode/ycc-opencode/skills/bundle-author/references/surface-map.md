@@ -18,7 +18,7 @@ the `ycc/` tree. Use this when scaffolding to know exactly what to create and wh
 
 | Field                | Value                                                                          |
 | -------------------- | ------------------------------------------------------------------------------ |
-| Path                 | `.opencode-plugin/skills/<kebab-name>/SKILL.md`                                             |
+| Path                 | `ycc/skills/<kebab-name>/SKILL.md`                                             |
 | Required frontmatter | `name`, `description`                                                          |
 | Optional frontmatter | `argument-hint`, `allowed-tools`, `disable-model-invocation`, `user-invocable` |
 | Subdirs              | `references/` (static content), `scripts/` (bash helpers)                      |
@@ -47,7 +47,7 @@ The skill body is freeform markdown organized into phases.
 
 | Field                | Value                                |
 | -------------------- | ------------------------------------ |
-| Path                 | `.opencode-plugin/agents/<kebab-name>.md`         |
+| Path                 | `ycc/agents/<kebab-name>.md`         |
 | Required frontmatter | `name`, `description`                |
 | Optional frontmatter | `tools`, `model`                     |
 | Invocation           | Invoked by skills via the native `subagent` tool |
@@ -62,7 +62,7 @@ adding it.
 
 | Field       | Value                                                    |
 | ----------- | -------------------------------------------------------- |
-| Path        | `.opencode-plugin/shared/scripts/<kebab-name>.sh`             |
+| Path        | `ycc/skills/_shared/scripts/<kebab-name>.sh`             |
 | Sourced via | `{{package-root}}/shared/scripts/<name>.sh` |
 | Threshold   | Only create when two or more distinct skills need it     |
 
@@ -87,7 +87,7 @@ After scaffolding any surface, always run these in order:
 ./scripts/validate.sh
 
 # 4. If scripts were scaffolded, make them executable
-chmod +x .opencode-plugin/skills/<name>/scripts/*.sh
+chmod +x ycc/skills/<name>/scripts/*.sh
 ```
 
 Do not skip `./scripts/sync.sh`. Every generated bundle and package goes stale

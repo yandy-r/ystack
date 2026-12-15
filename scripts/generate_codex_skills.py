@@ -312,6 +312,8 @@ def write_tree(dest_root: Path, dry_run: bool) -> set[Path]:
                     )
                 if rel.parts and rel.parts[0] == "bundle-release":
                     transformed = restore_bundle_release_source_paths(transformed)
+                elif rel.parts and rel.parts[0] == "bundle-author":
+                    transformed = restore_bundle_author_source_paths(transformed)
                 transformed = transformed.replace("\x00RELEASE_MODEL_CLAUDE_FILE\x00", "CLAUDE.md")
                 transformed = transformed.replace("\x00INIT_CLAUDE_CODE\x00", "Claude Code")
             out.write_text(transformed, encoding="utf-8")
@@ -330,6 +332,13 @@ def restore_bundle_release_source_paths(content: str) -> str:
         content.replace("ycc/.codex-plugin/plugin.json", "ycc/.claude-plugin/plugin.json")
         .replace(".codex-plugin/marketplace.json", ".claude-plugin/marketplace.json")
         .replace(".codex-plugin/ && ./scripts/sync.sh", ".opencode-plugin/ && ./scripts/sync.sh")
+    )
+
+
+def restore_bundle_author_source_paths(content: str) -> str:
+    """bundle-author locates the ystack checkout by its Claude source manifest."""
+    return content.replace("ycc/.codex-plugin/plugin.json", "ycc/.claude-plugin/plugin.json").replace(
+        ".codex-plugin/marketplace.json", ".claude-plugin/marketplace.json"
     )
 
 

@@ -336,5 +336,17 @@ class RepositoryTreeTestCase(unittest.TestCase):
             self.assertEqual(validate_generated_shell_paths.validate([bundle.parent]), [])
 
 
+class BundleAuthorSourcePathTestCase(unittest.TestCase):
+    """YAN-3533: the packaged scaffold must find the ystack checkout by its source manifest."""
+
+    def test_scaffold_script_is_byte_identical_to_source(self) -> None:
+        rel = "bundle-author/scripts/scaffold-skill.sh"
+        source = (Path(__file__).resolve().parent.parent / "ycc/skills" / rel).read_text(encoding="utf-8")
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            skills.write_tree(root, False)
+            self.assertEqual((root / "skills" / rel).read_text(encoding="utf-8"), source)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

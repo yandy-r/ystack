@@ -189,6 +189,8 @@ def write_tree(dest_root: Path, dry_run: bool) -> set[Path]:
                 transformed = project_opencode_dispatch(transformed, rel)
             if rel.parts and rel.parts[0] == "bundle-release":
                 transformed = restore_bundle_release_source_paths(transformed)
+            elif rel.parts and rel.parts[0] == "bundle-author":
+                transformed = restore_bundle_author_source_paths(transformed)
             out.write_text(
                 transformed.replace("\x00RELEASE_MODEL_CLAUDE_FILE\x00", "CLAUDE.md").replace(
                     "\x00INIT_CLAUDE_CODE\x00", "Claude Code"
@@ -220,6 +222,21 @@ def restore_bundle_release_source_paths(content: str) -> str:
             "``.opencode-plugin/plugin.json`` and ``package.json`` under",
             "``.claude-plugin/plugin.json`` and ``package.json`` under",
         )
+    )
+
+
+def restore_bundle_author_source_paths(content: str) -> str:
+    """bundle-author scaffolds into the ystack source tree, never the generated bundle.
+
+    Without this, the packaged scaffold-skill.sh writes to .opencode-plugin/skills/,
+    and the next sync prunes the new skill as an orphan.
+    """
+    return (
+        content.replace("ycc/.opencode-plugin/plugin.json", "ycc/.claude-plugin/plugin.json")
+        .replace(".opencode-plugin/marketplace.json", ".claude-plugin/marketplace.json")
+        .replace(".opencode-plugin/shared/", "ycc/skills/_shared/")
+        .replace(".opencode-plugin/skills/", "ycc/skills/")
+        .replace(".opencode-plugin/agents/", "ycc/agents/")
     )
 
 

@@ -23,7 +23,7 @@ Parse `$ARGUMENTS`:
 - **--skill-only** — stamp `user-invocable: false` into skill frontmatter for
   passive guidance that should not appear in the slash menu. Model invocation
   remains available. Otherwise the skill is user-invocable as a native slash command.
-- **--with-agent** — also scaffold `.opencode-plugin/agents/<skill-name>.md`.
+- **--with-agent** — also scaffold `ycc/agents/<skill-name>.md`.
 - **--dry-run** — preview only; writes nothing.
 
 The older `--with-command` flag is accepted as a legacy no-op. It never creates
@@ -39,11 +39,11 @@ with a clear, specific message.
 1. `skill-name` matches the regex `^[a-z][a-z0-9]*(-[a-z0-9]+)*$`. Reject names with
    uppercase letters, leading/trailing hyphens, or consecutive hyphens.
 2. None of the target paths already exist:
-   - `.opencode-plugin/skills/<skill-name>/`
-   - If `--with-agent`: `.opencode-plugin/agents/<skill-name>.md`
+   - `ycc/skills/<skill-name>/`
+   - If `--with-agent`: `ycc/agents/<skill-name>.md`
      Use `test -e` for each path and abort if any returns true.
 3. Name does not collide with an existing skill or agent. Use `ls` on
-   `.opencode-plugin/skills/` and `.opencode-plugin/agents/` to confirm.
+   `ycc/skills/` and `ycc/agents/` to confirm.
 4. Re-read `{{package-root}}/skills/bundle-author/references/when-not-to-scaffold.md`
    and check whether any anti-pattern applies to the user's request. If a match is
    detected, surface it explicitly and ask whether to proceed before continuing.
@@ -53,13 +53,13 @@ with a clear, specific message.
 Read `{{package-root}}/skills/bundle-author/references/surface-map.md`. Present the
 user with the full list of files that will be created:
 
-- `.opencode-plugin/skills/<skill-name>/SKILL.md` (with `user-invocable: false` stamped in the
+- `ycc/skills/<skill-name>/SKILL.md` (with `user-invocable: false` stamped in the
   frontmatter when `--skill-only` is set)
-- `.opencode-plugin/skills/<skill-name>/references/` (directory, no files created by default)
-- If `--with-agent`: `.opencode-plugin/agents/<skill-name>.md`
+- `ycc/skills/<skill-name>/references/` (directory, no files created by default)
+- If `--with-agent`: `ycc/agents/<skill-name>.md`
 
 Note that `scripts/` subdirectories are not created by default. If the skill will need
-bash helpers, the contributor adds `.opencode-plugin/skills/<skill-name>/scripts/` manually after
+bash helpers, the contributor adds `ycc/skills/<skill-name>/scripts/` manually after
 reviewing the scaffolded output.
 
 ## Phase 2: Dry-run check
@@ -91,11 +91,11 @@ Always emit the following block to the user after a successful scaffold, substit
 
 ```
 Next steps:
-1. Edit .opencode-plugin/skills/<skill-name>/SKILL.md to replace TODOs.
-2. If --with-agent: edit .opencode-plugin/agents/<skill-name>.md.
+1. Edit ycc/skills/<skill-name>/SKILL.md to replace TODOs.
+2. If --with-agent: edit ycc/agents/<skill-name>.md.
 3. If --with-agent: add "<skill-name>": "<provider>/<model>" under targets.opencode.agents
    in ycc/settings/models.json (the opencode generator fails on missing agents).
-4. If you added scripts under .opencode-plugin/skills/<skill-name>/scripts/: chmod +x them.
+4. If you added scripts under ycc/skills/<skill-name>/scripts/: chmod +x them.
 5. Regenerate derived bundles: ./scripts/sync.sh
 6. Validate: ./scripts/validate.sh
 ```
@@ -116,9 +116,9 @@ and keep descriptions fixed until it passes. See `ycc/evals/README.md`.
 - Never writes in generated bundles or packages — `./scripts/sync.sh` regenerates them
   from sources in `ycc/`. The root `AGENTS.md` section "Source and generated targets"
   lists the bundles and packages; `references/surface-map.md` names the other generated files.
-- Never edits `ycc/.opencode-plugin/plugin.json` or `.opencode-plugin/marketplace.json` —
+- Never edits `ycc/.claude-plugin/plugin.json` or `.claude-plugin/marketplace.json` —
   those are maintained by the `bundle-release` workflow.
 - Refuses generic scaffolding for external repos — see
   `{{package-root}}/skills/bundle-author/references/when-not-to-scaffold.md`.
-- Prefer extending an existing skill over adding a near-duplicate. Run `ls .opencode-plugin/skills/`
+- Prefer extending an existing skill over adding a near-duplicate. Run `ls ycc/skills/`
   to confirm no existing skill covers the same domain before proceeding.
