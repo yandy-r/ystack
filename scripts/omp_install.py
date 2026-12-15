@@ -167,14 +167,6 @@ def package_components(package: str) -> tuple[str, ...]:
     return runtime.components if runtime is not None else ()
 
 
-def omp_package_keys() -> frozenset[str]:
-    return frozenset(
-        package.key
-        for package in load_package_model().packages
-        if any(runtime.runtime == "omp" for runtime in package.runtimes)
-    )
-
-
 def package_version(root: Path, package: str) -> str:
     """The lockstep version omp installs: the package's ``.claude-plugin/plugin.json``."""
     manifest = root / "packages/omp" / package / ".claude-plugin/plugin.json"
@@ -681,7 +673,6 @@ class Step:
 
 def plan_step(
     package: str,
-    scope: str,
     entry: dict[str, Any] | None,
     record: dict[str, Any] | None,
     target: str,
@@ -828,7 +819,6 @@ def install(
         steps = [
             plan_step(
                 package,
-                scope,
                 scope_entry(listing, package, scope),
                 find_record(profile, package, scope, record_root),
                 versions[package],

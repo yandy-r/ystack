@@ -24,7 +24,8 @@ source "${SCRIPT_DIR}/scripts/lib/install/optins.sh"
 # ---------------------------------------------------------------------------
 # step_enabled <step> <target_valid_steps_csv>
 # Decides whether <step> should run for the current target.
-# - If --only was passed: run iff <step> is in the --only list.
+# - In exclusive mode (--only, --intent or --package): run iff <step> is in
+#   ONLY_STEPS. Every writer of ONLY_STEPS also sets EXCLUSIVE_STEPS=1.
 # - Else: 'base' and 'dedupe' (omp) always run; 'settings'/'mcp' run only if
 #   their flag is set.
 # The target's valid steps are used for validation by validate_only_steps().
@@ -34,13 +35,6 @@ step_enabled() {
         # Exclusive mode: nothing runs unless it was explicitly selected, so a
         # target whose intents are all no-ops must not silently fall back to
         # 'base'.
-        local s
-        for s in "${ONLY_STEPS[@]}"; do
-            [[ "$s" == "$step" ]] && return 0
-        done
-        return 1
-    fi
-    if [[ ${#ONLY_STEPS[@]} -gt 0 ]]; then
         local s
         for s in "${ONLY_STEPS[@]}"; do
             [[ "$s" == "$step" ]] && return 0

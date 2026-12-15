@@ -308,7 +308,7 @@ def sync_companion(source: bytes, dest: Path, hashes: dict[str, str], force: boo
         print(f"  [!!] kept {dest}: local edits (re-run with --force to replace it)")
 
 
-def remove_companion(source: bytes, dest: Path, hashes: dict[str, str], force: bool, dry_run: bool) -> None:
+def remove_companion(dest: Path, hashes: dict[str, str], force: bool, dry_run: bool) -> None:
     key = str(dest)
     if not dest.exists() and not dest.is_symlink():
         if not dry_run:
@@ -341,8 +341,10 @@ def run_companions(catalog: Catalog, catalog_path: Path, args: argparse.Namespac
         for item in config_files(catalog[name]):
             source = (catalog_path.parent / item["source"]).read_bytes()
             dest = dest_dir / item["destination"]
-            action = sync_companion if args.action == "sync" else remove_companion
-            action(source, dest, hashes, args.force, args.dry_run)
+            if args.action == "sync":
+                sync_companion(source, dest, hashes, args.force, args.dry_run)
+            else:
+                remove_companion(dest, hashes, args.force, args.dry_run)
     if not args.dry_run and hashes != before:
         save_hashes(path, hashes)
     return 0
