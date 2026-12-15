@@ -5,7 +5,8 @@
 # setup-worktree.sh / list-worktrees.sh, using throwaway scratch repos:
 #   - default root per bundle (claude/codex/cursor/opencode/omp/agents/antigravity/muse)
 #   - agents bundle runtime selection + .agents fallback (nested/unknown);
-#     OMPCODE=1 wins over the CLAUDECODE=1 marker OMP also sets (YAN-1170)
+#     OMPCODE=1 wins over the CLAUDECODE=1 marker OMP also sets (YAN-1170);
+#     CURSOR_AGENT selects .cursor (YAN-1148)
 #   - YCC_WORKTREE_ROOT override (absolute, relative, ~, spaces)
 #   - setup-worktree.sh parent + idempotency + list-worktrees.sh
 #   - paths with spaces
@@ -64,7 +65,7 @@ declare -A BUNDLES=(
 # bundle-name -> expected default root dir name
 declare -A EXPECTED=([claude]=.claude [codex]=.codex [cursor]=.cursor [opencode]=.opencode [omp]=.omp [agents]=.agents [antigravity]=.antigravity [muse]=.muse)
 
-CLEAN_ENV=(env -u YCC_WORKTREE_ROOT -u OPENCODE -u OMPCODE -u CLAUDECODE -u CODEX_THREAD_ID)
+CLEAN_ENV=(env -u YCC_WORKTREE_ROOT -u OPENCODE -u OMPCODE -u CLAUDECODE -u CODEX_THREAD_ID -u CURSOR_AGENT)
 
 make_repo() {
   local dir="$1"
@@ -101,14 +102,16 @@ assert_eq "agents: OMPCODE+CODEX_THREAD_ID -> .agents" "${canon}/.agents/worktre
 assert_eq "agents: nested markers -> .agents" "${canon}/.agents/worktrees" "$(default_root agents "$repo" OPENCODE=1 CLAUDECODE=1)"
 assert_eq "agents: OPENCODE=0 ignored -> .agents" "${canon}/.agents/worktrees" "$(default_root agents "$repo" OPENCODE=0)"
 assert_eq "agents: empty CODEX_THREAD_ID -> .agents" "${canon}/.agents/worktrees" "$(default_root agents "$repo" CODEX_THREAD_ID=)"
-assert_eq "agents: unsupported CURSOR_AGENT -> .agents" "${canon}/.agents/worktrees" "$(default_root agents "$repo" CURSOR_AGENT=1)"
+assert_eq "agents: CURSOR_AGENT -> .cursor" "${canon}/.cursor/worktrees" "$(default_root agents "$repo" CURSOR_AGENT=1)"
+assert_eq "agents: empty CURSOR_AGENT -> .agents" "${canon}/.agents/worktrees" "$(default_root agents "$repo" CURSOR_AGENT=)"
+assert_eq "agents: CURSOR_AGENT+CLAUDECODE -> .agents" "${canon}/.agents/worktrees" "$(default_root agents "$repo" CURSOR_AGENT=1 CLAUDECODE=1)"
 
 # Non-agents bundles must NOT be influenced by runtime markers.
 for bundle in claude codex cursor opencode omp antigravity muse; do
   [[ -f "${BUNDLES[$bundle]}/worktree-paths.sh" ]] || continue
   repo="${SCRATCH}/repo-${bundle}"
   canon="$(cd "$repo" && pwd -P)"
-  assert_eq "$bundle ignores runtime markers" "${canon}/${EXPECTED[$bundle]}/worktrees" "$(default_root "$bundle" "$repo" OPENCODE=1 OMPCODE=1 CLAUDECODE=1)"
+  assert_eq "$bundle ignores runtime markers" "${canon}/${EXPECTED[$bundle]}/worktrees" "$(default_root "$bundle" "$repo" OPENCODE=1 OMPCODE=1 CLAUDECODE=1 CURSOR_AGENT=1)"
 done
 
 # setup-worktree.sh / list-worktrees.sh / override / spaces / idempotency.
@@ -134,15 +137,15 @@ for bundle in claude codex cursor opencode omp agents antigravity muse; do
 
   # Absolute override
   override="${SCRATCH}/override root/${bundle}"
-  got="$(cd "$repo" && env -u OPENCODE -u OMPCODE -u CLAUDECODE -u CODEX_THREAD_ID YCC_WORKTREE_ROOT="$override" bash "${scripts}/setup-worktree.sh" parent "$name" feat-two 2>/dev/null)"
+  got="$(cd "$repo" && env -u OPENCODE -u OMPCODE -u CLAUDECODE -u CODEX_THREAD_ID -u CURSOR_AGENT YCC_WORKTREE_ROOT="$override" bash "${scripts}/setup-worktree.sh" parent "$name" feat-two 2>/dev/null)"
   assert_eq "$bundle absolute override" "${override}/${name}-feat-two" "$got"
 
   # Relative override resolves against repo root
-  got="$(cd "$repo" && env -u OPENCODE -u OMPCODE -u CLAUDECODE -u CODEX_THREAD_ID YCC_WORKTREE_ROOT="rel/wt" bash "${scripts}/setup-worktree.sh" parent "$name" feat-three 2>/dev/null)"
+  got="$(cd "$repo" && env -u OPENCODE -u OMPCODE -u CLAUDECODE -u CODEX_THREAD_ID -u CURSOR_AGENT YCC_WORKTREE_ROOT="rel/wt" bash "${scripts}/setup-worktree.sh" parent "$name" feat-three 2>/dev/null)"
   assert_eq "$bundle relative override" "${canon}/rel/wt/${name}-feat-three" "$got"
 
   # ~ override
-  got="$(cd "$repo" && env -u OPENCODE -u OMPCODE -u CLAUDECODE -u CODEX_THREAD_ID HOME="${SCRATCH}/home" YCC_WORKTREE_ROOT="~/wt" bash -c 'source "$1"; ycc_worktree_root' _ "${scripts}/worktree-paths.sh")"
+  got="$(cd "$repo" && env -u OPENCODE -u OMPCODE -u CLAUDECODE -u CODEX_THREAD_ID -u CURSOR_AGENT HOME="${SCRATCH}/home" YCC_WORKTREE_ROOT="~/wt" bash -c 'source "$1"; ycc_worktree_root' _ "${scripts}/worktree-paths.sh")"
   assert_eq "$bundle ~ override" "${SCRATCH}/home/wt" "$got"
 done
 

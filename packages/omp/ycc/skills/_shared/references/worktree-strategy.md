@@ -124,27 +124,46 @@ Each runtime's own worktree feature places worktrees as follows; ycc-managed
 worktrees follow the table above via the scripts, not via these defaults,
 except where noted:
 
-- **Claude Code**: repo-local placement is provided by the `WorktreeCreate`
-  hook (`ycc/settings/hooks/worktree-create.sh`, shipped by the native
-  `ycc-hooks@ycc` plugin that `install.sh sync --target claude --intent
-hooks` installs), which defaults to
-  `<repo-root>/.claude/worktrees` and honors `YCC_WORKTREE_ROOT`. Without the
-  plugin, Claude Code creates worktrees with `git worktree add` under its
-  default location and copies gitignored files per `.worktreeinclude`.
+- **Claude Code**: without a `WorktreeCreate` hook, `claude --worktree <name>`
+  and subagent `isolation: worktree` create a worktree on a new
+  `worktree-<name>` branch at
+  `<repo-root>/.claude/worktrees/<name>/`
+  and copy the gitignored files listed in `.worktreeinclude`. That default already matches ycc's `.claude/worktrees`
+  root; no setting other than a `WorktreeCreate` hook changes the location
+  (`worktree.baseRef` picks only the base commit). The native `ycc-hooks@ycc`
+  plugin (`install.sh sync --target claude --intent hooks`) installs such a
+  hook (`ycc/settings/hooks/worktree-create.sh`), which keeps the same default
+  and also honors `YCC_WORKTREE_ROOT`; with the hook, Claude Code skips
+  `.worktreeinclude`. (Verified against code.claude.com/docs/en/worktrees and
+  the `-w/--worktree` flag in Claude Code 2.1.346 `--help`.)
 - **opencode**: the built-in worktree tools (`opencode.worktree_create` /
   `worktree_list`) manage their own worktrees; their placement is not
   configurable through ycc. ycc's `.opencode/worktrees` root applies to
   skill-managed worktrees only. (Verified against the installed opencode v2
   tool surface; no repo-local placement option found.)
-- **Codex**: no worktree placement option was found in the installed
-  codex-cli 0.161.0 `--help` surface. This does not establish the Codex app's
-  native placement or configurability (not verified here). ycc's
-  `.codex/worktrees` root applies to skill-managed worktrees only; no native
-  Codex setting is changed.
-- **Cursor**: Cursor-managed worktrees live under `~/.cursor/worktrees/`
-  (documented at cursor.com/docs/cli/reference/parameters, `-w/--worktree`),
-  not repo-locally; no repo-local placement option is documented. ycc's
-  `.cursor/worktrees` root applies to skill-managed worktrees only.
+- **Codex**: Codex-managed worktrees (the Codex app, and codex-cli
+  `--worktree`, "a new managed Git worktree" in codex-cli 0.177.1) live under
+  `$CODEX_HOME/worktrees` in detached HEAD, outside the repository. The
+  Codex app can move them with **Settings > Worktrees > Worktree root**, one
+  machine-wide path with no config key or environment variable, so it cannot
+  follow a per-repo root; ycc leaves it unchanged. The app keeps the 15 most
+  recent managed worktrees by default and deletes older ones. ycc's
+  `.codex/worktrees` root applies to skill-managed worktrees only. (Verified
+  against learn.chatgpt.com/docs/environments/git-worktrees, the page
+  developers.openai.com/codex/app/worktrees redirects to.)
+- **Cursor**: Cursor's docs (cursor.com/docs now redirects to docs.grok.com)
+  place Agents Window worktrees under a machine-wide worktree root outside the
+  repository (the page does not name it; earlier Cursor CLI docs gave
+  `~/.cursor/worktrees/`) and CLI `-w/--worktree` worktrees under
+  `~/.grok/worktrees/<repo>/<name>`. They document setup
+  (`.cursor/worktrees.json`) and cleanup settings
+  (`cursor.worktreeMaxCount`, default 25 per machine;
+  `cursor.worktreeCleanupIntervalHours`), but no placement setting. Cleanup
+  re-discovers the whole root and can delete any worktree in it, including
+  ones made with `git worktree add`, regardless of uncommitted work. ycc's
+  `.cursor/worktrees` root applies to skill-managed worktrees only and sits
+  outside that root. (Verified against the docs.grok.com Agents Window and
+  Terminal UI worktree pages.)
 - **OMP**: task isolation (`isolated: true`, off by default via
   `task.isolation.enabled`) and `omp worktree add|list|clear` use the
   agent-managed base `~/.omp/wt` (`worktree.base`, override `OMP_WORKTREE_DIR`).
@@ -159,7 +178,9 @@ hooks` installs), which defaults to
   against omp 18.12.3.)
 - **`agents` bundle**: no fixed runtime. `worktree-paths.sh` picks the root
   from verified single-runtime markers: `OPENCODE=1` (opencode), `OMPCODE=1`
-  (OMP), `CLAUDECODE=1` (Claude Code), non-empty `CODEX_THREAD_ID` (Codex).
+  (OMP), `CLAUDECODE=1` (Claude Code), non-empty `CODEX_THREAD_ID` (Codex),
+  non-empty `CURSOR_AGENT` (Cursor; documented on the agent terminal page as
+  the variable that detects an agent shell).
   OMP bash sets both `OMPCODE=1` and `CLAUDECODE=1`, so `OMPCODE=1` wins and
   consumes the `CLAUDECODE` marker; a Claude Code launched from an OMP shell
   inherits `OMPCODE=1` and also resolves to `.omp` (use `YCC_WORKTREE_ROOT`).

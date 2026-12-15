@@ -83,6 +83,10 @@ ycc_runtime_worktree_root() {
     runtime="codex"
     count=$((count + 1))
   fi
+  if [[ -n "${CURSOR_AGENT:-}" ]]; then
+    runtime="cursor"
+    count=$((count + 1))
+  fi
 
   if [[ "$count" -ne 1 ]]; then
     runtime="agents"
