@@ -126,9 +126,10 @@ Codex loads global instructions from `~/.codex/AGENTS.md` (or an
 [official AGENTS.md guide](https://learn.chatgpt.com/docs/agent-configuration/agents-md).
 The installer uses the default home path, links the complete tool-neutral body
 as `AGENTS.md`, and does not alter overrides. `default.rules` is separate command
-approval policy. `CLAUDE.md` is not a native global filename: no new link is made.
-Existing older links stay in place until `remove --intent rules`, which removes
-only links owned by this checkout, never real files or foreign links.
+approval policy. `CLAUDE.md` is not a native global filename: the installer never
+links it, and an older `~/.codex/CLAUDE.md` link has to be deleted by hand.
+`remove --intent rules` removes only the `default.rules` and `AGENTS.md` links
+owned by this checkout, never real files or foreign links.
 
 ## Local Vs Repo Mode
 
