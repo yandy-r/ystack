@@ -41,8 +41,8 @@ class HomePathTestCase(unittest.TestCase):
         script = self.read("skills/research-to-issues/scripts/validate-prerequisites.sh")
         self.assertIn(FORGE_PRIMARY + "\n" + FORGE_FALLBACK + "\n", script)
         self.assertIn(
-            'if [[ -f "${HOME}/.config/opencode/skills/orchestrate/scripts/validate-agents.sh" ]]; then',
-            self.read("skills/orchestrate/SKILL.md"),
+            '\nbash "${HOME}/.config/opencode/skills/backport/scripts/find-pending.sh" --repo .',
+            self.read("skills/backport/SKILL.md"),
         )
         for rel in sorted(self.written):
             if rel.suffix in {".sh", ".bash", ".md"}:
