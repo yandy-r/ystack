@@ -15,7 +15,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          # Legacy-cleanup tests prove ownership from git history.
+          # test-release-hygiene.sh reads a historical commit (cd4c57c) and
+          # skips that check on a shallow clone.
           fetch-depth: 0
 
       - name: Set up Python

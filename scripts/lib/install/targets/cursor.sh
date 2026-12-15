@@ -7,7 +7,7 @@
 # cursor_settings_global_dest (settings is global-only: no cursor_project_groups).
 #
 # Sourced by install.sh (never run directly); inherits SCRIPT_DIR and the
-# shared helpers from core.sh / steps.sh / bundle.sh / cleanup.sh.
+# shared helpers from core.sh / steps.sh / bundle.sh.
 #
 # Cursor installs ycc only through its native plugins (ycc, ycc-rules, ycc-mcp,
 # ycc-hooks). The 'agent' CLI can register the marketplace but has no

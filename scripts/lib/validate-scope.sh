@@ -155,7 +155,7 @@ validate_scope_owned_targets() {
         docs/* | CONTRIBUTING.md | RELEASING.md | LICENSE | .github/*) ;;
         .gitignore | .gitmessage | .graphifyignore | commitlint.config.cjs) ;;
         .markdownlint.json | .markdownlintignore | mise.toml) ;;
-        package-lock.json | pnpm-lock.yaml | pnpm-workspace.yaml) ;;
+        package-lock.json) ;;
 
 
         # Plugin source. Settings and the plugin manifest feed the generators,

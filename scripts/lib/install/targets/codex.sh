@@ -290,9 +290,8 @@ remove_codex_target() {
         run_slice codex agents
     fi
     if step_enabled rules; then
-        printf '\n%sCodex: unlink rules (default.rules + CLAUDE.md + AGENTS.md)%s\n' "${BOLD}" "${NC}"
+        printf '\n%sCodex: unlink rules (default.rules + AGENTS.md)%s\n' "${BOLD}" "${NC}"
         unlink_owned_link "${SCRIPT_DIR}/.codex-plugin/config/default.rules" "${codex_dir}/rules/default.rules"
-        unlink_owned_link "${SCRIPT_DIR}/ycc/settings/rules/CLAUDE.md" "${codex_dir}/CLAUDE.md"
         unlink_owned_link "${SCRIPT_DIR}/ycc/settings/rules/AGENTS.md" "${codex_dir}/AGENTS.md"
     fi
     if step_enabled settings; then

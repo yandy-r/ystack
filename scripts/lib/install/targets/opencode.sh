@@ -7,7 +7,7 @@
 #   remove_opencode_target
 #
 # Sourced by install.sh (never run directly); inherits SCRIPT_DIR and the
-# shared helpers from core.sh / steps.sh / bundle.sh / cleanup.sh. The opt-in
+# shared helpers from core.sh / steps.sh / bundle.sh. The opt-in
 # third-party plugin catalog lives in opencode-catalog.sh.
 #
 # opencode installs ycc only through its native npm plugin

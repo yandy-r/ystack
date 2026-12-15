@@ -30,9 +30,10 @@ Project `.cursor/rules/` and repository `AGENTS.md` are separate scopes.
 
 Older installs linked `~/.claude/AGENTS.md`, `~/.codex/CLAUDE.md`, and both filenames
 under `~/.cursor/`. Install/sync leaves these existing links alone but creates no
-new ones. `remove --target <target> --intent rules` still unlinks legacy links
-pointing to this checkout only. Real files and foreign links are never removed,
-even with `--force`. New native rule links refuse to replace real files without
+new ones. `remove --target claude --intent rules` still unlinks a legacy
+`~/.claude/AGENTS.md` link pointing to this checkout; delete the `~/.codex/` and
+`~/.cursor/` links by hand. Real files and foreign links are never removed, even
+with `--force`. New native rule links refuse to replace real files without
 `--force`.
 
 ## Editing and verification

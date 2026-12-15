@@ -579,9 +579,6 @@ register_claude_marketplace() {
 
     info "Running: claude plugin marketplace add ${source_arg} --scope user  (mode=${mode})"
     claude plugin marketplace add "${source_arg}" --scope user
-
-    # Cleanup orphans from earlier broken attempts of this installer
-    cleanup_claude_local_orphans
 }
 
 # claude_user_install_plugin <plugin> — register the ycc marketplace at user
@@ -691,56 +688,6 @@ claude_plugin_step() {
             run_claude_cli plugin uninstall "${plugin}@ycc" --scope user
         fi
     fi
-}
-
-# Remove 'local-ycc-plugins' detritus from earlier (broken) versions of the
-# installer that wrote to the wrong files with the wrong schema.
-# ponytail: the inline Python here (and in claude-mods.sh) stays inline;
-# move it to a tested scripts/*.py helper if it grows or gains branches.
-cleanup_claude_local_orphans() {
-    local files=("${HOME}/.claude.json" "${HOME}/.claude/settings.local.json")
-    local f
-    for f in "${files[@]}"; do
-        [[ -f "$f" ]] || continue
-        python3 - "$f" <<'PY' || true
-import json
-import sys
-from pathlib import Path
-
-p = Path(sys.argv[1])
-try:
-    data = json.loads(p.read_text(encoding="utf-8"))
-except (OSError, json.JSONDecodeError):
-    sys.exit(0)
-if not isinstance(data, dict):
-    sys.exit(0)
-
-changed = False
-extras = data.get("extraKnownMarketplaces")
-if isinstance(extras, dict) and "local-ycc-plugins" in extras:
-    del extras["local-ycc-plugins"]
-    if not extras:
-        del data["extraKnownMarketplaces"]
-    changed = True
-
-enabled = data.get("enabledPlugins")
-if isinstance(enabled, dict) and "ycc@local-ycc-plugins" in enabled:
-    del enabled["ycc@local-ycc-plugins"]
-    if not enabled:
-        del data["enabledPlugins"]
-    changed = True
-
-if changed:
-    # If the file is now empty after cleanup and it's settings.local.json,
-    # just delete it rather than leaving an empty file.
-    if not data and p.name == "settings.local.json":
-        p.unlink()
-        print(f"removed empty orphan file {p}")
-    else:
-        p.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-        print(f"removed orphaned 'local-ycc-plugins' entries from {p}")
-PY
-    done
 }
 
 # ---------------------------------------------------------------------------
