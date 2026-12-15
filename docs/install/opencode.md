@@ -87,7 +87,7 @@ opencode has three steps:
 
 | Step       | Effect                                                                                                                                                                                                                               |
 | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `base`     | Local mode: generates and validates the package. Then merges the `@yandy-r/ycc-opencode` entry into `~/.config/opencode/opencode.json` and confirms the package is loadable.                                                         |
+| `base`     | Local mode: generates and validates the package. Then merges the `@yandy-r/ycc-opencode` entry into `~/.config/opencode/opencode.json`.                                                                                              |
 | `settings` | Merges managed keys from `.opencode-plugin/opencode.json` into `<project>/opencode.json` (default) or `~/.config/opencode/opencode.json` (`--global`), plus any [catalog plugins](#third-party-plugins) you select with `--plugins`. |
 | `rules`    | Symlinks `.opencode-plugin/AGENTS.md` into `~/.config/opencode/AGENTS.md`.                                                                                                                                                           |
 

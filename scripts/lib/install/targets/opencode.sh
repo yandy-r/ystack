@@ -114,10 +114,9 @@ opencode_build_package() {
     run_repo_style_format_modified
 }
 
-# opencode_base_step — build (local mode), merge the plugins entry, then
-# confirm the package is loadable (opencode_package.py check). A refused
-# (symlinked) config, a user-owned ycc-opencode entry, or an unconfirmed
-# package warns; only a real error aborts.
+# opencode_base_step — build (local mode), then merge the plugins entry. A
+# refused (symlinked) config or a user-owned ycc-opencode entry warns; only a
+# real error aborts.
 opencode_base_step() {
     opencode_build_package
     local dest rc=0
@@ -141,8 +140,6 @@ opencode_base_step() {
             exit 1
             ;;
     esac
-    python3 "${OPENCODE_PACKAGE_HELPER}" check --mode "${MODE:-local}" \
-        || warn "opencode: ${OPENCODE_PACKAGE_NAME} is not confirmed loadable yet (see above)"
     info "Restart opencode (>= 2.0.30) to load ${OPENCODE_PACKAGE_NAME}; its commands are /ycc:<skill>."
 }
 

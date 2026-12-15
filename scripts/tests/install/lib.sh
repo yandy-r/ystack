@@ -111,13 +111,12 @@ cat > "${STUB_BIN}/black" <<'SH'
 #!/usr/bin/env bash
 exit 0
 SH
-# Stub 'opencode' (YAN-3368): opencode_package.py check runs 'opencode --version',
-# and a real opencode writes its cache, log and state under the sandbox HOME, so
-# every suite (not only opencode.sh) needs it shadowed. OC_OPENCODE_VERSION is
-# the version it prints.
+# Stub 'opencode' (YAN-3368): a real one writes its cache, log and state under
+# the sandbox HOME, so every suite needs it shadowed. Calls are logged to
+# CLAUDE_STUB_LOG as 'opencode <args>'; the installer should make none.
 cat > "${STUB_BIN}/opencode" <<'SH'
 #!/usr/bin/env bash
-printf 'opencode v%s\n' "${OC_OPENCODE_VERSION:-2.2.5}"
+printf 'opencode %s\n' "$*" >> "${CLAUDE_STUB_LOG}"
 SH
 chmod +x "${STUB_BIN}/claude" "${STUB_BIN}/codex" "${STUB_BIN}/ruff" "${STUB_BIN}/black" "${STUB_BIN}/opencode"
 # Stateful fake omp (fake_omp.py, version 18.12.3 unless FAKE_OMP_VERSION says

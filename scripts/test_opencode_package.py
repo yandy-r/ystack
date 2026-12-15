@@ -126,13 +126,6 @@ class PackageEntryTest(unittest.TestCase):
         self.assertEqual(self.dest.read_text(encoding="utf-8"), '{"plugins": []}\n')
         self.assertEqual(self.dest.stat().st_mode & 0o777, 0o600)
 
-    def test_check_local_package_and_opencode_floor(self) -> None:
-        with patch("shutil.which", lambda _: None):
-            self.assertEqual(opencode_package.check("local"), 0)
-            self.assertEqual(opencode_package.check("repo"), opencode_package.UNCONFIRMED)
-        with patch.object(opencode_package, "PACKAGE_DIR", self.root / "missing"):
-            self.assertEqual(opencode_package.check("local"), opencode_package.UNCONFIRMED)
-
     def test_remove_takes_back_only_the_entry_ycc_wrote(self) -> None:
         self.dest.write_text(json.dumps({"plugins": ["@user/a"], "model": "m"}), encoding="utf-8")
         self.run_cli("sync")

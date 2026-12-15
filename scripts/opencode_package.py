@@ -34,12 +34,8 @@ A symlinked opencode.json (or config directory) is refused with the entry to
 edit by hand. A JSONC file is backed up to ``<file>.ycc-backup`` before a
 rewrite drops its comments. ``--dry-run`` previews without writing config or state.
 
-``check`` confirms the package can load: the local package directory (local
-mode) or the published version (repo mode, via ``npm view``), and an
-``opencode`` on PATH at the engine floor.
-
-Exit codes: 0 done, 1 error, 2 refused (symlink), 3 not confirmed (``check``),
-4 a user-owned ycc-opencode entry was kept (``sync`` without ``--force``).
+Exit codes: 0 done, 1 error, 2 refused (symlink), 4 a user-owned ycc-opencode
+entry was kept (without ``--force``).
 """
 
 from __future__ import annotations
@@ -47,9 +43,6 @@ from __future__ import annotations
 import argparse
 import json
 import os
-import re
-import shutil
-import subprocess
 import sys
 from pathlib import Path
 from typing import Any
@@ -68,8 +61,7 @@ STATE_PROFILE = "opencode-package"
 OWNED_KEY = "added_item_sha256"
 NOTICE_KEY = "mcp_opt_in_notice"
 JSONC_PROFILE: dict[str, Any] = {"format": "json", "jsonc": True}
-MIN_OPENCODE_VERSION = (2, 0, 30)
-REFUSED, UNCONFIRMED, KEPT = 2, 3, 4
+REFUSED, KEPT = 2, 4
 
 
 def default_destination() -> Path:
@@ -427,57 +419,9 @@ def remove(path: Path, force: bool, dry_run: bool) -> int:
     return 0
 
 
-def _version(text: str) -> tuple[int, ...] | None:
-    match = re.search(r"(\d+)\.(\d+)\.(\d+)", text)
-    return tuple(int(part) for part in match.groups()) if match else None
-
-
-def check(mode: str) -> int:
-    """Confirm the package this run registered can load before the legacy copy is retired."""
-    spec = wanted_spec(mode)
-    if mode == "local":
-        manifest = PACKAGE_DIR / "package.json"
-        try:
-            name = json.loads(manifest.read_text(encoding="utf-8")).get("name")
-        except (OSError, ValueError, AttributeError):
-            name = None
-        if name != PACKAGE_NAME or not PACKAGE_DIR.resolve().is_dir():
-            print(f"  [!!] file-copy install retained: {manifest} is not the {PACKAGE_NAME} package")
-            return UNCONFIRMED
-    else:
-        npm = shutil.which("npm")
-        published = False
-        if npm is not None:
-            try:
-                result = subprocess.run(
-                    [npm, "view", spec, "version"], capture_output=True, text=True, timeout=60, check=False
-                )
-                published = result.returncode == 0 and result.stdout.strip() == product_version()
-            except (OSError, subprocess.TimeoutExpired):
-                published = False
-        if not published:
-            print(f"  [!!] file-copy install retained: could not confirm {spec} is published")
-            return UNCONFIRMED
-    opencode = shutil.which("opencode")
-    if opencode is None:
-        print(f"  [ok] opencode not on PATH: {spec} needs OpenCode >= 2.0.30 when you start it")
-        return 0
-    try:
-        result = subprocess.run([opencode, "--version"], capture_output=True, text=True, timeout=30, check=False)
-        found = _version(result.stdout + result.stderr) if result.returncode == 0 else None
-    except (OSError, subprocess.TimeoutExpired):
-        found = None
-    floor = ".".join(map(str, MIN_OPENCODE_VERSION))
-    if found is None or found < MIN_OPENCODE_VERSION:
-        shown = ".".join(map(str, found)) if found else "unknown"
-        print(f"  [!!] file-copy install retained: opencode {shown} cannot load {spec} (needs >= {floor})")
-        return UNCONFIRMED
-    return 0
-
-
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("action", choices=("sync", "remove", "spec", "check", "mcp-off"))
+    parser.add_argument("action", choices=("sync", "remove", "spec", "mcp-off"))
     parser.add_argument(
         "--mcp", choices=("on", "off"), default=None, help="sync: set or drop options.mcp (default: keep)"
     )
@@ -493,8 +437,6 @@ def main(argv: list[str] | None = None) -> int:
         if args.action == "spec":
             print(wanted_spec(args.mode))
             return 0
-        if args.action == "check":
-            return check(args.mode)
         if args.action == "sync":
             mcp = None if args.mcp is None else args.mcp == "on"
             return sync(path, args.mode, args.force, args.dry_run, mcp)
