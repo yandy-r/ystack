@@ -602,7 +602,8 @@ Target steps:
                       ~/.agents/plugins/ are never touched.
   omp       base | dedupe | settings | rules | mcp (needs omp >= 18.12.2 on PATH)
             base:     refuse a legacy 'omp plugin link' install (remove it
-                      by hand; see docs/install/omp.md), then generate + validate packages/omp, export them to
+                      by hand; see docs/install/omp.md), then generate +
+                      validate packages/omp, export them to
                       \${XDG_DATA_HOME:-~/.local/share}/ycc/omp-marketplace,
                       register that export as the omp marketplace 'ycc', then
                       'omp plugin install|upgrade --scope user|project' for

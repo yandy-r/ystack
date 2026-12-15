@@ -237,7 +237,8 @@ default), declaring the `ycc` marketplace at project scope (repo mode, committed
 local scope (local mode) only when no visible declaration supplies it — never
 repointing an existing declaration — or at user scope with `--global`; `mods`
 registers the `ycc-mods` directory marketplace. The `base` step of
-`remove --target claude` uninstalls `ycc@ycc` and the `ycc` marketplace. The `mcp`/`hooks` intents uninstall the plugin at the step's scope;
+`remove --target claude` uninstalls `ycc@ycc` and the `ycc` marketplace. The
+`mcp`/`hooks` intents uninstall the plugin at the step's scope;
 at project scope they remove only installer-written marketplace declarations when no
 other `@ycc` install remains.
 
