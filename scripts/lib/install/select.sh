@@ -169,35 +169,28 @@ kind_step_selected() {
     target_merges_group "$2" "${SELECTION_GROUP[$1]}"
 }
 
-# expand_with_deps <target> — under --with-deps, extend <target>'s --skills
-# selection with the ycc:<name> dependencies of its selected skills that
-# <target> ships and lacks (or that ycc owns): install_slices.py closure. Only
-# runs when the skills step does. Native-package targets have no slices.
-# Called by run_target, which restores the selection after.
+# expand_with_deps <target> — under --with-deps, extend the agents target's
+# --skills selection with the ycc:<name> skill dependencies of its selected
+# skills that it ships and lacks (or that ycc owns): install_slices.py
+# closure. Only runs when the skills step does; only the agents target has a
+# skills slice. Called by run_target, which restores the selection after.
 expand_with_deps() {
-    [[ "${WITH_DEPS:-0}" == "1" ]] || return 0
-    local target="$1" kind names line added name
-    native_target "${target}" && return 0
+    [[ "${WITH_DEPS:-0}" == "1" && "$1" == agents ]] || return 0
     has_selection skills && step_enabled skills || return 0
-    local -a seeds=()
-    names="$(selection_for_target skills "${target}")"
-    [[ -n "${names}" ]] && seeds+=(--skills "${names}")
-    [[ ${#seeds[@]} -gt 0 ]] || return 0
-    local output
-    output="$(python3 "${SLICE_HELPER}" closure --target "${target}" "${seeds[@]}")" \
-        || { err "${target}: --with-deps dependency lookup failed"; exit 1; }
-    while IFS=$'\t' read -r kind added; do
-        [[ -n "${added}" ]] || continue
-        local -a fresh=()
-        for name in ${added//,/ }; do
-            [[ ",${SELECTION[${kind}]:-}," == *",${name},"* ]] && continue
-            SELECTION[${kind}]+="${SELECTION[${kind}]:+,}${name}"
-            fresh+=("${name}")
-        done
-        [[ ${#fresh[@]} -gt 0 ]] || continue
-        line="${fresh[*]}"
-        info "${target}: --with-deps adds ${SELECTION_NOUNS[${kind}]}: ${line// /, }"
-    done <<< "${output}"
+    local names added name
+    names="$(selection_for_target skills agents)"
+    [[ -n "${names}" ]] || return 0
+    added="$(python3 "${SLICE_HELPER}" closure --target agents --skills "${names}")" \
+        || { err "agents: --with-deps dependency lookup failed"; exit 1; }
+    local -a fresh=()
+    for name in ${added//,/ }; do
+        [[ ",${SELECTION[skills]}," == *",${name},"* ]] && continue
+        SELECTION[skills]+=",${name}"
+        fresh+=("${name}")
+    done
+    [[ ${#fresh[@]} -gt 0 ]] || return 0
+    added="${fresh[*]}"
+    info "agents: --with-deps adds skills: ${added// /, }"
 }
 
 # target_runs_step <target> <step> — true when the run executes <step> on

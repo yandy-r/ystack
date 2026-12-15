@@ -332,16 +332,17 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--force", action="store_true")
     parser.add_argument("--entries", help="Comma-separated names to install or remove (see 'list'); helpers follow")
     parser.add_argument("--dry-run", action="store_true", help="preview installs or removals without writing")
-    parser.add_argument("--skills", help="closure: comma-separated selected skills")
-    parser.add_argument("--agents", help="closure: comma-separated selected agents")
+    parser.add_argument("--skills", help="closure: comma-separated selected skills (agents target only)")
     args = parser.parse_args(argv)
 
     if args.action == "closure":
         if args.slice is not None:
             parser.error("--slice does not apply to 'closure'")
+        if args.target != "agents" or args.skills is None:
+            parser.error("'closure' takes --target agents --skills <names>")
         return print_closure(args, REPO_ROOT, SPECS, shipped_entries, Path.home(), load_state(state_path()))
-    if args.skills is not None or args.agents is not None:
-        parser.error("--skills/--agents apply to 'closure' only; use --entries")
+    if args.skills is not None:
+        parser.error("--skills applies to 'closure' only; use --entries")
     if args.slice is None:
         parser.error("the following arguments are required: --slice")
     if args.action == "list":
@@ -371,7 +372,7 @@ def main(argv: list[str] | None = None) -> int:
     finally:
         if not args.dry_run:
             save_state(path, ctx.state)
-    print_dependency_warnings(args, args.slice, conflicts, REPO_ROOT, SPECS, ctx)
+    print_dependency_warnings(args, conflicts, REPO_ROOT, SPECS, ctx)
     return 1 if conflicts else 0
 
 

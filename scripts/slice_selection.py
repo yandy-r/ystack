@@ -16,7 +16,6 @@ from pathlib import Path
 from typing import Protocol, TypeVar
 
 HELPER_NAMES = frozenset({"_shared", "ycc-shared"})
-KINDS = ("skills", "agents")
 
 
 class UnitLike(Protocol):
