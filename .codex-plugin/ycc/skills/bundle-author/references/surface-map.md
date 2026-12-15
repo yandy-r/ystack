@@ -104,8 +104,8 @@ bundle and package targets: see its "Source and generated targets" section and
 target table. Do not keep a copy of that list here, because it goes stale as targets
 are added.
 
-Source catalogs such as `.codex-plugin/marketplace.json` are not generated. The
-`bundle-release` workflow maintains them.
+The Claude plugin manifest and marketplace catalog are source files, not generated
+ones. The `bundle-release` workflow maintains them.
 
 Make all source changes under `ycc/` and let the generators produce the bundles.
 
