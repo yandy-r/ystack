@@ -280,7 +280,7 @@ Produce a summary using `templates/workspace-report.md` as the base. Append thes
 - `--update` enables structured merge/migrate semantics and is the recommended flag when re-running `init` in a project that already has docs/templates.
 - `--force` is opt-in and always logs every path it overwrote. `--update --force` applies merge semantics but overwrites on conflict instead of skipping.
 - No new agents are registered. `code-researcher` is called only once, conditionally, for large existing repos (>50 source files) when `--docs-only` is not set.
-- init never selects MCP servers or copies agents: the installed plugin provides the agents, and the `ycc-mcp` package provides the MCP servers.
+- init never selects MCP servers or copies agents into the project. Which agents and MCP servers a runtime gets depends on how ycc was installed for it; see the install guides.
 - A missing `RELEASING.md` never blocks init. Phase 5.5 only offers `release-model`; `--release-model` runs it and `--no-release-model` silences the offer.
 - A missing artifact-store pointer never blocks init. `linear` is the default store without one; Phase 5.6 only offers to commit a Linear pointer with workspace/team hints (interactive, Linear MCP available), `--artifact-store[=linear|local]` runs it without asking, and `--no-artifact-store` silences it.
 - For the full flag matrix with composability examples, see `references/flag-reference.md`.
