@@ -14,7 +14,6 @@ import sys
 import tempfile
 from pathlib import Path
 
-from cursor_native_resources import INIT_FILES, native_text
 from generate_codex_common import (
     fix_mcp_malformed_tokens,
     model_invocation_disabled,
@@ -271,9 +270,6 @@ def write_tree(dest: Path, dry_run: bool) -> set[Path]:
                 copy_mode(src_file, dst_file)
                 continue
             content = transform_text_content(text, rel)
-
-            if rel in INIT_FILES:
-                content = native_text(content, rel)
             dst_file.write_text(content, encoding="utf-8")
         else:
             dst_file.write_bytes(src_file.read_bytes())

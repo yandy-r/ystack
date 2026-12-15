@@ -60,8 +60,6 @@ ROLE_NAMES: dict[str, frozenset[str] | None] = {
     "feature-research/": frozenset({"practices-researcher"}),
     "prp-plan/SKILL.md": frozenset({"practices-researcher"}),
     "prp-plan/references/": frozenset({"practices-researcher"}),
-    # Category keys are Cursor agent file stems scanned from ~/.cursor/agents, not dispatch values.
-    "init/scripts/generate-agent-catalog.sh": None,
 }
 
 

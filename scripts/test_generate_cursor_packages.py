@@ -210,7 +210,7 @@ class CursorNativePackageTests(unittest.TestCase):
                 config = {"mcpServers": {"svc": {"type": "http", "url": "https://example.invalid", **server}}}
                 audit_no_secret_literals(config, label)
 
-    def test_native_init_uses_package_local_agents_and_mcp_without_home_dependencies(self) -> None:
+    def test_native_init_has_no_home_dependencies_or_mcp_selection(self) -> None:
         generator.write_all(self.dest)
         from validate_cursor_native import resource_errors
 
@@ -219,60 +219,15 @@ class CursorNativePackageTests(unittest.TestCase):
         skill = (root / "skills/init/SKILL.md").read_text(encoding="utf-8")
         self.assertNotIn("${HOME}/.cursor/agents", skill)
         self.assertNotIn("mcp-library", skill)
-        self.assertIn("${CURSOR_PLUGIN_ROOT}/agents/", skill)
-        self.assertIn("${CURSOR_PLUGIN_ROOT}/resources/mcp/select-mcp.py", skill)
-        catalog = (root / "skills/init/scripts/generate-agent-catalog.sh").read_text(encoding="utf-8")
-        self.assertNotIn("${HOME}/.cursor/agents", catalog)
-        self.assertTrue((root / "resources/mcp/select-mcp.py").stat().st_mode & 0o100)
-        bundled = (root / "resources/mcp/mcp.json").read_bytes()
-        self.assertEqual(bundled, (REPO_ROOT / generator.SOURCE_MCP_PATH).read_bytes())
+        self.assertFalse((root / "skills/init/scripts/generate-agent-catalog.sh").exists())
+        self.assertFalse((root / "skills/init/scripts/generate-mcp-catalog.sh").exists())
+        self.assertFalse((root / "resources/mcp").exists())
         # A planted installer-only home dependency is caught; user state paths are not.
         planted = root / "skills/init/SKILL.md"
         planted.write_text(skill + "\n${HOME}/.cursor/agents/x.md\n", encoding="utf-8")
         self.assertTrue(any("installer-only" in error for error in resource_errors(root)))
         planted.write_text(skill + "\n~/.cursor/session-data/s.json\n.cursor/mcp.json\n", encoding="utf-8")
         self.assertEqual(resource_errors(root), [])
-
-    def test_mcp_helper_merges_selected_servers_without_dropping_user_config(self) -> None:
-        generator.write_all(self.dest)
-        helper = self.dest / YCC_ROOT / "resources/mcp/select-mcp.py"
-        project = self.tmp / "project/.cursor/mcp.json"
-        project.parent.mkdir(parents=True)
-        project.write_text(json.dumps({"x": 1, "mcpServers": {"mine": {"url": "u"}}}), encoding="utf-8")
-
-        def run(*args: str) -> subprocess.CompletedProcess[str]:
-            return subprocess.run(
-                [sys.executable, str(helper), "--destination", str(project), *args],
-                capture_output=True,
-                text=True,
-                check=False,
-            )
-
-        self.assertEqual(run("--dry-run", "context7").returncode, 0)
-        self.assertEqual(json.loads(project.read_text())["mcpServers"], {"mine": {"url": "u"}})
-        self.assertEqual(run("context7", "xero").returncode, 0)
-        merged = json.loads(project.read_text())
-        self.assertEqual(merged["x"], 1)
-        self.assertEqual(merged["mcpServers"]["mine"], {"url": "u"})
-        self.assertEqual(merged["mcpServers"]["xero"]["env"]["XERO_CLIENT_ID"], "${env:XERO_CLIENT_ID}")
-        self.assertEqual(merged["mcpServers"]["xero"]["env"]["XERO_CLIENT_SECRET"], "${env:XERO_CLIENT_SECRET}")
-        self.assertEqual(run("context7", "xero").returncode, 0)
-        self.assertEqual(json.loads(project.read_text()), merged)
-        project.write_text(json.dumps({"mcpServers": {"context7": {"url": "other"}}}), encoding="utf-8")
-        self.assertNotEqual(run("context7").returncode, 0)
-        self.assertEqual(json.loads(project.read_text())["mcpServers"]["context7"], {"url": "other"})
-        self.assertEqual(run("--force", "context7").returncode, 0)
-        self.assertNotEqual(run("nope").returncode, 0)
-
-    def test_standalone_translation_rewrites_bare_placeholders_without_materializing(self) -> None:
-        helper = self.tmp / "select-mcp.py"
-        helper.write_bytes((REPO_ROOT / "ycc/settings/cursor/select-mcp.py").read_bytes())
-        namespace: dict[str, Any] = {"__file__": str(helper)}
-        exec(compile(helper.read_bytes(), str(helper), "exec"), namespace)
-        self.assertEqual(
-            namespace["standalone"]({"env": {"A": "${A}", "B": ["x${B}", 1], "C": "${env:C}"}}),
-            {"env": {"A": "${env:A}", "B": ["x${env:B}", 1], "C": "${env:C}"}},
-        )
 
     def test_hooks_registers_only_session_start_and_preserves_script_mode(self) -> None:
         generator.write_all(self.dest)

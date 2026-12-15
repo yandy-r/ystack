@@ -373,12 +373,6 @@ def unit_output(root: Path, package: Package) -> dict[Path, Payload]:
             for path in sorted(staging.rglob("*"))
             if path.is_file()
         }
-        if package.key == "ycc":
-            mcp = (REPO_ROOT / SOURCE_MCP_PATH).read_bytes()
-            audit_no_secret_literals(load_mcp_config(mcp, str(SOURCE_MCP_PATH)), str(SOURCE_MCP_PATH))
-            helper = REPO_ROOT / "ycc/settings/cursor/select-mcp.py"
-            output[root / "resources/mcp/mcp.json"] = Payload(mcp)
-            output[root / "resources/mcp/select-mcp.py"] = Payload(helper.read_bytes(), True)
         if "commands" in components:
             from generate_codex_common import parse_frontmatter
 

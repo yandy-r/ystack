@@ -78,7 +78,7 @@ validate_scope_owned_targets() {
         # Cursor native package generator, validator and tests. The component
         # generators (skills/agents/rules) stay on the catch-all: install tests
         # and other targets import or regenerate them.
-        scripts/generate_cursor_packages.py | scripts/cursor_native_resources.py | scripts/generate-cursor-packages.sh | scripts/validate-cursor-packages.sh | scripts/validate_cursor_native.py | scripts/test_validate_cursor_native.py | scripts/test_generate_cursor_packages.py | scripts/vendor/cursor/*) echo "cursor cursor-native config" ;;
+        scripts/generate_cursor_packages.py | scripts/generate-cursor-packages.sh | scripts/validate-cursor-packages.sh | scripts/validate_cursor_native.py | scripts/test_validate_cursor_native.py | scripts/test_generate_cursor_packages.py | scripts/vendor/cursor/*) echo "cursor cursor-native config" ;;
         # The MCP secret-literal audit shared by the Cursor and OMP package generators (typed,
         # so it also selects `types` through the scripts/*.py rule).
         scripts/mcp_secret_audit.py) echo "cursor cursor-native omp config" ;;

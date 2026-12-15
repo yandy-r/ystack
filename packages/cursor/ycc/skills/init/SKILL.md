@@ -15,7 +15,6 @@ allowed-tools:
   - Bash(diff:*)
   - Bash(jq:*)
   - Bash(git:*)
-  - 'Bash(${CURSOR_PLUGIN_ROOT}/resources/mcp/select-mcp.py:*)'
   - 'Bash(${CURSOR_PLUGIN_ROOT}/skills/init/scripts/*.sh:*)'
   - 'Bash(${CURSOR_PLUGIN_ROOT}/skills/_shared/scripts/artifact-store-pointer.sh:*)'
 ---
@@ -41,7 +40,7 @@ Context injection is deliberately one scoped helper call: no `pwd`, `ls | head`,
 | Flag                         | Meaning                                                                                          | Example                                     |
 | ---------------------------- | ------------------------------------------------------------------------------------------------ | ------------------------------------------- |
 | `--dry-run`                  | Preview every planned file; make no writes                                                       | `/init --dry-run`                       |
-| `--docs-only`                | Skip MCP/agent selection; emit the rules files only                                              | `/init --docs-only`                     |
+| `--docs-only`                | Emit the rules files only; skip deep analysis and the release-model/artifact-store offers        | `/init --docs-only`                     |
 | `--templates`                | Also emit `.github/` issue forms, PR template, labels                                            | `/init --templates`                     |
 | `--git`                      | Also emit `.gitignore`, `.gitmessage`, commitlint (JS/TS), and the lefthook bundle               | `/init --git`                           |
 | `--vendor-neutral`           | Also emit `.ai/rules/project.md` pointer to `AGENTS.md`                                          | `/init --vendor-neutral`                |
@@ -154,27 +153,12 @@ Fill `PROJECT_CONVENTIONS` with verified project-specific architecture/naming co
 
 See `references/template-library.md` for placeholder definitions.
 
-### Phase 4 — MCP/agent selection
-
-Skip this phase when `DOCS_ONLY=true`.
-
-Run the catalog generators:
-
-```bash
-${CURSOR_PLUGIN_ROOT}/skills/init/scripts/generate-mcp-catalog.sh
-${CURSOR_PLUGIN_ROOT}/skills/init/scripts/generate-agent-catalog.sh
-```
-
-Present all available options as checkboxes organized by category. Pre-check items that align with the detected profile (language, infrastructure, workflow). Let the user freely adjust the selection before proceeding.
-
 ### Phase 5 — Dry-run check
 
 If `DRY_RUN=true`:
 
 - Print a listing of every planned file with a preview snippet (first ~15 lines each). Resolve `IF_RELEASE_MODEL` blocks as kept when `has_releasing_md=true` or `RELEASE_MODEL=true`, else drop them. Resolve `IF_ARTIFACT_STORE` blocks as kept only when the effective choice is linear: `ARTIFACT_STORE_FLAG` is not `local` and either the root pointer is already linear and tracked or Phase 5.6 would run Linear setup (`ARTIFACT_STORE=true`). An explicit `--artifact-store=local` always drops the block.
 - Print planned rules-file line counts (see Phase 7) so oversize output is visible before any write.
-- Show the planned `.cursor/mcp.json` changes: `${CURSOR_PLUGIN_ROOT}/resources/mcp/select-mcp.py --dry-run <selected-mcps>` (writes nothing).
-- List agent files that would be copied.
 - Print the release-model step Phase 5.5 would take: "skip (RELEASING.md exists)", "skip (--no-release-model)", "would run `release-model` [--model <value> --yes]", or "would offer `release-model`".
 - Print the artifact-store step Phase 5.6 would take: "skip (linear pointer already tracked)", "skip (--no-artifact-store)", "would run `artifact-store-pointer.sh --store=local`", "would run `artifact-store-pointer.sh --store=linear` (--artifact-store)", "skip (--docs-only)", "skip (headless)", or "would offer Linear artifact-store setup". Before previewing a Linear helper run, perform Phase 5.6's read-only Gather (`get_workspace`, `list_teams`, existing hints and repo label); do not create Linear objects. If all required values resolve, run the full helper command with `--dry-run` (writes nothing) and show the planned `.plans-config`. If values cannot resolve (including headless multi-team ambiguity), print the command with placeholders for missing values and explicitly report that it was not run. Local previews need no Linear Gather.
 - STOP — make no writes.
@@ -265,21 +249,6 @@ For each rendered file from Phase 3, apply the resolution rule below. Never sile
 
 **Target exists AND `UPDATE=false` AND `FORCE=false`** → show a unified diff, then prompt the user with three choices: overwrite, merge (only meaningful for `AGENTS.md`), or skip. Default choice: skip.
 
-Then apply MCP/agent selections from Phase 4 (skipped when `DOCS_ONLY=true`):
-
-```bash
-${CURSOR_PLUGIN_ROOT}/resources/mcp/select-mcp.py <selected-mcps>
-```
-
-The helper merges only the selected definitions from the package's bundled MCP configuration into the
-project's `.cursor/mcp.json`, keeps unrelated servers and keys, rewrites plugin `${VAR}` placeholders to
-standalone `${env:VAR}` references without reading the environment, keeps existing `${env:VAR}` unchanged,
-and refuses to overwrite a differing server unless `--force` is given after the user confirms. It is the
-project-level fallback and does not require the optional `ycc-mcp` package; avoid enabling the same
-server in both places.
-
-Create `.cursor/agents/` if needed; copy selected agent files from `${CURSOR_PLUGIN_ROOT}/agents/`.
-
 ### Phase 6.5 — Formatter bootstrap (when `FORMATTERS=true`)
 
 When `FORMATTERS=true`, invoke the `formatters` skill to bootstrap the lint/format environment. Pass through `--dry-run` and `--force`; let the skill handle its own flag defaults for everything else (stack detection, sync vs copy, aliases, docs). Do NOT duplicate formatter logic here — the formatters skill owns every decision about scripts, tool configs, aliases, and docs.
@@ -290,7 +259,7 @@ If the formatters skill exits with an error, record the failure in the Phase 7 s
 
 ### Phase 7 — Summary report
 
-Produce a summary using `${CURSOR_PLUGIN_ROOT}/skills/init/templates/workspace-report.md` as the base. Extend it with these sections appended after the existing MCP/agents tables:
+Produce a summary using `${CURSOR_PLUGIN_ROOT}/skills/init/templates/workspace-report.md` as the base. Append these sections after its Rules Files section:
 
 **Docs emitted** — list each path written, or "skipped: user chose keep". State explicitly when the user opted out of the CLAUDE.md shim (requires Claude Code 2.1.277+ for native AGENTS.md fallback).
 
@@ -324,7 +293,7 @@ Produce a summary using `${CURSOR_PLUGIN_ROOT}/skills/init/templates/workspace-r
 - `--update` enables structured merge/migrate semantics and is the recommended flag when re-running `init` in a project that already has docs/templates.
 - `--force` is opt-in and always logs every path it overwrote. `--update --force` applies merge semantics but overwrites on conflict instead of skipping.
 - No new agents are registered. `code-researcher` is called only once, conditionally, for large existing repos (>50 source files) when `--docs-only` is not set.
-- The MCP and agent selection flow is preserved unchanged behind `--docs-only`.
+- init never selects MCP servers or copies agents into the project. Which agents and MCP servers a runtime gets depends on how ycc was installed for it; see the install guides.
 - A missing `RELEASING.md` never blocks init. Phase 5.5 only offers `release-model`; `--release-model` runs it and `--no-release-model` silences the offer.
 - A missing artifact-store pointer never blocks init. `linear` is the default store without one; Phase 5.6 only offers to commit a Linear pointer with workspace/team hints (interactive, Linear MCP available), `--artifact-store[=linear|local]` runs it without asking, and `--no-artifact-store` silences it.
 - For the full flag matrix with composability examples, see `references/flag-reference.md`.
