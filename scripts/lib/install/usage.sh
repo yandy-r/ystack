@@ -47,11 +47,9 @@ the installer copies its skills. antigravity places the generated
 packages/antigravity plugins in ~/.gemini/config/plugins (through 'agy plugin
 install' when agy is on PATH, else as ycc-owned copies). muse keeps ycc-owned
 copies of the packages/muse plugins in ~/.local/share/ycc/muse and registers
-them with 'muse plugins install'. After a successful native install (and on
-remove), the installer automatically retires the legacy copies and config
-an older ycc installer wrote for that target — only entries it can prove it
-owns (recorded hash, ownership record or a byte-identical copy); your own
-files are never touched.
+them with 'muse plugins install'. The installer does not remove copies or
+config a pre-native (pre-v6.3.0) installer wrote; see 'Upgrading From A
+Pre-Native Install' in docs/install/README.md.
 
 Command on PATH ('cli' / 'completion' subcommands):
   cli         Symlink this install.sh as '${CLI_NAME}' into the first of
@@ -194,9 +192,6 @@ Remove ('remove' subcommand):
                                 nothing ycc-owned or foreign needs them, and
                                 at --project the empty .omp/plugins files
                                 and dirs ycc's project install created.
-                                claude, codex, cursor and opencode then
-                                retire the legacy copies an older installer
-                                wrote.
     skills / agents / commands  agents/codex agents: the standalone entries
                                 ycc installed (or that are still identical
                                 to the bundle); never your own. opencode:
@@ -207,7 +202,7 @@ Remove ('remove' subcommand):
   $(basename "$0") remove --target claude --intent mcp --global
   $(basename "$0") remove --target codex --intent settings,rules  # project settings
   $(basename "$0") remove --target all --intent base,settings,rules,hooks,plugins,mods
-  $(basename "$0") remove --target opencode --intent base        # the plugins entry + legacy cleanup
+  $(basename "$0") remove --target opencode --intent base        # the ycc-opencode plugins entry
   $(basename "$0") remove --target opencode --intent plugins --plugins oh-my-opencode-slim --purge-cache
   $(basename "$0") remove --target all --only settings --dry-run  # preview, change nothing
   $(basename "$0") remove --target omp --only base --dry-run    # preview the omp uninstall
@@ -446,8 +441,8 @@ Options:
                       target previews the steps it can (settings, rules;
                       claude base/mcp/hooks plugin calls; codex base/mcp
                       plugin calls and agents copies; agents skills copies;
-                      cursor base; opencode base; every omp step), including
-                      the legacy cleanup it would run. A preview skips the
+                      cursor base; opencode base; every omp step). A
+                      preview skips the
                       bundle build. Steps without a preview (claude mods)
                       say so and skip.
   --only <steps>      Exclusive: run only the comma-separated steps
@@ -516,9 +511,7 @@ Target steps:
                       + 'claude plugin install ycc@ycc --scope user'. Breaks
                       ~/.claude/settings.json symlink (if any) first so the CLI
                       write doesn't pollute the committed source file. Edits
-                      in ycc/ apply on /reload-plugins. Then retires legacy
-                      ycc copies (standalone skills/agents, command wrappers,
-                      hook and MCP config an older installer wrote).
+                      in ycc/ apply on /reload-plugins.
             settings: MERGE managed keys from ycc/settings/settings.json into
                       <project>/.claude/settings.json (default; preference
                       keys only, no statusline) or, with --global,
@@ -547,10 +540,7 @@ Target steps:
                       <checkout | repo>' and 'codex plugin add ycc@ycc'
                       (ycc-mcp@ycc is the opt-in mcp step; a base-only run
                       retires an unrequested one an older default
-                      installed); then retires the legacy copies (plugin
-                      links, local-ycc-plugins cache and catalog entry,
-                      ~/.codex/skills copies, [mcp_servers] merges). A missing
-                      or older codex CLI is an error.
+                      installed). A missing or older codex CLI is an error.
                       Rerun this step after ./scripts/sync.sh --only codex to
                       refresh Codex's snapshots of the plugins.
             agents:   generate + install each custom agent into ~/.codex/agents/.
@@ -571,8 +561,6 @@ Target steps:
                       requested intents (ycc, ycc-rules, ycc-mcp, ycc-hooks):
                       the agent CLI has no non-interactive plugin install.
                       Without the agent CLI it prints the manual IDE steps.
-                      Then retires the legacy ~/.cursor copies (skills,
-                      agents, rules, commands, hooks, MCP merges).
             settings: --global only (skipped otherwise): merge
                       packages/cursor/installer-fallback/config/cli-config.json
                       into ~/.cursor/cli-config.json (main CLI model
@@ -587,15 +575,11 @@ Target steps:
                       older ycc-opencode entry (another version, @latest, a
                       bare name, an npm: alias, another file:// checkout) is
                       replaced in place, keeping its options; other plugins
-                      items are untouched. Then retires the legacy file copy
-                      (once the entry loads the package): byte-identical
-                      ~/.config/opencode/{skills,agents,commands,shared,
-                      ycc-sensitive-guard} entries, owned mcp.servers and the
-                      owned "./ycc-sensitive-guard" plugins item. Restart
-                      opencode (>= 2.0.30); commands are /ycc:<skill>.
+                      items are untouched. Restart opencode (>= 2.0.30);
+                      commands are /ycc:<skill>.
                       remove: takes back only the entry ycc wrote (or the
                       exact entry this checkout would write; --force for
-                      any other ycc-opencode entry), then the same cleanup.
+                      any other ycc-opencode entry).
             mcp:      opt-in. Set "options": {"mcp": true} on that entry (the
                       package registers its MCP servers only then); remove
                       drops the option again. An entry without it loads no
@@ -617,8 +601,8 @@ Target steps:
                       helpers in ~/.agents/ycc-shared/). Foreign skills and
                       ~/.agents/plugins/ are never touched.
   omp       base | dedupe | settings | rules | mcp (needs omp >= 18.12.2 on PATH)
-            base:     retire a legacy 'omp plugin link' install first, then
-                      generate + validate packages/omp, export them to
+            base:     refuse a legacy 'omp plugin link' install (remove it
+                      by hand; see docs/install/omp.md), then generate + validate packages/omp, export them to
                       \${XDG_DATA_HOME:-~/.local/share}/ycc/omp-marketplace,
                       register that export as the omp marketplace 'ycc', then
                       'omp plugin install|upgrade --scope user|project' for

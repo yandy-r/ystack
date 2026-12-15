@@ -517,7 +517,7 @@
           "gates": [
             "CI publishes with provenance through release.yml on a maintainer-pushed product tag using npm trusted publishing (OIDC, no token): GitHub-hosted runner, Node 24, pinned npm@11.21.1, release environment approval, and a package-specific trusted publisher on npmjs.com for owner yandy-r, repo ystack, workflow release.yml, environment release with npm publish allowed (settings not verified; no publish attempted)"
           ],
-          "notes": "Primary opencode route since YAN-1973: install.sh --target opencode (base step, or --package @yandy-r/ycc-opencode) writes the plugins entry (local mode: a file:// directory entry for this checkout; repo mode: the published lockstep version) and retires the old file copy. The V2 setup hook registers components and delivers instructions through the context hook; the @yandy-r npm scope is owned."
+          "notes": "Primary opencode route since YAN-1973: install.sh --target opencode (base step, or --package @yandy-r/ycc-opencode) writes the plugins entry (local mode: a file:// directory entry for this checkout; repo mode: the published lockstep version). The V2 setup hook registers components and delivers instructions through the context hook; the @yandy-r npm scope is owned."
         }
       }
     },

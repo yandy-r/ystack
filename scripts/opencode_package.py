@@ -34,9 +34,9 @@ A symlinked opencode.json (or config directory) is refused with the entry to
 edit by hand. A JSONC file is backed up to ``<file>.ycc-backup`` before a
 rewrite drops its comments. ``--dry-run`` previews without writing config or state.
 
-``check`` confirms the package can load before the installer retires the old
-file copy: the local package directory (local mode) or the published version
-(repo mode, via ``npm view``), and an ``opencode`` on PATH at the engine floor.
+``check`` confirms the package can load: the local package directory (local
+mode) or the published version (repo mode, via ``npm view``), and an
+``opencode`` on PATH at the engine floor.
 
 Exit codes: 0 done, 1 error, 2 refused (symlink), 3 not confirmed (``check``),
 4 a user-owned ycc-opencode entry was kept (``sync`` without ``--force``).
