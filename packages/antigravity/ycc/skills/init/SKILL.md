@@ -244,7 +244,7 @@ If the formatters skill exits with an error, record the failure in the Phase 7 s
 
 ### Phase 7 — Summary report
 
-Produce a summary using `~/.gemini/config/plugins/ycc/skills/init/templates/workspace-report.md` as the base. Fill in its sections:
+Produce a summary using `~/.gemini/config/plugins/ycc/skills/init/templates/workspace-report.md` as the base. Append these sections after its Rules Files section:
 
 **Docs emitted** — list each path written, or "skipped: user chose keep". State explicitly when the user opted out of the CLAUDE.md shim (requires Claude Code 2.1.277+ for native AGENTS.md fallback).
 
