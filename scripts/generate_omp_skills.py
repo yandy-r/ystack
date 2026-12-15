@@ -337,7 +337,7 @@ SEMANTICS_ALLOWED_LINES: Mapping[str, tuple[re.Pattern[str], ...]] = {
         re.compile(
             r"^\| Claude Code +\| `<repo-root>/\.claude/worktrees/` +\| source default \(`worktree-paths\.sh`\) +\|$"
         ),
-        re.compile(r"^ *`<repo-root>/\.claude/worktrees` and honors `YCC_WORKTREE_ROOT`\. Without the$"),
+        re.compile(r"^ *`<repo-root>/\.claude/worktrees/<name>/`$"),
     ),
 }
 _FENCE = re.compile(r"^[ \t]*(?:```|~~~)")
