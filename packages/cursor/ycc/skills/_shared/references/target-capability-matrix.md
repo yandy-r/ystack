@@ -228,10 +228,7 @@ Repo mode runs `claude plugin marketplace add yandy-r/ystack --scope user`, a Gi
 source; update with `claude plugin install ycc@ycc --scope user` or the `/plugins` UI. The CLI
 writes to `~/.claude/settings.json`. The installer first replaces a symlink there with a real
 file so the committed `ycc/settings/settings.json` is not modified, and the `settings` step
-later merges repo-managed keys while preserving the CLI-written marketplace entry. It also
-removes legacy `local-ycc-plugins` marketplace and `ycc@local-ycc-plugins` entries from
-`~/.claude.json` and `~/.claude/settings.local.json`, deleting `settings.local.json` if that
-leaves it empty. Other steps: `rules` links `~/.claude/CLAUDE.md`; `mcp` and `hooks`
+later merges repo-managed keys while preserving the CLI-written marketplace entry. Other steps: `rules` links `~/.claude/CLAUDE.md`; `mcp` and `hooks`
 install the native `ycc-mcp@ycc` and `ycc-hooks@ycc` plugins at project scope (the
 default), declaring the `ycc` marketplace at project scope (repo mode, committed) or
 local scope (local mode) only when no visible declaration supplies it — never

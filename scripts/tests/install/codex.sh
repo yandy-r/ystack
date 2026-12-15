@@ -108,7 +108,7 @@ assert_contains "${merged}" "# local machine notes" "codex settings remove keeps
 assert_contains "${merged}" '[projects."/home/me/secret-project"]' "codex settings remove keeps trusted projects"
 assert_not_contains "${merged}" "model =" "codex settings remove drops managed model"
 assert_not_contains "${merged}" "[plugins." "codex plugins remove drops managed plugin tables"
-for f in .codex/rules/default.rules .codex/CLAUDE.md .codex/AGENTS.md; do
+for f in .codex/rules/default.rules .codex/AGENTS.md; do
     if [[ ! -L "${home}/${f}" ]]; then ok "codex remove unlinks ${f}"; else ko "codex remove unlinks ${f}"; fi
 done
 
@@ -342,7 +342,7 @@ STUB_BIN="${codex_native_bin}"
 STUB_BIN="${codex_native_saved_stub}"
 
 echo
-echo "== install.sh rules: codex links only AGENTS.md, legacy CLAUDE.md link removable =="
+echo "== install.sh rules: codex links only AGENTS.md, never manages CLAUDE.md =="
 
 home="$(new_home)"
 install_must_succeed "${home}" install --target codex --only rules
@@ -354,7 +354,7 @@ assert_contains "$(readlink -f "${home}/.codex/AGENTS.md" | xargs wc -l | awk '{
 home="$(new_home)"
 ln -s "${REPO_ROOT}/ycc/settings/rules/CLAUDE.md" "${home}/.codex/CLAUDE.md"
 install_must_succeed "${home}" remove --target codex --intent rules
-if [[ ! -e "${home}/.codex/CLAUDE.md" && ! -L "${home}/.codex/CLAUDE.md" ]]; then ok "codex remove unlinks the legacy CLAUDE.md link"; else ko "codex remove unlinks the legacy CLAUDE.md link"; fi
+if [[ -L "${home}/.codex/CLAUDE.md" ]]; then ok "codex remove no longer touches ~/.codex/CLAUDE.md (YAN-3447)"; else ko "codex remove no longer touches ~/.codex/CLAUDE.md (YAN-3447)"; fi
 
 home="$(new_home)"
 echo "# mine" > "${home}/.codex/AGENTS.md"

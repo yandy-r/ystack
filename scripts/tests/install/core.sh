@@ -381,6 +381,10 @@ complete_bash() {
 }
 assert_contains " $(complete_bash ycc install --target o) " " omp " "bash completion offers --target omp"
 assert_not_contains " $(complete_bash ycc m) " " migrate " "bash completion offers no migrate command"
+home="$(new_home)"
+out="$(run_install "${home}" migrate)" && rc=0 || rc=$?
+assert_contains "rc=${rc}" "rc=1" "install.sh migrate exits 1"
+assert_contains "${out}" "missing or unknown command 'migrate'" "install.sh migrate is an unknown command (YAN-3447)"
 for sub in install sync remove; do
     assert_contains " $(complete_bash ycc "${sub}" --dry) " " --dry-run " "bash completion offers ${sub} --dry-run"
 done

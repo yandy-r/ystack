@@ -520,9 +520,12 @@ echo "== install.sh sync: claude project base (YAN-221) =="
 # base stays user scope by default; only an explicit --project installs ycc@ycc
 # for one project, through the guarded project declaration route.
 home="$(new_home)"
+legacy_claude_json='{"extraKnownMarketplaces":{"local-ycc-plugins":{}},"enabledPlugins":{"ycc@local-ycc-plugins":true}}'
+printf '%s\n' "${legacy_claude_json}" > "${home}/.claude.json"
 install_must_succeed "${home}" install --target claude --only base
 calls="$(cat "${home}/claude-calls.log")"
 assert_contains "${calls}" "plugin install ycc@ycc --scope user" "base defaults to user scope"
+assert_contains "$(cat "${home}/.claude.json")" "${legacy_claude_json}" "user base leaves ~/.claude.json untouched (legacy cleanup removed, YAN-3447)"
 assert_not_contains "${calls}" "--scope project" "default base never installs at project scope"
 
 home="$(new_home)"
