@@ -65,7 +65,6 @@ expect_targets "Cursor native validator selects content, native and config" "cur
 expect_targets "Cursor native policy selects content, native, config and types" "cursor cursor-native config types" scripts/validate_cursor_native.py
 expect_targets "Cursor native policy tests select content, native and config" "cursor cursor-native config" scripts/test_validate_cursor_native.py
 expect_targets "Cursor generator selects content, native, config and types" "cursor cursor-native config types" scripts/generate_cursor_packages.py
-expect_targets "Cursor resources select content, native, config and types" "cursor cursor-native config types" scripts/cursor_native_resources.py
 expect_targets "Cursor package tests select content, native and config" "cursor cursor-native config" scripts/test_generate_cursor_packages.py
 expect_targets "shared MCP secret audit selects Cursor, OMP, config and types" "cursor omp cursor-native config types" scripts/mcp_secret_audit.py
 expect_targets "generated OMP skills, agents and commands select omp" "omp" \

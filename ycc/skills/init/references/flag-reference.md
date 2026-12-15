@@ -62,7 +62,7 @@ Output: a table of planned files with their rendered content previewed inline.
 
 ### `--docs-only`
 
-Emit canonical `AGENTS.md` and optional Claude-only/path-scoped files; skip MCP/agent selection (phase 4) and profiler agent dispatch (phase 2).
+Emit canonical `AGENTS.md` and optional Claude-only/path-scoped files; skip profiler agent dispatch (phase 2) and the release-model and artifact-store offers (phases 5.5 and 5.6).
 
 ```
 /ycc:init --docs-only
@@ -253,10 +253,10 @@ Flags are independent and composable. Any combination is valid:
 
 | Combination                            | Result                                                                    |
 | -------------------------------------- | ------------------------------------------------------------------------- |
-| `--docs-only --templates --git`        | Full doc/workflow bundle, no MCP/agent touch                              |
+| `--docs-only --templates --git`        | Full doc/workflow bundle, no deep analysis                                |
 | `--dry-run --templates`                | Preview only the template output                                          |
 | `--force --profile=python --templates` | Apply Python doc set + GitHub forms, overwrite freely                     |
-| `--docs-only --vendor-neutral`         | Canonical rules + `.ai/rules/project.md` pointer, skip MCP                |
+| `--docs-only --vendor-neutral`         | Canonical rules + `.ai/rules/project.md` pointer                          |
 | `--update`                             | Refresh existing rules files in place; skip untouched files               |
 | `--update --force --templates`         | Refresh everything aggressively — merge semantics + overwrite on conflict |
 

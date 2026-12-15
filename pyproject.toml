@@ -97,7 +97,6 @@ files = [
   "scripts/generate_cursor_agents.py",
   "scripts/generate_cursor_rules.py",
   "scripts/generate_cursor_skills.py",
-  "scripts/cursor_native_resources.py",
   "scripts/validate_cursor_native.py",
   "scripts/generate_agents_common.py",
   "scripts/test_generate_agents_common.py",

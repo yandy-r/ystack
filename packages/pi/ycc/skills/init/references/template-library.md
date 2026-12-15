@@ -90,9 +90,8 @@ before a helper preview; unresolved values are shown as placeholders, not passed
 
 ## Notes
 
-- **Default templates** (no flag required) are always rendered unless `--docs-only` skips
-  MCP/agent selection. Only `AGENTS.md` is always
-  part of the default run. `CLAUDE.md` is a default one-line compatibility shim; omit only with `--no-claude-md` (Claude Code 2.1.277+). Claude-specific content adds a short section; `.cursor/rules/*.mdc` only for path-scoped rules (never an always-apply copy of `AGENTS.md`).
+- **Default templates** (no flag required) are rendered with or without `--docs-only`.
+  Only `AGENTS.md` is always part of the default run. `CLAUDE.md` is a default one-line compatibility shim; omit only with `--no-claude-md` (Claude Code 2.1.277+). Claude-specific content adds a short section; `.cursor/rules/*.mdc` only for path-scoped rules (never an always-apply copy of `AGENTS.md`).
 - **Existing file handling**: without `--force`, the skill diffs and prompts before
   overwriting any pre-existing target. Missing sections may be appended safely to
   existing `AGENTS.md`; a long existing `CLAUDE.md` is never rewritten — `--migrate-rules`
