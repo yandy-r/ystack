@@ -97,10 +97,15 @@ immediately when `ycc/` changes.
 
 ## Never Edit — Generated Targets
 
-`./scripts/sync.sh` regenerates every runtime bundle, package, and catalog from `ycc/`.
-Do not hand-edit them. The repository root `AGENTS.md` is the authoritative list: see
-its "Source and generated targets" section and target table. Do not keep a copy of
-that list here, because it goes stale as targets are added.
+`./scripts/sync.sh` regenerates every runtime bundle and package from `ycc/`, plus
+generated files such as `docs/inventory.json` and `.cursor-plugin/marketplace.json`.
+Do not hand-edit them. The repository root `AGENTS.md` is the authoritative list of
+bundle and package targets: see its "Source and generated targets" section and
+target table. Do not keep a copy of that list here, because it goes stale as targets
+are added.
+
+Source catalogs such as `.opencode-plugin/marketplace.json` are not generated. The
+`bundle-release` workflow maintains them.
 
 Make all source changes under `ycc/` and let the generators produce the bundles.
 
