@@ -144,6 +144,16 @@ for bundle in claude codex cursor opencode omp agents antigravity muse; do
   got="$(cd "$repo" && env -u OPENCODE -u OMPCODE -u CLAUDECODE -u CODEX_THREAD_ID -u CURSOR_AGENT YCC_WORKTREE_ROOT="rel/wt" bash "${scripts}/setup-worktree.sh" parent "$name" feat-three 2>/dev/null)"
   assert_eq "$bundle relative override" "${canon}/rel/wt/${name}-feat-three" "$got"
 
+  # Root change with feat-one still checked out under the old root (YAN-1148):
+  # setup fails with a clear message naming the existing checkout.
+  if moved_err="$(cd "$repo" && env -u OPENCODE -u OMPCODE -u CLAUDECODE -u CODEX_THREAD_ID -u CURSOR_AGENT YCC_WORKTREE_ROOT="moved/wt" bash "${scripts}/setup-worktree.sh" parent "$name" feat-one 2>&1 >/dev/null)"; then
+    fail "$bundle root change: expected failure"
+  elif grep -qF "already checked out at '${expected_path}'" <<<"$moved_err"; then
+    pass "$bundle root change names existing checkout"
+  else
+    fail "$bundle root change message: $moved_err"
+  fi
+
   # ~ override
   got="$(cd "$repo" && env -u OPENCODE -u OMPCODE -u CLAUDECODE -u CODEX_THREAD_ID -u CURSOR_AGENT HOME="${SCRATCH}/home" YCC_WORKTREE_ROOT="~/wt" bash -c 'source "$1"; ycc_worktree_root' _ "${scripts}/worktree-paths.sh")"
   assert_eq "$bundle ~ override" "${SCRATCH}/home/wt" "$got"

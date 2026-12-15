@@ -116,7 +116,11 @@ root named for that runtime. Each worktree keeps the name
 override values are resolved against the active repo root. **Migration
 (YAN-1111):** worktrees created under the retired roots (`~/.claude-worktrees/`,
 `<repo-root>/.config/opencode/worktrees/`) are neither migrated nor removed —
-only new worktrees use the per-runtime roots.
+only new worktrees use the per-runtime roots. If a feature branch is still
+checked out under an earlier root (for example `.agents/worktrees` before
+Cursor detection, YAN-1148), `setup-worktree.sh parent` stops and names that
+checkout instead of creating a second one; reuse it with `YCC_WORKTREE_ROOT`
+or remove it after saving its work.
 
 #### Native harness worktree placement (verified)
 
@@ -153,16 +157,19 @@ except where noted:
   developers.openai.com/codex/app/worktrees redirects to.)
 - **Cursor**: Cursor's docs (cursor.com/docs now redirects to docs.grok.com)
   place Agents Window worktrees under a machine-wide worktree root outside the
-  repository (the page does not name it; earlier Cursor CLI docs gave
-  `~/.cursor/worktrees/`) and CLI `-w/--worktree` worktrees under
-  `~/.grok/worktrees/<repo>/<name>`. They document setup
+  repository; the page does not name it. Earlier Cursor CLI docs gave
+  `~/.cursor/worktrees/` for `-w/--worktree`; the redirected Terminal UI page
+  now documents `grok -w` worktrees under `~/.grok/worktrees/<repo>/<name>`.
+  They document setup
   (`.cursor/worktrees.json`) and cleanup settings
   (`cursor.worktreeMaxCount`, default 25 per machine;
   `cursor.worktreeCleanupIntervalHours`), but no placement setting. Cleanup
   re-discovers the whole root and can delete any worktree in it, including
   ones made with `git worktree add`, regardless of uncommitted work. ycc's
-  `.cursor/worktrees` root applies to skill-managed worktrees only and sits
-  outside that root. (Verified against the docs.grok.com Agents Window and
+  `.cursor/worktrees` root applies to skill-managed worktrees only. It sits
+  outside that root when the repo root is the main checkout; run inside a
+  Cursor-managed worktree, it nests in that worktree and so inside Cursor's
+  cleanup scope. (Verified against the docs.grok.com Agents Window and
   Terminal UI worktree pages.)
 - **OMP**: task isolation (`isolated: true`, off by default via
   `task.isolation.enabled`) and `omp worktree add|list|clear` use the

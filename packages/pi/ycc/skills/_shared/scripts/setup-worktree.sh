@@ -68,6 +68,30 @@ _worktree_branch() {
   '
 }
 
+# Return the path of the worktree that has refs/heads/<branch> checked out,
+# if any. Uses `git worktree list --porcelain` output.
+_branch_worktree_path() {
+  local ref="refs/heads/$1"
+  git worktree list --porcelain 2>/dev/null | awk -v r="$ref" '
+    /^worktree / { cur = substr($0, 10) }
+    /^branch /   { if (substr($0, 8) == r) { print cur; exit } }
+  '
+}
+
+# Fail with a clear message when <branch> is already checked out somewhere
+# other than <path>, e.g. under a previous worktree root (YAN-1148). Git would
+# otherwise refuse `git worktree add` with a raw error.
+_require_branch_free() {
+  local branch="$1"
+  local path="$2"
+  local existing
+  existing="$(_branch_worktree_path "$branch")"
+  if [[ -n "$existing" && "$existing" != "$path" ]]; then
+    _error "branch '${branch}' is already checked out at '${existing}' (expected '${path}'); the worktree root may have changed. Reuse it with YCC_WORKTREE_ROOT='$(dirname "$existing")', or remove that worktree after saving its work"
+    exit 1
+  fi
+}
+
 # ---------------------------------------------------------------------------
 # Mode: parent (feature worktree)
 # ---------------------------------------------------------------------------
@@ -114,6 +138,8 @@ setup_parent() {
       exit 1
     fi
   fi
+
+  _require_branch_free "$branch" "$parent_path"
 
   if [[ -n "$base_ref" ]]; then
     if ! git rev-parse --verify "refs/heads/${base_ref}" >/dev/null 2>&1; then
