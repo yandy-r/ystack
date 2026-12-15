@@ -57,11 +57,6 @@ def _rules(profile: dict[str, Any], groups: list[str]) -> list[Rule]:
     return [rule for group in groups for rule in profile["groups"].get(group, [])]
 
 
-def entry_rule_paths(profile: dict[str, Any], groups: list[str]) -> list[list[str]]:
-    """Container paths of the selected groups' map-shaped rules."""
-    return [list(rule["path"]) for rule in _rules(profile, groups) if rule["policy"] in ENTRY_POLICIES]
-
-
 def marketplace_of(name: str) -> str | None:
     """Text after the last ``@`` of a ``plugin@marketplace`` name; ``None`` without one."""
     _, at, marketplace = name.rpartition("@")

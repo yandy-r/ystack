@@ -168,14 +168,6 @@ def plugins_of(config: dict[str, Any], path: Path) -> list[Any]:
     return list(plugins)
 
 
-def loads_package(path: Path) -> bool:
-    """True when ``path`` (JSONC) lists a ycc-opencode plugins item; unreadable counts as no."""
-    try:
-        return any(is_ycc_package(item) for item in plugins_of(load_config(path), path))
-    except (OSError, ValueError, MergeError):
-        return False
-
-
 def state_key(path: Path) -> str:
     return f"{STATE_PROFILE}:{path}"
 
