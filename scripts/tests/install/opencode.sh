@@ -13,13 +13,10 @@ OC_LOCAL="file://${REPO_ROOT}/packages/opencode/ycc-opencode"
 OC_VERSION="$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["version"])' "${REPO_ROOT}/ycc/.claude-plugin/plugin.json")"
 OC_REPO="${OC_PKG}@${OC_VERSION}"
 
-# Stub npm so the package check (opencode_package.py check) is deterministic:
-# OC_NPM_VIEW is what 'npm view' prints (empty: lookup fails). lib.sh stubs
-# opencode; OC_OPENCODE_VERSION is what 'opencode --version' prints.
+# Log npm calls next to lib.sh's opencode stub: the base step needs neither CLI.
 cat > "${STUB_BIN}/npm" <<'SH'
 #!/usr/bin/env bash
-[[ "$1" == view && -n "${OC_NPM_VIEW:-}" ]] || exit 1
-printf '%s\n' "${OC_NPM_VIEW}"
+printf 'npm %s\n' "$*" >> "${CLAUDE_STUB_LOG}"
 SH
 chmod +x "${STUB_BIN}/npm"
 
@@ -117,7 +114,7 @@ assert_not_contains "${INSTALL_OUT}" "DEPRECATED" "the MCP deprecation notice pr
 echo "== install.sh opencode base: repo entry and stale entries =="
 
 home="$(new_home)"
-OC_NPM_VIEW="${OC_VERSION}" install_must_succeed "${home}" install --target opencode --mode repo
+install_must_succeed "${home}" install --target opencode --mode repo
 cfg="${home}/.config/opencode/opencode.json"
 if [[ "$(oc_plugins "${cfg}")" == "\"${OC_REPO}\"" ]]; then ok "repo mode writes ${OC_REPO}"; else ko "repo mode writes ${OC_REPO}" "$(cat "${cfg}")"; fi
 assert_not_contains "${INSTALL_OUT}" "generate-opencode-package" "repo mode builds nothing"
@@ -175,18 +172,14 @@ assert_contains "$(cat "${home}/dotfiles.json")" "{}" "a symlinked config is nev
 if [[ -L "${home}/.config/opencode/opencode.json" ]]; then ok "a symlinked config keeps the link"; else ko "a symlinked config keeps the link"; fi
 assert_contains "${INSTALL_OUT}" "agents install complete" "a refused opencode config does not abort later targets"
 
-echo "== install.sh opencode base: package check =="
+echo "== install.sh opencode base: no package probe =="
 
-home="$(new_home)"
-OC_NPM_VIEW="" install_must_succeed "${home}" install --target opencode --mode repo
-assert_contains "${INSTALL_OUT}" "could not confirm ${OC_REPO} is published" "repo mode reports an unconfirmed release"
-assert_contains "${INSTALL_OUT}" "not confirmed loadable yet" "an unconfirmed release warns instead of failing"
-OC_NPM_VIEW="${OC_VERSION}" install_must_succeed "${home}" install --target opencode --mode repo
-assert_not_contains "${INSTALL_OUT}" "not confirmed loadable yet" "a confirmed release prints no loadability warning"
-
-home="$(new_home)"
-OC_OPENCODE_VERSION="2.0.12" install_must_succeed "${home}" install --target opencode
-assert_contains "${INSTALL_OUT}" "opencode 2.0.12 cannot load" "an old opencode is reported"
+for mode in local repo; do
+    home="$(new_home)"
+    install_must_succeed "${home}" install --target opencode --mode "${mode}"
+    calls="$(grep -E '^(npm|opencode) ' "${home}/claude-calls.log" 2>/dev/null || true)"
+    if [[ -z "${calls}" ]]; then ok "${mode} mode runs neither npm nor opencode"; else ko "${mode} mode runs neither npm nor opencode" "${calls}"; fi
+done
 
 echo "== install.sh opencode: pre-native copies are left alone =="
 
