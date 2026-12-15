@@ -90,19 +90,22 @@ After scaffolding any surface, always run these in order:
 chmod +x .opencode-plugin/skills/<name>/scripts/*.sh
 ```
 
-Do not skip `./scripts/sync.sh`. The generated bundles under `.cursor-plugin/`,
-`.codex-plugin/`, and `.opencode-plugin/` go stale immediately when `ycc/` changes.
+Do not skip `./scripts/sync.sh`. Every generated bundle and package goes stale
+immediately when `ycc/` changes.
 
 ---
 
 ## Never Edit — Generated Targets
 
-The following paths are **regenerated** by `./scripts/sync.sh`. Do not hand-edit them:
+`./scripts/sync.sh` regenerates every runtime bundle and package from `ycc/`, plus
+generated files such as `docs/inventory.json` and `.cursor-plugin/marketplace.json`.
+Do not hand-edit them. The repository root `AGENTS.md` is the authoritative list of
+bundle and package targets: see its "Source and generated targets" section and
+target table. Do not keep a copy of that list here, because it goes stale as targets
+are added.
 
-- `.cursor-plugin/**`
-- `.codex-plugin/**`
-- `.opencode-plugin/**`
-- `docs/inventory.json`
+The Claude plugin manifest and marketplace catalog are source files, not generated
+ones. The `bundle-release` workflow maintains them.
 
 Make all source changes under `ycc/` and let the generators produce the bundles.
 
