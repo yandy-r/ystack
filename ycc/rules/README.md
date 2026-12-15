@@ -3,8 +3,8 @@
 This tree supplies Cursor rule content, generated as `packages/cursor/ycc-rules/rules/**/*.mdc`,
 and OMP rule content, generated as flat `packages/omp/ycc-rules/rules/ycc-*.md`.
 No Claude, Codex or opencode rules generator/installer loads this tree as rules.
-Exception: the `hooks-workflow` skill reads `common/hooks.md` and language `hooks.md`
-as hook-configuration inputs across targets. These live inputs are retained for
+Exception: the `hooks-workflow` skill reads the `json hook-commands` block of
+`common/hooks.md` and language `hooks.md` as hook-configuration inputs across targets. These live inputs are retained for
 supported stacks, but **no hooks.md is emitted to Cursor**: the source recommendations
 are not native Cursor hooks.
 

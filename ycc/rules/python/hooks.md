@@ -8,12 +8,27 @@ description: When working on Python files, apply hook configuration and formatte
 
 # Python Hooks
 
-## PostToolUse Hooks
+## Hook commands
 
-Configure in `~/.claude/settings.json`:
+`hooks-workflow` reads only the `json hook-commands` block below. Each entry has an
+`event` (`PreToolUse`, `PostToolUse` or `Stop`), a tool `matcher` (empty for `Stop`) and
+a shell `command`. Claude passes the tool input as JSON on stdin, so per-file commands
+read `tool_input.file_path` with `jq`. Commands use project-local tools.
 
-- **black/ruff**: Auto-format `.py` files after edit
-- **mypy/pyright**: Run type checking after editing `.py` files
+```json hook-commands
+[
+  {
+    "event": "PostToolUse",
+    "matcher": "Write|Edit|MultiEdit",
+    "command": "jq -r '.tool_input.file_path // empty | select(test(\"\\\\.pyi?$\"))' | while IFS= read -r f; do ruff format \"$f\"; done"
+  },
+  {
+    "event": "PostToolUse",
+    "matcher": "Write|Edit|MultiEdit",
+    "command": "jq -r '.tool_input.file_path // empty | select(test(\"\\\\.pyi?$\"))' | while IFS= read -r f; do ruff check --fix \"$f\"; done"
+  }
+]
+```
 
 ## Warnings
 

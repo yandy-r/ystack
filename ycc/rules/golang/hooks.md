@@ -9,10 +9,24 @@ description: When working on Go files, apply hook configuration and formatter/li
 
 # Go Hooks
 
-## PostToolUse Hooks
+## Hook commands
 
-Configure in `~/.claude/settings.json`:
+`hooks-workflow` reads only the `json hook-commands` block below. Each entry has an
+`event` (`PreToolUse`, `PostToolUse` or `Stop`), a tool `matcher` (empty for `Stop`) and
+a shell `command`. Claude passes the tool input as JSON on stdin, so per-file commands
+read `tool_input.file_path` with `jq`. Commands use project-local tools.
 
-- **gofmt/goimports**: Auto-format `.go` files after edit
-- **go vet**: Run static analysis after editing `.go` files
-- **staticcheck**: Run extended static checks on modified packages
+```json hook-commands
+[
+  {
+    "event": "PostToolUse",
+    "matcher": "Write|Edit|MultiEdit",
+    "command": "jq -r '.tool_input.file_path // empty | select(test(\"\\\\.go$\"))' | while IFS= read -r f; do gofmt -w \"$f\"; done"
+  },
+  {
+    "event": "Stop",
+    "matcher": "",
+    "command": "go vet ./..."
+  }
+]
+```

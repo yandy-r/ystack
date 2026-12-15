@@ -8,11 +8,15 @@
 #   ${REPO_ROOT}/ycc/skills/hooks-workflow/references/templates/cursor-rule-fragment.mdc.tmpl
 #   ${REPO_ROOT}/ycc/skills/hooks-workflow/references/templates/codex-config-fragment.toml.tmpl
 #
-# Templates use these placeholders (replaced via sed chains):
+# Commands come from the single ```json hook-commands block in each hooks.md:
+# a JSON array of {"event", "matcher", "command"} objects. A file with no block
+# contributes no commands.
+#
+# Templates use these placeholders:
 #   {{LANGUAGE}}  — the resolved language name (e.g. python, golang, typescript)
 #   {{EVENT}}     — the hook event name (PreToolUse, PostToolUse, Stop)
-#   {{COMMAND}}   — the command string extracted from the rules file
-#   {{MATCHER}}   — the tool/file matcher pattern (empty string if none)
+#   {{COMMAND}}   — the command (JSON/TOML string-escaped for claude and codex)
+#   {{MATCHER}}   — the tool matcher pattern (empty string if none)
 #
 # Exit codes: 0 success, 1 unsupported event/target, 2 usage error.
 
@@ -260,201 +264,138 @@ if [[ ${#unsupported_events[@]} -gt 0 && "$TARGET" != "codex" ]]; then
 fi
 
 # ---------------------------------------------------------------------------
-# Parse hook recommendations from rules files
-# Output: tab-separated lines of  <event>\t<type>:<body>
-#   type = "command" (fenced code line) or "advisory" (section header text)
+# Parse the `json hook-commands` block of each rules file and render the
+# target output. Python does both so the Claude JSON and Codex TOML are built
+# by real serializers and validated before they are printed.
 # ---------------------------------------------------------------------------
 
-parse_hooks_file() {
-  local filepath="$1"
-  local current_event="" in_fence=false fence_buf="" header_text=""
+case "$TARGET" in
+  claude) TMPL_FILE="$CLAUDE_TMPL" ;;
+  cursor) TMPL_FILE="$CURSOR_TMPL" ;;
+  codex)  TMPL_FILE="$CODEX_TMPL" ;;
+esac
+if [[ ! -f "$TMPL_FILE" ]]; then
+  echo "build-hook-config.sh: template missing: $TMPL_FILE" >&2
+  exit 2
+fi
 
-  while IFS= read -r line || [[ -n "$line" ]]; do
-    if [[ "$line" =~ ^##[[:space:]]+(PreToolUse|PostToolUse|Stop)([[:space:]].*)?$ ]]; then
-      # Flush previous event that had no fenced commands
-      if [[ -n "$current_event" && -z "$fence_buf" && -n "$header_text" ]]; then
-        printf '%s\tadvisory:%s\n' "$current_event" "$header_text"
-      fi
-      current_event="${BASH_REMATCH[1]}"
-      header_text="${line#\#\# }"
-      fence_buf=""
-      in_fence=false
-      continue
-    fi
-
-    [[ -z "$current_event" ]] && continue
-
-    if [[ "$line" =~ ^\`\`\` ]]; then
-      if [[ "$in_fence" == "false" ]]; then
-        in_fence=true
-        fence_buf=""
-      else
-        # Emit non-empty fence lines as commands
-        while IFS= read -r cmd || [[ -n "$cmd" ]]; do
-          cmd="${cmd#"${cmd%%[![:space:]]*}"}"   # ltrim
-          cmd="${cmd%"${cmd##*[![:space:]]}"}"   # rtrim
-          [[ -n "$cmd" ]] && printf '%s\tcommand:%s\n' "$current_event" "$cmd"
-        done <<< "$fence_buf"
-        fence_buf="nonempty"   # sentinel: fence was closed
-        in_fence=false
-      fi
-      continue
-    fi
-
-    [[ "$in_fence" == "true" ]] && fence_buf="${fence_buf}${line}"$'\n'
-  done < "$filepath"
-
-  # Trailing event with no fenced commands
-  if [[ -n "$current_event" && "$fence_buf" != "nonempty" && -n "$header_text" ]]; then
-    printf '%s\tadvisory:%s\n' "$current_event" "$header_text"
-  fi
-}
-
-declare -a ALL_RECS=()
-for src in "$COMMON_HOOKS_FILE" "$LANG_HOOKS_FILE"; do
-  [[ -z "$src" ]] && continue
-  while IFS= read -r rec || [[ -n "$rec" ]]; do
-    [[ -n "$rec" ]] && ALL_RECS+=("$rec")
-  done < <(parse_hooks_file "$src")
+VERDICT_ARGS=()
+for ev in "${EVENTS[@]}"; do
+  VERDICT_ARGS+=("${ev}=${EVENT_VERDICT[$ev]}")
 done
 
-echo "build-hook-config.sh: extracted ${#ALL_RECS[@]} recommendation(s)" >&2
-
-declare -a FILTERED_RECS=()
-for rec in "${ALL_RECS[@]}"; do
-  rec_event="${rec%%$'\t'*}"
-  [[ "$EVENT" == "all" || "$rec_event" == "$EVENT" ]] && FILTERED_RECS+=("$rec")
-done
-
-# ---------------------------------------------------------------------------
-# Template rendering: apply {{PLACEHOLDER}} substitutions via sed chains
-# ---------------------------------------------------------------------------
-
-render_template() {
-  local tmpl_file="$1" lang="$2" ev="$3" cmd="$4" matcher="$5"
-  python3 - "$tmpl_file" "$lang" "$ev" "$cmd" "$matcher" <<'PYEOF'
+render_hook_config() {
+  python3 - "$TARGET" "$LANGUAGE" "$TMPL_FILE" "$COMMON_HOOKS_FILE" "$LANG_HOOKS_FILE" \
+    "${VERDICT_ARGS[@]}" <<'PYEOF'
+import json
+import re
 import sys
-tmpl_file, lang, ev, cmd, matcher = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4], sys.argv[5]
-with open(tmpl_file, 'r') as f:
-    text = f.read()
-text = text.replace('{{LANGUAGE}}', lang)
-text = text.replace('{{EVENT}}', ev)
-text = text.replace('{{COMMAND}}', cmd)
-text = text.replace('{{MATCHER}}', matcher)
-sys.stdout.write(text)
+
+target, language, tmpl_file, common_file, lang_file = sys.argv[1:6]
+verdicts = dict(arg.split("=", 1) for arg in sys.argv[6:])
+events = list(verdicts)
+VALID_EVENTS = ("PreToolUse", "PostToolUse", "Stop")
+FENCE = re.compile(r"^```json hook-commands[ \t]*\n(.*?)^```[ \t]*$", re.M | re.S)
+
+
+def die(msg):
+    print(f"build-hook-config.sh: {msg}", file=sys.stderr)
+    sys.exit(2)
+
+
+def load_entries(path):
+    with open(path, encoding="utf-8") as fh:
+        blocks = FENCE.findall(fh.read())
+    if not blocks:
+        return []
+    if len(blocks) > 1:
+        die(f"{path}: more than one json hook-commands block")
+    try:
+        data = json.loads(blocks[0])
+    except json.JSONDecodeError as exc:
+        die(f"{path}: json hook-commands block is not valid JSON: {exc}")
+    if not isinstance(data, list):
+        die(f"{path}: json hook-commands block must be a JSON array")
+    for i, entry in enumerate(data):
+        if not isinstance(entry, dict) or set(entry) != {"event", "matcher", "command"}:
+            die(f"{path}: json hook-commands entry {i} must have exactly event, matcher and command")
+        if entry["event"] not in VALID_EVENTS:
+            die(f"{path}: json hook-commands entry {i} has unknown event {entry['event']!r}")
+        if not isinstance(entry["matcher"], str) or not isinstance(entry["command"], str) \
+                or not entry["command"].strip():
+            die(f"{path}: json hook-commands entry {i} needs a string matcher and a non-empty command")
+    return data
+
+
+entries = []
+for src in (common_file, lang_file):
+    if src:
+        entries.extend(load_entries(src))
+entries = [e for e in entries if e["event"] in verdicts]
+print(f"build-hook-config.sh: extracted {len(entries)} hook command(s)", file=sys.stderr)
+
+with open(tmpl_file, encoding="utf-8") as fh:
+    template = fh.read()
+
+
+def render(ev, cmd, matcher, escape):
+    text = template.replace("{{LANGUAGE}}", language).replace("{{EVENT}}", ev)
+    return text.replace("{{COMMAND}}", escape(cmd)).replace("{{MATCHER}}", escape(matcher))
+
+
+def quoted_body(value):
+    # A JSON string body is also a valid TOML basic-string body.
+    return json.dumps(value)[1:-1]
+
+
+out = []
+if target == "claude":
+    hooks = {}
+    for ev in events:
+        if verdicts[ev] == "unsupported":
+            continue
+        hooks[ev] = [json.loads(render(ev, e["command"], e["matcher"], quoted_body))
+                     for e in entries if e["event"] == ev]
+    out.append(json.dumps({"hooks": hooks}, indent=2))
+elif target == "cursor":
+    out.append("<!-- hooks-workflow: advisory — Cursor does not execute hooks natively. "
+               "See target-capability-matrix.md -->")
+    for ev in events:
+        if verdicts[ev] == "unsupported":
+            out.append(f"<!-- HOOKS.{ev} is unsupported on cursor. No config emitted. -->")
+            continue
+        evs = [e for e in entries if e["event"] == ev]
+        cmds = "\n".join(e["command"] for e in evs) or f"# No {ev} hook commands for {language}."
+        matchers = ", ".join(sorted({e["matcher"] for e in evs if e["matcher"]}))
+        out.append(render(ev, cmds, matchers, str).rstrip("\n"))
+else:
+    out.append("# Advisory only — Codex hooks are under development; "
+               "verify support in the installed CLI.\n")
+    for ev in events:
+        evs = [e for e in entries if e["event"] == ev]
+        if not evs:
+            out.append(f"# No {ev} hook commands for {language}.\n")
+        for e in evs:
+            out.append(render(ev, e["command"], e["matcher"], quoted_body))
+    try:
+        import tomllib
+    except ModuleNotFoundError:
+        tomllib = None
+    if tomllib is not None:
+        try:
+            tomllib.loads("\n".join(out))
+        except tomllib.TOMLDecodeError as exc:
+            die(f"rendered Codex TOML does not parse: {exc}")
+
+sys.stdout.write("\n".join(out).rstrip("\n") + "\n")
 PYEOF
-}
-
-# Collect per-event command/advisory lines into a single string
-collect_ev_block() {
-  local target_ev="$1" entry_type entry_body rec rev_val
-  local block=""
-  for rec in "${FILTERED_RECS[@]}"; do
-    [[ "${rec%%$'\t'*}" != "$target_ev" ]] && continue
-    rev_val="${rec#*$'\t'}"
-    entry_type="${rev_val%%:*}"
-    entry_body="${rev_val#*:}"
-    case "$entry_type" in
-      command)  block="${block}${entry_body}"$'\n' ;;
-      advisory) block="${block}# ${entry_body}"$'\n' ;;
-    esac
-  done
-  printf '%s' "$block"
-}
-
-# ---------------------------------------------------------------------------
-# Build output per target
-# ---------------------------------------------------------------------------
-
-build_claude_output() {
-  if [[ ! -f "$CLAUDE_TMPL" ]]; then
-    echo "build-hook-config.sh: template missing: $CLAUDE_TMPL" >&2
-    exit 2
-  fi
-
-  declare -A ev_json
-  for ev in "${EVENTS[@]}"; do
-    ev_json["$ev"]=""
-  done
-
-  for rec in "${FILTERED_RECS[@]}"; do
-    rev_event="${rec%%$'\t'*}"
-    rev_val="${rec#*$'\t'}"
-    entry_type="${rev_val%%:*}"
-    entry_body="${rev_val#*:}"
-    [[ "$entry_type" != "command" ]] && continue
-
-    local escaped_cmd
-    escaped_cmd="$(printf '%s' "$entry_body" | sed 's/\\/\\\\/g; s/"/\\"/g')"
-    local rendered
-    rendered="$(render_template "$CLAUDE_TMPL" "$LANGUAGE" "$rev_event" "$escaped_cmd" "")"
-    ev_json["$rev_event"]+="${rendered}"$'\n'
-  done
-
-  printf '{\n'
-  printf '  "hooks": {\n'
-  local first_ev=true
-  for ev in "${EVENTS[@]}"; do
-    [[ "${EVENT_VERDICT[$ev]}" == "unsupported" ]] && continue
-    [[ "$first_ev" == "false" ]] && printf ',\n'
-    first_ev=false
-    printf '    "%s": [\n' "$ev"
-    local entries="${ev_json[$ev]:-}"
-    local first_entry=true
-    if [[ -n "$entries" ]]; then
-      while IFS= read -r entry_line || [[ -n "$entry_line" ]]; do
-        [[ -z "$entry_line" ]] && continue
-        [[ "$first_entry" == "false" ]] && printf ',\n'
-        first_entry=false
-        printf '%s' "$entry_line"
-      done <<< "$entries"
-      printf '\n'
-    fi
-    printf '    ]'
-  done
-  printf '\n  }\n'
-  printf '}\n'
-}
-
-build_cursor_output() {
-  if [[ ! -f "$CURSOR_TMPL" ]]; then
-    echo "build-hook-config.sh: template missing: $CURSOR_TMPL" >&2
-    exit 2
-  fi
-
-  printf '<!-- hooks-workflow: advisory — Cursor does not execute hooks natively. See target-capability-matrix.md -->\n'
-  for ev in "${EVENTS[@]}"; do
-    local verdict="${EVENT_VERDICT[$ev]}"
-    if [[ "$verdict" == "unsupported" ]]; then
-      printf '<!-- HOOKS.%s is unsupported on cursor. No config emitted. -->\n' "$ev"
-      continue
-    fi
-    render_template "$CURSOR_TMPL" "$LANGUAGE" "$ev" "$(collect_ev_block "$ev")" ""
-  done
-}
-
-build_codex_output() {
-  if [[ ! -f "$CODEX_TMPL" ]]; then
-    echo "build-hook-config.sh: template missing: $CODEX_TMPL" >&2
-    exit 2
-  fi
-
-  printf '# Advisory only — Codex hooks are under development; verify support in the installed CLI.\n\n'
-  for ev in "${EVENTS[@]}"; do
-    render_template "$CODEX_TMPL" "$LANGUAGE" "$ev" "$(collect_ev_block "$ev")" ""
-    printf '\n'
-  done
 }
 
 # ---------------------------------------------------------------------------
 # Generate output
 # ---------------------------------------------------------------------------
 
-case "$TARGET" in
-  claude) GENERATED_OUTPUT="$(build_claude_output)" ;;
-  cursor) GENERATED_OUTPUT="$(build_cursor_output)" ;;
-  codex)  GENERATED_OUTPUT="$(build_codex_output)" ;;
-esac
+GENERATED_OUTPUT="$(render_hook_config)"
 
 # ---------------------------------------------------------------------------
 # Force guard for codex writes

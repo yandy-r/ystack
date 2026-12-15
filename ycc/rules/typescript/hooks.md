@@ -10,14 +10,28 @@ description: When working on TypeScript/JavaScript files, apply hook configurati
 
 # TypeScript/JavaScript Hooks
 
-## PostToolUse Hooks
+## Hook commands
 
-Configure in `~/.claude/settings.json`:
+`hooks-workflow` reads only the `json hook-commands` block below. Each entry has an
+`event` (`PreToolUse`, `PostToolUse` or `Stop`), a tool `matcher` (empty for `Stop`) and
+a shell `command`. Claude passes the tool input as JSON on stdin, so per-file commands
+read `tool_input.file_path` with `jq`. Commands use project-local tools.
 
-- **Prettier**: Auto-format JS/TS files after edit
-- **TypeScript check**: Run `tsc` after editing `.ts`/`.tsx` files
-- **console.log warning**: Warn about `console.log` in edited files
+```json hook-commands
+[
+  {
+    "event": "PostToolUse",
+    "matcher": "Write|Edit|MultiEdit",
+    "command": "jq -r '.tool_input.file_path // empty | select(test(\"\\\\.[cm]?[jt]sx?$\"))' | while IFS= read -r f; do npx --no-install prettier --write \"$f\"; done"
+  },
+  {
+    "event": "Stop",
+    "matcher": "",
+    "command": "npx --no-install tsc --noEmit --pretty false"
+  }
+]
+```
 
-## Stop Hooks
+## Warnings
 
-- **console.log audit**: Check all modified files for `console.log` before session ends
+- Warn about `console.log` in edited files, and audit modified files for it before the session ends

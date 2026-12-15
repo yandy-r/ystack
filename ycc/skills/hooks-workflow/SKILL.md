@@ -126,14 +126,14 @@ context, and continue to Phase 4, which renders the advisory-only fragment
 
 ### Phase 3: Parse hook recommendations
 
-Read the resolved source file(s) from Phase 1. Extract each hook
-recommendation: the triggering event, the matcher pattern or tool name (if
-any), and the command to run. Use `Grep` if needed to locate the structured
-sections within the file.
+Hook commands live in one fenced `json hook-commands` block per source file:
+a JSON array of `{"event", "matcher", "command"}` objects. `build-hook-config.sh`
+reads only that block; the prose around it is guidance for people. A file with
+no block contributes no commands (`common/hooks.md` has none). A malformed block
+or entry makes the script exit 2 with the file and entry named.
 
-If a source file exists but contains no parseable hook recommendations, note
-this in the output and continue (there may still be advisory content worth
-emitting).
+Read the block(s) to preview what will be emitted. If no source yields a
+command for the requested events, say so; the output then has empty event lists.
 
 ### Phase 4: Invoke build-hook-config.sh
 
