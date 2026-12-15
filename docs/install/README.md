@@ -637,7 +637,7 @@ each skill and shared helper they would copy; Cursor `base` prints the
 marketplace call and the `/plugins` hint; opencode `base` previews the
 `plugins` entry it would add or replace; `remove --only base` previews on
 Claude, Codex and opencode; every OMP step previews itself (see the
-[OMP guide](omp.md)). Each preview includes the legacy cleanup it would run.
+[OMP guide](omp.md)).
 A preview never runs the bundle build: it prints
 `dry-run: <target> bundle generation ... has no preview — skipped` and previews
 against the committed bundle. Any step without a preview (such as Claude

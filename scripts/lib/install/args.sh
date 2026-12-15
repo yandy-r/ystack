@@ -55,7 +55,7 @@ case "${1:-}" in
     --help|-h) usage; exit 0 ;;
     "") usage; exit 1 ;;
     migrate)
-        err "'migrate' was removed in v6.3.0: install and sync now install the native packages and retire legacy installer state themselves"
+        err "'migrate' was removed in v6.3.0: install and sync install the native packages; see 'Upgrading From A Pre-Native Install' in docs/install/README.md for leftover pre-native state"
         shift
         err "  e.g. $(basename "$0") install $*"
         exit 1

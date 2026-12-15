@@ -616,9 +616,10 @@ commands are always `ycc:<skill>` and never collide with bare `/<skill>` command
 `/init`. The context hook does not push instructions already present in the request, so the global
 `AGENTS.md` that `install.sh --target opencode --rules` links is not injected twice.
 
-`install.sh install --target opencode` retires the copies an older ycc installer mirrored into
-`~/.config/opencode/{{skills,agents,commands,shared,ycc-sensitive-guard}}` (byte-identical ones only), so a
-stale copy cannot shadow the package.
+`install.sh install --target opencode` does not remove copies an older ycc installer mirrored into
+`~/.config/opencode/{{skills,agents,commands,shared,ycc-sensitive-guard}}`, or the
+`"./ycc-sensitive-guard"` `plugins` item and ycc `mcp.servers` entries it merged into
+`~/.config/opencode/opencode.json`. Delete them by hand, or a stale copy can shadow the package.
 Provider and variant settings (`providers`) are user configuration and are not carried by this package.
 """
     return Payload(text.encode("utf-8"))

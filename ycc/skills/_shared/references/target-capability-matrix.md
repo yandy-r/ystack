@@ -72,7 +72,7 @@ alone do not make them shipping user install paths. This does not revise the cap
 | Claude        | `ycc@ycc`, `ycc-mcp@ycc`, `ycc-hooks@ycc` (2.1.300+), `ycc-all@ycc`; `status-bar@ycc-mods`                                                    | Installs the native plugins via `claude plugin` (`mcp`/`hooks` at project scope by default, user scope with `--global`); rules, settings, statusline                                                                                                                                                                        | `ycc-agents@ycc` in v7.0.0                                                                                                          |
 | Cursor        | `ycc`, `ycc-rules`, `ycc-mcp`, `ycc-hooks` via the root `.cursor-plugin/marketplace.json` (interactive `/plugins`); hooks `sessionStart` only | Registers the marketplace and prints the `/plugins` step; `cli-config.json` settings (`--global`)                                                                                                                                                                                                                           | None                                                                                                                                |
 | Codex         | `ycc@ycc`, `ycc-mcp@ycc` via the root `.agents/plugins/marketplace.json`                                                                      | Installs both via `codex plugin add` (codex 0.160+ required); agent TOMLs, `AGENTS.md`, `config.toml`                                                                                                                                                                                                                       | `ycc-hooks` excluded (YAN-1149)                                                                                                     |
-| opencode      | `@yandy-r/ycc-opencode` npm V2 plugin (opencode `>=2.0.30`), not catalog-listed                                                               | Writes its `plugins` entry (local: `file://` checkout; repo: pinned release), retires the old file copy; `opencode.json` settings, `AGENTS.md` link                                                                                                                                                                         | None                                                                                                                                |
+| opencode      | `@yandy-r/ycc-opencode` npm V2 plugin (opencode `>=2.0.30`), not catalog-listed                                                               | Writes its `plugins` entry (local: `file://` checkout; repo: pinned release); `opencode.json` settings, `AGENTS.md` link                                                                                                                                                                                                    | None                                                                                                                                |
 | `agents`      | None                                                                                                                                          | Skills and `ycc-shared` copied into `~/.agents/`                                                                                                                                                                                                                                                                            | None planned                                                                                                                        |
 | `omp`         | `ycc@ycc`, `ycc-mcp@ycc`, `ycc-rules@ycc` via the root `.omp-plugin/marketplace.json` (omp `>=18.12.2`)                                       | `install.sh --target omp`: local export (`--mode local`) or the repository catalog (`--mode repo`) installed through `omp plugin` (user or project scope); opt-in `--rules` (`AGENTS.md`) and `--settings` (`config.yml`), user scope only                                                                                  | `ycc-hooks` and `ycc-all` excluded (herdr: `herdr integration install omp`)                                                         |
 | `pi`          | None                                                                                                                                          | None                                                                                                                                                                                                                                                                                                                        | `ycc`, `ycc-mcp`, `ycc-rules` deferred to v6.3.0 (ADR 0003, pi `>=1.2.0`); `ycc-hooks` and `ycc-all` excluded                       |
@@ -236,12 +236,9 @@ install the native `ycc-mcp@ycc` and `ycc-hooks@ycc` plugins at project scope (t
 default), declaring the `ycc` marketplace at project scope (repo mode, committed) or
 local scope (local mode) only when no visible declaration supplies it — never
 repointing an existing declaration — or at user scope with `--global`; `mods`
-registers the `ycc-mods` directory marketplace. A successful native install then
-retires proven installer-owned legacy state (standalone `~/.claude/{skills,agents}`
-copies, command wrappers, and — once the add-on is explicitly enabled in
-`~/.claude/settings.json` — the settings hook, `~/.claude/hooks` link and managed MCP
-servers). The `base` step of `remove --target claude` uninstalls `ycc@ycc` and the
-`ycc` marketplace. The `mcp`/`hooks` intents uninstall the plugin at the step's scope;
+registers the `ycc-mods` directory marketplace. The `base` step of
+`remove --target claude` uninstalls `ycc@ycc` and the `ycc` marketplace. The
+`mcp`/`hooks` intents uninstall the plugin at the step's scope;
 at project scope they remove only installer-written marketplace declarations when no
 other `@ycc` install remains.
 
@@ -252,8 +249,7 @@ Sources under `ycc/` generate `packages/cursor/ycc/{skills,agents,commands}/`,
 is copied byte-for-byte to `packages/cursor/installer-fallback/config/cli-config.json`.
 `install.sh install --target cursor` runs `agent plugin marketplace add
 https://github.com/yandy-r/ystack` (also in local mode: Cursor rejects filesystem
-marketplaces), prints the `/plugins` step naming the packages for the requested intents,
-and retires proven installer-owned copies an older installer wrote under `~/.cursor/`.
+marketplaces) and prints the `/plugins` step naming the packages for the requested intents.
 Its only other step merges `cli-config.json` (`--global`). All four native packages are
 listed in the generated root `.cursor-plugin/marketplace.json`; native installation is
 interactive (`/plugins`). See `docs/internal/cursor-native-packages.md`.
@@ -264,9 +260,7 @@ checkout (local mode) or `https://github.com/yandy-r/ystack.git` at `main` (repo
 Codex marketplace `ycc` with `codex plugin marketplace add`, and installs + enables
 `ycc@ycc` and `ycc-mcp@ycc` with `codex plugin add`, which snapshots each into
 `~/.codex/plugins/cache/ycc/<package>/<version>/`. The codex CLI 0.160+ is required; there
-is no copy fallback. It then retires proven legacy state (`ycc@local-ycc-plugins`, its links,
-cache and catalog entry, `~/.codex/skills` copies, merged `[mcp_servers]`), keeping every
-`~/.codex/agents/` file. Rerun the base install step after regenerating the bundle via
+is no copy fallback. Rerun the base install step after regenerating the bundle via
 `./scripts/sync.sh --only codex` or after clearing `~/.codex/plugins/cache/`.
 
 **INSTALL_PATH:opencode**
@@ -275,8 +269,7 @@ opencode.json) and, from it, the npm package `packages/opencode/ycc-opencode`
 (`@yandy-r/ycc-opencode`). `install.sh install --target opencode` merges one `plugins` entry
 into `~/.config/opencode/opencode.json`: `file:///<checkout>/packages/opencode/ycc-opencode` in
 local mode, `@yandy-r/ycc-opencode@<version>` in repo mode. Older ycc-opencode entries are
-replaced in place; the base step then retires the old file copy (byte-identical units,
-owned `mcp.servers`, the owned `./ycc-sensitive-guard` item). `opencode.json` settings and the
+replaced in place. `opencode.json` settings and the
 `AGENTS.md` link stay on the installer (`--settings`, `--rules`).
 
 **SKILLS:opencode**
