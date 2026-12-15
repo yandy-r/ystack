@@ -129,8 +129,8 @@ except where noted:
   and subagent `isolation: worktree` create a worktree on a new
   `worktree-<name>` branch at
   `<repo-root>/.claude/worktrees/<name>/`
-  and copy the gitignored files listed in `.worktreeinclude`. That default already matches ycc's `.claude/worktrees`
-  root; no setting other than a `WorktreeCreate` hook changes the location
+  and copy the gitignored files listed in `.worktreeinclude`. That default
+  already matches ycc's `.claude/worktrees` root; no setting other than a `WorktreeCreate` hook changes the location
   (`worktree.baseRef` picks only the base commit). The native `ycc-hooks@ycc`
   plugin (`install.sh sync --target claude --intent hooks`) installs such a
   hook (`ycc/settings/hooks/worktree-create.sh`), which keeps the same default
