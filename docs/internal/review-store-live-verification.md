@@ -71,8 +71,8 @@ was the store's `.gitignore` rule.
 | `/ycc:code-review 718 --store=local`                  | `docs/prps/reviews/pr-718-review.md`                                       | `docs(review): add review artifact for PR #718` |
 | `/ycc:review-fix 718 --store=local --severity MEDIUM` | `docs/prps/reviews/fixes/pr-718-fixes.md`, plus the review's status change | `docs(review): add fix report for PR #718`      |
 
-Both skills ran in the PR worktree, each commit held only its artifacts, and each push came
-before publishing. The paths and commit messages match v6.1.1
+Both skills ran in the PR worktree, each commit held only its artifacts, and each skill tried to
+push right after committing. The paths and commit messages match v6.1.1
 (`code-review/references/pr-procedure.md:212` and `review-fix/references/fix-report.md:29` at
 `v6.1.1`). The disabled push URL blocked each push, so code-review stopped before posting to
 GitHub. That is the v6.1.1 order: a failed push leaves the worktree and publishes nothing.
@@ -92,7 +92,7 @@ so that each runtime would not post another review on PR #718.
 ## Gaps and follow-ups
 
 - YAN-3550: Linear turns the bare `#<N>` in the review heading into a link to any pull request
-  with that number. `yan-1836 · pr-718-review` links its heading to `itcloudnetwork/cartio#718`.
+  with that number. `yan-1836 · pr-718-review` links its heading to `#718` in another repository.
 - YAN-3551: review-fix depends on the machine-local worktree path stored in the review Document.
 - YAN-3552: the code-review worktree error says "main repository" when another linked worktree
   holds the PR branch.
