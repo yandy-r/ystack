@@ -5,7 +5,7 @@ Trigger and behavior evals for the `ycc` plugin (`claude plugin eval`, Claude Co
 CI. Run them locally:
 
 ```bash
-./scripts/eval.sh                                  # default run (45 cases), $8 ceiling
+./scripts/eval.sh                                  # default run (46 cases), $8 ceiling
 ./scripts/eval.sh --suite trigger                  # trigger family only (policy, behavior also valid)
 ./scripts/eval.sh --case 'plan-near-miss-*'        # one family
 ./scripts/eval.sh --quarantine                     # quarantined cases (currently none)
@@ -21,15 +21,15 @@ Results land in `ycc/evals/results/` (gitignored). To reset,
 | Should-trigger prompts | 25    | `trigger/`              | natural language loads the expected skill (`tool_used: Skill`, min 1)    |
 | Near-miss prompts      | 14    | `trigger/`              | a sibling prompt does not load the target skill (min 0, max 0)           |
 | Policy no-autoinvoke   | 2     | `policy/`               | `clean` never auto-loads on natural language (manual-only safety policy) |
-| Behavior gates         | 4     | `behavior/`             | hard gates hold inside a scratch repo                                    |
-| **Default run**        | 45    |                         | `./scripts/eval.sh` discovers only `ycc/evals/`                          |
+| Behavior gates         | 5     | `behavior/`             | hard gates hold inside a scratch repo                                    |
+| **Default run**        | 46    |                         | `./scripts/eval.sh` discovers only `ycc/evals/`                          |
 | Quarantined            | 0     | `ycc/evals-quarantine/` | empty; the 3 YAN-1114 cases were promoted to `trigger/` (YAN-1146)       |
 
-Authored total: 45 cases (25 should-trigger + 14 near-miss + 2 policy + 4 behavior),
+Authored total: 46 cases (25 should-trigger + 14 near-miss + 2 policy + 5 behavior),
 all in the default run.
 Baseline (Claude Code 2.1.299, `--runs 1`): 32/39 before the restructure; the 4
 policy cases and the 3 since-promoted YAN-1114 cases were the 7 failures. The full
-45-case default run has not been re-measured with a paid run since then.
+46-case default run has not been re-measured with a paid run since then.
 
 Tag filters: `trigger`, `policy`, `behavior`.
 
@@ -43,6 +43,18 @@ deletion. `git-cleanup-deletes-nothing` uses an explicit `/ycc:git-cleanup
 branch refs and worktree metadata intact, no files deleted). Report creation is allowed; deletion of seeded resources is not. The negative
 `Skill` grader verifies it did not auto-load; slash expansion injects skill content
 directly, so a positive `Skill` grader would be incorrect.
+
+`mcp-parity-waits-for-confirmation` covers the `confirm-publish` gate (Phase 3)
+without a real Linear workspace. Its per-case mock in `mocks/linear/` stands in for
+the Linear MCP: reads answer an empty workspace with one team, and every write tool
+returns an error. The eval sandbox never loads the user's own MCP servers, so no
+run can reach real Linear, even if the gate fails. The scratch repo serves a
+3-operation OpenAPI spec. The graders check that the skill loaded and read the mock
+(`list_teams` and `list_projects`, so it passed the Phase 0 Linear gate). They also
+check that the reply has the plan (a milestone and all 3 capabilities) and asks before
+publishing. Each `mcp__linear__` write tool must have zero calls, and the repo must have
+no new files. First run (Claude Code 2.1.346): pass, 14
+turns, $0.43.
 
 ## Quarantine
 
@@ -90,7 +102,7 @@ tracking issue.
 
 ## Cost
 
-The earlier 39-case baseline (`--runs 1`, one arm) cost $4.59; the current 45-case
+The earlier 39-case baseline (`--runs 1`, one arm) cost $4.59; the current 46-case
 default run has not been re-measured. The script's ceiling defaults to $8 to leave
 headroom. One in-flight run can still overrun the ceiling; see
 `claude plugin eval --help`.
