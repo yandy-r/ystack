@@ -90,19 +90,17 @@ After scaffolding any surface, always run these in order:
 chmod +x .opencode-plugin/skills/<name>/scripts/*.sh
 ```
 
-Do not skip `./scripts/sync.sh`. The generated bundles under `.cursor-plugin/`,
-`.codex-plugin/`, and `.opencode-plugin/` go stale immediately when `ycc/` changes.
+Do not skip `./scripts/sync.sh`. Every generated bundle and package goes stale
+immediately when `ycc/` changes.
 
 ---
 
 ## Never Edit — Generated Targets
 
-The following paths are **regenerated** by `./scripts/sync.sh`. Do not hand-edit them:
-
-- `.cursor-plugin/**`
-- `.codex-plugin/**`
-- `.opencode-plugin/**`
-- `docs/inventory.json`
+`./scripts/sync.sh` regenerates every runtime bundle, package, and catalog from `ycc/`.
+Do not hand-edit them. The repository root `AGENTS.md` is the authoritative list: see
+its "Source and generated targets" section and target table. Do not keep a copy of
+that list here, because it goes stale as targets are added.
 
 Make all source changes under `ycc/` and let the generators produce the bundles.
 
