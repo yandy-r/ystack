@@ -17,7 +17,6 @@ allowed-tools:
   - Bash(cat:*)
   - Bash(test:*)
   - Bash(mkdir:*)
-  - 'Bash(${CURSOR_PLUGIN_ROOT}/skills/orchestrate/scripts/*.sh:*)'
   - 'Bash(${CURSOR_PLUGIN_ROOT}/skills/_shared/scripts/setup-worktree.sh:*)'
   - 'Bash(${CURSOR_PLUGIN_ROOT}/skills/_shared/scripts/list-worktrees.sh:*)'
   - 'Bash(${CURSOR_PLUGIN_ROOT}/skills/_shared/scripts/prepare-feature-branch.sh:*)'
@@ -69,15 +68,11 @@ Strip flags from `$ARGUMENTS` and set `TEAM_FLAG=true|false`, `DRY_RUN=true|fals
 
 ## Phase 0: Task Analysis
 
-**Step 1**: run the analysis script (outputs complexity estimate, decomposition approach, likely agent types, parallel vs sequential recommendation):
+**Step 1**: scope the task: type (feature, bug, refactor, docs, infrastructure) and the components involved.
 
-```bash
-${CURSOR_PLUGIN_ROOT}/skills/orchestrate/scripts/analyze-task.sh "$TASK_DESCRIPTION"
-```
+**Step 2**: note which agents your runtime lists as available. That list is the only complete one; never assign an agent it does not show.
 
-**Step 2**: read `${CURSOR_PLUGIN_ROOT}/skills/orchestrate/references/agent-catalog.md` (agents by category, capabilities, use cases; read now, use its Contents to jump).
-
-**Step 3**: assess the task: scope (feature, bug, refactor, docs, infrastructure), components involved, complexity (Simple 1-2 agents, Medium 3-5, Complex 6+), and whether subtasks are independent or sequential.
+**Step 3**: size the task: complexity (Simple 1-2 agents, Medium 3-5, Complex 6+), and whether subtasks are independent or sequential.
 
 ## Phase 1: Task Decomposition & Team Creation
 
@@ -86,13 +81,7 @@ ${CURSOR_PLUGIN_ROOT}/skills/orchestrate/scripts/analyze-task.sh "$TASK_DESCRIPT
 **Step 5**: register standalone subtasks with `task registration`, tracking batch completion in-context. Read `references/dispatch-playbook.md` section 10 now for exact registration formats. With `DRY_RUN=true` or `PLAN_ONLY=true`, skip registration and proceed to Step 10.
 With `--team`, use the implicit session team (run label `orch-<FEATURE_SLUG>`) and register/wire every subtask up front; abort if `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1` is unset and shut down any spawned teammates on registration/wiring failure. For dry-run or plan-only, skip registration and compute the run label in memory only.
 
-**Step 6**: validate each subtask: clear specific scope, single responsibility, completable in one focused session, dependencies stated, success criteria clear, agent assignment justified. Optionally run:
-
-```bash
-if [[ -f "${CURSOR_PLUGIN_ROOT}/skills/orchestrate/scripts/validate-agents.sh" ]]; then
-  ${CURSOR_PLUGIN_ROOT}/skills/orchestrate/scripts/validate-agents.sh
-fi
-```
+**Step 6**: validate each subtask: clear specific scope, single responsibility, completable in one focused session, dependencies stated, success criteria clear, agent assignment justified.
 
 ## Phase 2: Agent Assignment
 
@@ -110,6 +99,8 @@ fi
 | Bug diagnosis            | `root-cause-analyzer`                                         |
 | Infrastructure           | `terraform-architect`, `cloudflare-architect`             |
 | DevOps/automation        | `ansible-automation-expert`, `systems-engineering-expert` |
+
+The table lists common picks, not every agent. When the runtime's list (Step 2) has a closer match, such as a language-specific developer agent for implementation or a reviewer for code review, use that one. Give subtasks that edit files to an agent that can write. When no specialist fits, use the runtime's general-purpose agent.
 
 **Step 8**: read `${CURSOR_PLUGIN_ROOT}/skills/orchestrate/references/agent-prompts.md` for standard prompt templates and the standalone coordination block before building prompts.
 With `--team`, use its Path B Team Communication section.
@@ -186,13 +177,7 @@ With `--team`, section 5 holds the Path B call shapes.
 
 ## Phase 5: Result Synthesis & Summary
 
-**Step 14**: consolidate outputs by running:
-
-```bash
-${CURSOR_PLUGIN_ROOT}/skills/orchestrate/scripts/summarize-results.sh
-```
-
-Organize agent outputs by files created, files modified, documentation added, tests created, issues encountered.
+**Step 14**: consolidate agent outputs by files created, files modified, documentation added, tests created, issues encountered.
 
 **Step 15**: integration check: no conflicting changes between agents, dependencies integrated, cross-references valid, consistent patterns and conventions.
 
@@ -209,7 +194,6 @@ Then print the completion summary using the template in `${CURSOR_PLUGIN_ROOT}/s
 
 ## Reference Index
 
-- `${CURSOR_PLUGIN_ROOT}/skills/orchestrate/references/agent-catalog.md`: read in Step 2.
 - `${CURSOR_PLUGIN_ROOT}/skills/orchestrate/references/task-breakdown.md`: read in Step 4.
 - `${CURSOR_PLUGIN_ROOT}/skills/orchestrate/references/agent-prompts.md`: read in Step 8.
 - `${CURSOR_PLUGIN_ROOT}/skills/orchestrate/references/dispatch-playbook.md`: usage block (section 1, abort path), dry-run and plan-only formats (sections 2-3, Phase 3), standalone dispatch call shapes (section 4, Step 12), final summary (section 6, Step 17), registration formats (section 10, Step 5), batch adapter (section 11, Step 12), quality checklists (section 7, Steps 6 and 15), coordination principles and patterns (section 8) and troubleshooting (section 9; read when agents conflict, batches misorder, or the task is unclear).
