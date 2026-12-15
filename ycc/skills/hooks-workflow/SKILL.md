@@ -10,7 +10,6 @@ allowed-tools:
   - Write
   - 'Bash(${CLAUDE_PLUGIN_ROOT}/skills/hooks-workflow/scripts/build-hook-config.sh:*)'
   - 'Bash(${CLAUDE_PLUGIN_ROOT}/skills/hooks-workflow/scripts/verify-hooks.sh:*)'
-  - 'Bash(${CLAUDE_PLUGIN_ROOT}/skills/_shared/scripts/report-bundle-drift.sh:*)'
 ---
 
 # hooks-workflow

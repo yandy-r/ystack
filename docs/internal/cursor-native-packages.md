@@ -101,9 +101,8 @@ Native listing/install is available: all four packages are listed in the root
 `.cursor-plugin/marketplace.json`, and installation is interactive (`/plugins`); the
 agent CLI has no non-interactive `plugin install`.
 
-Known limitation: `skills/_shared/scripts/report-bundle-drift.sh` and
-`skills/hooks-workflow/scripts/build-hook-config.sh` require canonical sources
-that installed native bundles do not contain. Run them from a
+Known limitation: `skills/hooks-workflow/scripts/build-hook-config.sh` requires
+canonical sources that installed native bundles do not contain. Run it from a
 source checkout or pass `--repo-root=/path/to/checkout`. No marketplace manifest
 is needed for checkout discovery.
 
