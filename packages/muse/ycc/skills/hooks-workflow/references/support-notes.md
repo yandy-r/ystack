@@ -106,10 +106,10 @@ a common placeholder set. Build scripts substitute these values at generation ti
   Matches the key used in the Claude Code `settings.json` hooks object and in the
   capability matrix row prefix.
 
-- `{{COMMAND}}` — the shell command string extracted from the resolved rules file. This
-  is the literal command that will be passed to `build-hook-config.sh` and written into
-  the emitted artifact. For Cursor and Codex targets, this command is advisory; it is
-  not executed by the target runtime.
+- `{{COMMAND}}` — a `command` from the `json hook-commands` block of the resolved rules
+  file. Claude and Codex templates receive it JSON/TOML string-escaped, one rendering per
+  command; the Cursor template receives the event's commands one per line. For Cursor
+  and Codex targets, this command is advisory; it is not executed by the target runtime.
 
 - `{{MATCHER}}` — the Claude Code tool matcher string (e.g. a tool name like `Bash` or
   a glob pattern). May be an empty string for events that do not scope to a specific

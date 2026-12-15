@@ -8,10 +8,24 @@ description: When working on Rust files, apply hook configuration and formatter/
 
 # Rust Hooks
 
-## PostToolUse Hooks
+## Hook commands
 
-Configure in `~/.claude/settings.json`:
+`hooks-workflow` reads only the `json hook-commands` block below. Each entry has an
+`event` (`PreToolUse`, `PostToolUse` or `Stop`), a tool `matcher` (empty for `Stop`) and
+a shell `command`. Claude passes the tool input as JSON on stdin, so per-file commands
+read `tool_input.file_path` with `jq`. Commands use project-local tools.
 
-- **cargo fmt**: Auto-format `.rs` files after edit
-- **cargo clippy**: Run lint checks after editing Rust files
-- **cargo check**: Verify compilation after changes (faster than `cargo build`)
+```json hook-commands
+[
+  {
+    "event": "Stop",
+    "matcher": "",
+    "command": "cargo fmt"
+  },
+  {
+    "event": "Stop",
+    "matcher": "",
+    "command": "cargo clippy --quiet"
+  }
+]
+```

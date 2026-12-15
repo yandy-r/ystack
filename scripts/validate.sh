@@ -256,6 +256,8 @@ run_target() {
             "${REPO_ROOT}/scripts/test-pipefail-grep-helpers.sh" || fail "test-pipefail-grep-helpers.sh"
             echo "== validate: helper root discovery =="
             "${REPO_ROOT}/scripts/test-helper-root-discovery.sh" || fail "test-helper-root-discovery.sh"
+            echo "== validate: hook config builder =="
+            "${REPO_ROOT}/scripts/test-hook-config-builder.sh" || fail "test-hook-config-builder.sh"
             echo "== validate: artifact store regressions =="
             "${REPO_ROOT}/scripts/test-artifact-store.sh" || fail "test-artifact-store.sh"
             echo "== validate: artifact store pointer helper =="
