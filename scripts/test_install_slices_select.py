@@ -233,16 +233,6 @@ class SelectionTest(unittest.TestCase):
         self.assertTrue((self.home / ".agents/ycc-shared").is_dir(), "helpers stay while skills remain")
         self.assertTrue((self.home / ".agents/skills/code-review").is_dir())
 
-    def test_dependency_warning_counts_same_run_selection(self) -> None:
-        args = ("install", "--target", "agents", "--slice", "skills", "--entries", "code-review")
-        rc, out, _ = self.run_cli(*args)
-        self.assertEqual(rc, 0)
-        self.assertIn("skill 'review-fix' is referenced by code-review", out)
-        with patch.dict(os.environ, {"YCC_PENDING_SKILLS": "review-fix"}):
-            rc, out, _ = self.run_cli(*args)
-        self.assertEqual(rc, 0)
-        self.assertNotIn("'review-fix'", out)
-
     def test_unknown_name_writes_nothing(self) -> None:
         args = ("--target", "agents", "--slice", "skills", "--entries", "code-review,nope")
         rc, out, err = self.run_cli("install", *args)
@@ -280,49 +270,45 @@ class SelectionTest(unittest.TestCase):
         self.assertNotIn("'review-fix' is referenced", out)
         self.assertFalse(self.state_file.exists())
 
-    def test_codex_agent_dependency_warning_silent_with_plugin(self) -> None:
+    def test_codex_agents_selection_prints_no_dependency_warning(self) -> None:
         args = ("install", "--target", "codex", "--slice", "agents", "--entries", "release-fix-applier")
-        rc, out, _ = self.run_cli(*args)
-        self.assertEqual(rc, 0)
-        self.assertIn("[!!]  codex: agent 'releaser' is referenced by release-fix-applier but not installed", out)
-        (self.home / ".codex/plugins/ycc").mkdir(parents=True)
         rc, out, _ = self.run_cli(*args)
         self.assertEqual(rc, 0)
         self.assertNotIn("[!!]", out)
 
-    def closure(self, target: str, *args: str) -> dict[str, list[str]]:
-        rc, out, _ = self.run_cli("closure", "--target", target, *args)
+    def closure(self, *skills: str) -> list[str]:
+        rc, out, _ = self.run_cli("closure", "--target", "agents", "--skills", ",".join(skills))
         self.assertEqual(rc, 0)
-        lines = [line.split("\t") for line in out.splitlines()]
-        return {kind: [n for n in names.split(",") if n] for kind, names in lines}
+        return [n for n in out.strip().split(",") if n]
 
     def test_closure_adds_missing_dependencies_only(self) -> None:
-        added = self.closure("agents", "--skills", "code-review", "--agents", "implementor")
-        self.assertEqual(list(added), ["skills"], "the agents target has no agents slice")
-        self.assertIn("review-fix", added["skills"])
-        self.assertNotIn("code-review", added["skills"])
-        self.assertEqual(added["skills"], sorted(added["skills"]))
+        added = self.closure("code-review")
+        self.assertIn("review-fix", added)
+        self.assertNotIn("code-review", added)
+        self.assertEqual(added, sorted(added))
         self.assertFalse(self.state_file.exists(), "closure is read-only")
-        self.assertEqual(
-            self.closure("codex", "--skills", "code-review", "--agents", "release-fix-applier"),
-            {"agents": ["releaser"]},
-        )
+
+    def test_closure_takes_only_agents_skills(self) -> None:
+        for args in (
+            ("closure", "--target", "codex", "--skills", "code-review"),
+            ("closure", "--target", "agents"),
+            ("closure", "--target", "agents", "--skills", "code-review", "--agents", "implementor"),
+        ):
+            with self.subTest(args=args), self.assertRaises(SystemExit) as caught:
+                self.run_cli(*args)
+            self.assertEqual(caught.exception.code, 2)
 
     def test_closure_skips_foreign_entries_keeps_owned(self) -> None:
         releaser = self.home / ".agents/skills/releaser"
         releaser.mkdir(parents=True)
-        added = self.closure("agents", "--skills", "backport")
-        self.assertNotIn("releaser", added["skills"])
+        added = self.closure("backport")
+        self.assertNotIn("releaser", added)
         # Skipped, but still walked: bundle-release is reachable only through releaser.
-        self.assertIn("bundle-release", added["skills"])
+        self.assertIn("bundle-release", added)
         self.state_file.parent.mkdir(parents=True)
         units = {"units": {str(releaser.parent): ["releaser"]}}
         self.state_file.write_text(json.dumps(units), encoding="utf-8")
-        self.assertIn("releaser", self.closure("agents", "--skills", "backport")["skills"])
-
-    def test_closure_adds_nothing_with_codex_plugin(self) -> None:
-        (self.home / ".codex/plugins/ycc").mkdir(parents=True)
-        self.assertEqual(self.closure("codex", "--agents", "release-fix-applier"), {"agents": []})
+        self.assertIn("releaser", self.closure("backport"))
 
 
 if __name__ == "__main__":

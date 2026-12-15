@@ -1,200 +1,126 @@
-"""``ycc:<name>`` dependencies of selected skills and agents for install_slices.py.
+"""``ycc:<name>`` skill dependencies of selected skills for install_slices.py.
 
-After a selective install, the canonical sources of the selected entries are
-scanned for ``ycc:<name>`` references so missing skills and agents can be
-reported per target (warn only).
+Only the agents target's skills slice takes a selection, so dependencies are
+skills on that target. After a selective install, the canonical sources of the
+selected skills are scanned for ``ycc:<name>`` references so missing skills
+can be reported (warn only).
 
 ``closure`` (``install_slices.py closure``, behind ``install.sh --with-deps``)
-walks the same references from a selection and names the units to add to it.
+walks the same references from a selection and names the skills to add to it.
 """
 
 from __future__ import annotations
 
 import argparse
-import os
 import re
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from pathlib import Path
 
-from slice_selection import KINDS, ContextLike, U, parse_entries, selectable
+from slice_selection import ContextLike, U, parse_entries, selectable
 
-NOUN = {"skills": "skill", "agents": "agent"}
-
-Ref = tuple[str, bool]  # (referenced name, written as '/ycc:<name>')
+TARGET = "agents"
+SLICE = "skills"
 
 
 def print_dependency_warnings(
     args: argparse.Namespace,
-    kind: str,
     conflicts: int,
     repo_root: Path,
     specs: Mapping[tuple[str, str], Sequence[U]],
     ctx: ContextLike,
 ) -> None:
-    """After a clean selective install of ``kind`` on ``args.target``, print its dependency warnings."""
-    if conflicts or args.action != "install" or args.entries is None:
+    """After a clean selective install of the agents target's skills, print its dependency warnings."""
+    if conflicts or args.action != "install" or args.entries is None or (args.target, args.slice) != (TARGET, SLICE):
         return
-    dests = {k: specs[(args.target, k)][0].dest for k in KINDS if (args.target, k) in specs}
-    lines = dependency_warnings(repo_root, ctx.home, args.target, kind, parse_entries(args.entries), ctx.state, dests)
-    for line in lines:
+    avail = Availability(ctx.home, ctx.state, specs[(TARGET, SLICE)][0].dest)
+    for line in dependency_warnings(repo_root, avail, parse_entries(args.entries)):
         print(line)
 
 
 class References:
-    """``ycc:<name>`` references in the canonical ycc skill and agent sources."""
+    """``ycc:<name>`` references to skills in the canonical ycc skill sources."""
 
     def __init__(self, repo_root: Path) -> None:
-        self.root = repo_root / "ycc"
-        self.names: dict[str, frozenset[str]] = {}
-        for kind in KINDS:
-            base = self.root / kind
-            found = (p.stem for p in base.iterdir() if not p.name.startswith((".", "_"))) if base.is_dir() else ()
-            self.names[kind] = frozenset(found)
-        everything = self.names["skills"] | self.names["agents"]
-        alternation = "|".join(sorted(map(re.escape, everything), key=len, reverse=True)) or "(?!)"
-        self.pattern = re.compile(rf"(?<![A-Za-z0-9_-])(/?)ycc:({alternation})(?![A-Za-z0-9_-])")
-        self._cache: dict[tuple[str, str], frozenset[Ref]] = {}
+        self.root = repo_root / "ycc" / "skills"
+        found = (p.name for p in self.root.iterdir() if not p.name.startswith((".", "_"))) if self.root.is_dir() else ()
+        names = frozenset(found)
+        alternation = "|".join(sorted(map(re.escape, names), key=len, reverse=True)) or "(?!)"
+        self.pattern = re.compile(rf"(?<![A-Za-z0-9_-])/?ycc:({alternation})(?![A-Za-z0-9_-])")
+        self._cache: dict[str, frozenset[str]] = {}
 
-    def of(self, kind: str, name: str) -> frozenset[Ref]:
-        key = (kind, name)
-        if key not in self._cache:
-            src = self.root / kind / name if kind == "skills" else self.root / kind / f"{name}.md"
-            files = [src] if src.is_file() else sorted(p for p in src.rglob("*") if p.is_file()) if src.is_dir() else []
-            refs: set[Ref] = set()
+    def of(self, name: str) -> frozenset[str]:
+        """Skills ``name`` references. A skill naming itself means the agent of that name, never a dependency."""
+        if name not in self._cache:
+            src = self.root / name
+            files = sorted(p for p in src.rglob("*") if p.is_file()) if src.is_dir() else []
+            refs: set[str] = set()
             for path in files:
                 try:
                     text = path.read_text(encoding="utf-8")
                 except (UnicodeDecodeError, OSError):
                     continue
-                refs.update((m.group(2), bool(m.group(1))) for m in self.pattern.finditer(text))
-            self._cache[key] = frozenset(refs)
-        return self._cache[key]
-
-    def kinds(self, ref: Ref, referrer_kind: str, referrer: str) -> list[str]:
-        """Kinds a reference may mean; a name both skill and agent satisfies either."""
-        name, slash = ref
-        kinds = [kind for kind in KINDS if name in self.names[kind]]
-        if name == referrer:
-            # A unit naming itself means the other kind of the same name, if any.
-            kinds = [kind for kind in kinds if kind != referrer_kind]
-        elif slash and "skills" in kinds:
-            kinds = ["skills"]  # '/ycc:<name>' is a slash command
-        return kinds
+                refs.update(m.group(1) for m in self.pattern.finditer(text))
+            refs.discard(name)
+            self._cache[name] = frozenset(refs)
+        return self._cache[name]
 
 
 class Availability:
-    """Whether a skill or agent is usable on one target after the install.
+    """Whether a skill is in the agents target's skills directory (recorded by ycc or present)."""
 
-    ``YCC_PENDING_SKILLS`` / ``YCC_PENDING_AGENTS`` (comma-separated, ``*`` for
-    every entry; set by the installer) name entries another slice of the same
-    run installs on this target; ``pending=False`` ignores them.
-    """
+    def __init__(self, home: Path, state: Mapping[str, list[str]], dest: str) -> None:
+        self.dest = home / dest
+        self.recorded = frozenset(state.get(str(self.dest), []))
 
-    def __init__(
-        self,
-        home: Path,
-        target: str,
-        state: Mapping[str, list[str]],
-        dests: Mapping[str, str],
-        pending: bool = True,
-    ) -> None:
-        self.home = home
-        self.state = state
-        self.dests = dests
-        self.pending = {
-            kind: set(parse_entries(os.environ.get(f"YCC_PENDING_{kind.upper()}", "") if pending else ""))
-            for kind in KINDS
-        }
-        self.plugin = target == "codex" and (home / ".codex/plugins/ycc").exists()
+    def has(self, name: str) -> bool:
+        return name in self.recorded or (self.dest / name).exists()
 
-    def has(self, kind: str, name: str) -> bool:
-        if self.plugin or name in self.pending[kind] or "*" in self.pending[kind]:
-            return True
-        dest = self.home / self.dests[kind]
-        recorded = self.state.get(str(dest), [])
-        return any(c in recorded or (dest / c).exists() for c in (name, f"{name}.md", f"{name}.toml"))
-
-    def owned(self, kind: str, name: str) -> bool:
-        """True when ycc recorded the unit in installed-units.json for this target's destination."""
-        recorded = self.state.get(str(self.home / self.dests[kind]), [])
-        return any(c in recorded for c in (name, f"{name}.md", f"{name}.toml"))
+    def owned(self, name: str) -> bool:
+        """True when ycc recorded the skill in installed-units.json for this destination."""
+        return name in self.recorded
 
 
-def dependency_warnings(
-    repo_root: Path,
-    home: Path,
-    target: str,
-    kind: str,
-    selected: Iterable[str],
-    state: Mapping[str, list[str]],
-    dests: Mapping[str, str],
-) -> list[str]:
-    """Warn lines for references the selected entries make to units missing on the target."""
-    if kind not in KINDS:
-        return []
+def dependency_warnings(repo_root: Path, avail: Availability, selected: Iterable[str]) -> list[str]:
+    """Warn lines for skills the selected skills reference that are missing on the agents target."""
     refs = References(repo_root)
-    avail = Availability(home, target, state, dests)
-    missing: dict[tuple[str, str], set[str]] = {}
-    lines: list[str] = []
+    missing: dict[str, set[str]] = {}
     for name in sorted(set(selected)):
-        for ref in sorted(refs.of(kind, name)):
-            kinds = [k for k in refs.kinds(ref, kind, name) if k in dests]
-            if kinds and not any(avail.has(k, ref[0]) for k in kinds):
-                missing.setdefault((kinds[0], ref[0]), set()).add(name)
-    for (ref_kind, ref_name), referrers in sorted(missing.items()):
-        lines.append(
-            f"[!!]  {target}: {NOUN[ref_kind]} '{ref_name}' is referenced by {', '.join(sorted(referrers))}"
-            f" but not installed — add it: ycc sync --target {target} --intent {ref_kind} --{ref_kind} {ref_name}"
-        )
-    return lines
+        for ref in sorted(refs.of(name)):
+            if not avail.has(ref):
+                missing.setdefault(ref, set()).add(name)
+    return [
+        f"[!!]  {TARGET}: skill '{ref}' is referenced by {', '.join(sorted(referrers))}"
+        f" but not installed — add it: ycc sync --target {TARGET} --intent skills --skills {ref}"
+        for ref, referrers in sorted(missing.items())
+    ]
 
 
-def closure(
-    repo_root: Path,
-    avail: Availability,
-    seeds: Mapping[str, Iterable[str]],
-    shipped: Mapping[str, Iterable[str]],
-) -> dict[str, list[str]]:
-    """Units to add to each selected kind so its ``ycc:<name>`` references resolve on the target.
+def closure(repo_root: Path, avail: Availability, seeds: Iterable[str], shipped: Iterable[str]) -> list[str]:
+    """Skills to add to ``seeds`` so their ``ycc:<name>`` references resolve on the agents target.
 
-    ``seeds`` maps each selected kind to its names; only those kinds grow, and a
-    reference to another kind is not followed. Names the target does not ship
-    (``shipped``) are ignored. A reachable unit is added when the target ships it
-    and it is not available from elsewhere, or when ycc owns it (so a sync
-    refreshes it). A unit available from elsewhere is not added, but its own
-    references are still walked. With the ycc plugin installed nothing is added.
+    Names the target does not ship (``shipped``) are ignored. A reachable skill
+    is added when it is not available from elsewhere, or when ycc owns it (so
+    a sync refreshes it). A skill available from elsewhere is not added, but
+    its own references are still walked.
     """
-    ships = {kind: frozenset(names) for kind, names in shipped.items()}
-    chosen = {kind: {n for n in names if n in ships.get(kind, ())} for kind, names in seeds.items()}
-    added: dict[str, set[str]] = {kind: set() for kind in seeds}
-    if avail.plugin:
-        return {kind: [] for kind in seeds}
+    ships = frozenset(shipped)
+    chosen = {n for n in seeds if n in ships}
+    added: set[str] = set()
     refs = References(repo_root)
-    queue = [(kind, name) for kind in seeds for name in sorted(chosen[kind])]
+    queue = sorted(chosen)
     visited = set(queue)
     while queue:
-        kind, name = queue.pop()
-        for ref in sorted(refs.of(kind, name)):
-            kinds = [k for k in refs.kinds(ref, kind, name) if k in avail.dests]
-            if any(ref[0] in chosen.get(k, ()) for k in kinds):
+        for ref in sorted(refs.of(queue.pop())):
+            if ref in visited:
                 continue
-            selected = [k for k in kinds if k in chosen]
-            if any(avail.has(k, ref[0]) and not avail.owned(k, ref[0]) for k in kinds):
-                # Available from elsewhere: never shadow it, but follow its references.
-                if not selected:
+            elsewhere = avail.has(ref) and not avail.owned(ref)
+            if not elsewhere:
+                if ref not in ships:
                     continue
-                walk = selected[0]
-            else:
-                into = [k for k in kinds if ref[0] in ships.get(k, ())]
-                if not into:
-                    continue
-                walk = into[0]
-                chosen[walk].add(ref[0])
-                added[walk].add(ref[0])
-            if (walk, ref[0]) not in visited:
-                visited.add((walk, ref[0]))
-                queue.append((walk, ref[0]))
-    return {kind: sorted(names) for kind, names in added.items()}
+                added.add(ref)
+            visited.add(ref)
+            queue.append(ref)
+    return sorted(added)
 
 
 def print_closure(
@@ -205,12 +131,8 @@ def print_closure(
     home: Path,
     state: Mapping[str, list[str]],
 ) -> int:
-    """``closure``: print ``<kind>\\t<added names>`` per selected kind the target has a slice for."""
-    raw = {"skills": args.skills, "agents": args.agents}
-    seeds = {k: parse_entries(raw[k]) for k in KINDS if raw[k] is not None and (args.target, k) in specs}
-    shipped = {k: selectable(entries_of(specs[(args.target, k)][0])) for k in seeds}
-    dests = {k: specs[(args.target, k)][0].dest for k in KINDS if (args.target, k) in specs}
-    avail = Availability(home, args.target, state, dests, pending=False)
-    for kind, names in closure(repo_root, avail, seeds, shipped).items():
-        print(f"{kind}\t{','.join(names)}")
+    """``closure``: print the skills to add, comma-separated, on one line."""
+    unit = specs[(TARGET, SLICE)][0]
+    avail = Availability(home, state, unit.dest)
+    print(",".join(closure(repo_root, avail, parse_entries(args.skills), selectable(entries_of(unit)))))
     return 0
