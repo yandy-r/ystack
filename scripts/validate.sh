@@ -33,8 +33,7 @@
 #   - json       validates .claude-plugin/marketplace.json plus ycc/.claude-plugin/plugin.json
 #   - claude     tests the generated hidden Claude package generator
 #   - *-native   checks generated native package drift, runtime policies and fixtures;
-#                Claude additionally runs optional `claude plugin validate`, while Codex
-#                checks both the legacy checkout profile and a disposable native export
+#                Claude additionally runs optional `claude plugin validate`
 #   - config     tests the managed-config merge helper and install.sh sync CLI
 #   - packages   validates the package manifest (ycc/settings/packages.json) against its schema
 #                and invariants, package graph closures, manifest/tree/catalog parity, install doc IDs,
@@ -225,16 +224,6 @@ run_config_part() {
     esac
 }
 
-# Exercise the split native catalog too, without changing the in-repo legacy
-# profile. The temporary export is complete and checked before policy validation.
-run_codex_native_export() (
-    local export_root
-    export_root="$(mktemp -d)" || exit 1
-    trap 'rm -rf "${export_root}"' EXIT
-    python3 "${REPO_ROOT}/scripts/generate_codex_plugin.py" --native-output "${export_root}" || exit 1
-    "${REPO_ROOT}/scripts/validate-codex-plugin.sh" --native-output "${export_root}" || exit 1
-)
-
 run_target() {
     case "$1" in
         inventory)
@@ -403,7 +392,6 @@ run_target() {
             python3 "${REPO_ROOT}/scripts/test_validate_codex_native.py" || fail "test_validate_codex_native.py"
             python3 "${REPO_ROOT}/scripts/test_codex_native_smoke.py" || fail "test_codex_native_smoke.py"
             python3 "${REPO_ROOT}/scripts/test_codex_agent_scope_probe.py" || fail "test_codex_agent_scope_probe.py"
-            run_codex_native_export || fail "Codex native export"
             ;;
         config)
             run_group run_config_part helpers install-sync || fail "config"

@@ -93,7 +93,7 @@ def check_package(root: Path, package: Package, version: str) -> None:
         require(child.name in allowed, child, "unexpected native package component (hooks are unsupported)")
 
 
-def check_catalog(root: Path, packages: tuple[Package, ...], *, include_unlisted: bool = True) -> None:
+def check_catalog(root: Path, packages: tuple[Package, ...]) -> None:
     path = root / generator.NATIVE_MARKETPLACE
     catalog = load_json(path)
     check_catalog_structure(catalog, path)
@@ -104,7 +104,7 @@ def check_catalog(root: Path, packages: tuple[Package, ...], *, include_unlisted
         raise ValueError(f"{path}: expected a plugins list")
     require(all(isinstance(entry, dict) for entry in entries), path, "expected plugin objects")
     names = [entry.get("name") for entry in entries]
-    expected_catalog = generator.build_native_marketplace(packages, include_unlisted=include_unlisted)
+    expected_catalog = generator.build_native_marketplace(packages)
     expected_names = {entry["name"] for entry in expected_catalog["plugins"]}
     require(
         len(names) == len(expected_names) and set(names) == expected_names,
@@ -135,54 +135,27 @@ def check_catalog(root: Path, packages: tuple[Package, ...], *, include_unlisted
     )
 
 
-def validate(root: Path, native: bool) -> None:
+def validate(root: Path) -> None:
     model = load_package_model()
     packages = generator.native_packages(model.packages)
     version = generator.native_version(model)
-    if not native and (listing_error := generator.partial_codex_listing_error(model.packages)) is not None:
-        raise ValueError(listing_error)
-    listed = generator.build_repository_marketplace(packages)["name"] == "ycc"
-    if native or listed:
-        check_catalog(root, packages, include_unlisted=native)
-        for package in packages:
-            check_package(root, package, version)
-        # Unrelated neighboring roots are deliberately outside generator ownership.
-        # Excluded model packages, however, must not leak into the native export.
-        included = {package.key for package in packages}
-        for package in model.packages:
-            runtime = model.lookup(package.key, "codex")
-            if runtime is not None and runtime.mechanism == "native" and package.key not in included:
-                path = root / ".codex-plugin" / package.key
-                require(not path.exists(), path, "ineligible native package must not be emitted")
-    else:
-        legacy_path = root / ".codex-plugin/ycc/.codex-plugin/plugin.json"
-        legacy = load_json(legacy_path)
-        require(legacy.get("version") == version, legacy_path, f"expected canonical version {version!r}")
-        require(legacy == generator.build_plugin_manifest(), legacy_path, "legacy combined manifest changed")
-        check_fields(legacy, legacy_path)
-        legacy_mcp = root / ".codex-plugin/ycc/.mcp.json"
-        check_startup_mcp(legacy_mcp, load_json(legacy_mcp))
-        catalog_path = root / generator.NATIVE_MARKETPLACE
-        legacy_catalog = load_json(catalog_path)
-        check_catalog_structure(legacy_catalog, catalog_path)
-        require(
-            legacy_catalog == generator.build_repo_marketplace(),
-            catalog_path,
-            "legacy discovered catalog changed",
-        )
-        for package in packages:
-            runtime = model.lookup(package.key, "codex")
-            if runtime is not None and set(runtime.components) == {"mcp"}:
-                check_package(root, package, version)
+    check_catalog(root, packages)
+    for package in packages:
+        check_package(root, package, version)
+    # Unrelated neighboring roots are deliberately outside generator ownership.
+    # Excluded model packages, however, must not leak into the distribution.
+    included = {package.key for package in packages}
+    for package in model.packages:
+        runtime = model.lookup(package.key, "codex")
+        if runtime is not None and runtime.mechanism == "native" and package.key not in included:
+            path = root / ".codex-plugin" / package.key
+            require(not path.exists(), path, "ineligible native package must not be emitted")
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--native-output", type=Path, help="Check an explicit external native export")
-    args = parser.parse_args()
+    argparse.ArgumentParser(description=__doc__).parse_args()
     try:
-        native = args.native_output is not None
-        validate(args.native_output if native else generator.REPO_ROOT, native)
+        validate(generator.REPO_ROOT)
     except (OSError, ValueError) as exc:
         print(f"validate_codex_native: {exc}", file=sys.stderr)
         return 1

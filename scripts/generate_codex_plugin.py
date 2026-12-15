@@ -1,12 +1,7 @@
 #!/usr/bin/env python3
-"""Generate Codex plugin metadata and listing-driven repository catalogs.
+"""Generate the native Codex packages and the repository catalog that lists them.
 
-The repository flips to the native catalog and payloads only when every
-migration package (``MIGRATION_PACKAGES``: ycc and ycc-mcp) is an included
-native Codex row with ``listed: true``. Until then the combined legacy ycc and
-local-ycc-plugins catalog stay byte-identical, and a partial listing is a
-validator error (``partial_codex_listing_error``) rather than a half flip.
-Explicit --native-output exports remain opt-in and include unlisted packages.
+--native-output writes the same distribution to a directory outside the repository.
 """
 
 from __future__ import annotations
@@ -14,7 +9,6 @@ from __future__ import annotations
 import argparse
 import json
 import os
-import shutil
 import stat
 import sys
 import tempfile
@@ -23,14 +17,7 @@ from pathlib import Path
 from typing import Any
 
 from codex_marketplace import validate_marketplace_catalog
-from generate_codex_common import (
-    CODEX_PLUGIN_CONTAINER,
-    PLUGIN_MANIFEST_PATH,
-    PLUGIN_MCP_PATH,
-    PLUGIN_ROOT,
-    SOURCE_MCP_PATH,
-    SOURCE_PLUGIN_PATH,
-)
+from generate_codex_common import CODEX_PLUGIN_CONTAINER, SOURCE_PLUGIN_PATH
 from generate_codex_mcp import CODEX_MCP_PATH, build_codex_mcp_config, write_codex_mcp_config
 from generate_codex_skills import write_tree
 from package_model import Package, PackageModel, load_package_model
@@ -39,9 +26,6 @@ REPOSITORY_URL = "https://github.com/yandy-r/ystack"
 REPO_ROOT = CODEX_PLUGIN_CONTAINER.parent
 NATIVE_MARKETPLACE = Path(".agents/plugins/marketplace.json")
 NATIVE_COMPONENTS = {frozenset({"skills", "shared"}), frozenset({"mcp"})}
-# Packages a single listed repository must ship together: the native flip is
-# all-or-nothing so the Codex installer and migration never land half of it.
-MIGRATION_PACKAGES = ("ycc", "ycc-mcp")
 
 
 def load_source_plugin() -> dict[str, Any]:
@@ -51,15 +35,13 @@ def load_source_plugin() -> dict[str, Any]:
     return payload
 
 
-def build_plugin_manifest() -> dict[str, Any]:
+def base_manifest(name: str, version: str) -> dict[str, Any]:
+    """Fields shared by every package; build_native_manifest drops the component it does not ship."""
     source = load_source_plugin()
     description = str(source.get("description") or "").replace("Claude Code", "Codex")
     author = source.get("author") or {"name": "yandy-r"}
-    version = source.get("version")
-    if not isinstance(version, str) or not version.strip():
-        raise ValueError(f"{SOURCE_PLUGIN_PATH}: missing nonempty version")
     return {
-        "name": "ycc",
+        "name": name,
         "version": version,
         "description": description,
         "author": author,
@@ -90,30 +72,6 @@ def build_plugin_manifest() -> dict[str, Any]:
     }
 
 
-def build_repo_marketplace() -> dict[str, Any]:
-    catalog = {
-        "name": "local-ycc-plugins",
-        "interface": {
-            "displayName": "Local YCC Plugins",
-        },
-        "plugins": [
-            {
-                "name": "ycc",
-                "source": {
-                    "source": "local",
-                    "path": "./plugins/ycc",
-                },
-                "policy": {
-                    "installation": "AVAILABLE",
-                    "authentication": "ON_INSTALL",
-                },
-                "category": "Productivity",
-            }
-        ],
-    }
-    return validate_marketplace_catalog(catalog)
-
-
 def native_package_roots(packages: Iterable[Package]) -> tuple[Path, ...]:
     """Own all modeled native Codex roots, including excluded/deferred packages."""
     roots = []
@@ -141,12 +99,12 @@ def native_packages(packages: Iterable[Package]) -> tuple[Package, ...]:
     return tuple(selected)
 
 
-def build_native_marketplace(packages: Iterable[Package], *, include_unlisted: bool = False) -> dict[str, Any]:
-    """Build the future catalog without reading or modifying the package model."""
+def build_native_marketplace(packages: Iterable[Package]) -> dict[str, Any]:
+    """Build the catalog of listed packages without reading or modifying the package model."""
     entries = []
     for package in native_packages(packages):
         runtime = next(entry for entry in package.runtimes if entry.runtime == "codex")
-        if not include_unlisted and not runtime.listed:
+        if not runtime.listed:
             continue
         entries.append(
             {
@@ -161,52 +119,6 @@ def build_native_marketplace(packages: Iterable[Package], *, include_unlisted: b
     return catalog
 
 
-def repository_native_enabled(packages: Iterable[Package]) -> bool:
-    """Whether the repository switches to the native catalog and payloads.
-
-    Every migration package must be an included, non-opt-in native row that is
-    listed. Partial listing keeps the legacy combined ycc payload and catalog
-    until the flip is complete.
-    """
-    rows = {}
-    for package in packages:
-        runtime = next((entry for entry in package.runtimes if entry.runtime == "codex"), None)
-        if runtime is not None:
-            rows[package.key] = runtime
-    return all(
-        key in rows
-        and rows[key].status == "included"
-        and rows[key].mechanism == "native"
-        and not rows[key].opt_in
-        and rows[key].listed
-        for key in MIGRATION_PACKAGES
-    )
-
-
-def build_repository_marketplace(packages: Iterable[Package]) -> dict[str, Any]:
-    """Return the legacy catalog until every migration package is listed."""
-    items = tuple(packages)
-    return build_native_marketplace(items) if repository_native_enabled(items) else build_repo_marketplace()
-
-
-def partial_codex_listing_error(packages: Iterable[Package]) -> str | None:
-    """Describe a partial Codex listing, or None when all or none of the flip is listed."""
-    packages = tuple(packages)
-    if repository_native_enabled(packages):
-        return None
-    listed = sorted(
-        package.key
-        for package in native_packages(packages)
-        if next(entry for entry in package.runtimes if entry.runtime == "codex").listed
-    )
-    if not listed:
-        return None
-    return (
-        f"partial Codex listing is not allowed: {listed} listed, but the native flip requires "
-        f"{list(MIGRATION_PACKAGES)} to be included, native and listed together"
-    )
-
-
 def native_version(model: PackageModel) -> str:
     source_path = REPO_ROOT / model.version_source
     source = json.loads(source_path.read_text(encoding="utf-8"))
@@ -217,9 +129,7 @@ def native_version(model: PackageModel) -> str:
 
 
 def build_native_manifest(package: Package, version: str) -> dict[str, Any]:
-    manifest = build_plugin_manifest()
-    manifest["name"] = package.key
-    manifest["version"] = version
+    manifest = base_manifest(package.key, version)
     runtime = next(entry for entry in package.runtimes if entry.runtime == "codex")
     if set(runtime.components) == {"skills", "shared"}:
         del manifest["mcpServers"]
@@ -282,8 +192,8 @@ def selected_roots(inventory: Iterable[Path], roots: tuple[Path, ...]) -> tuple[
     return tuple(root for root in roots if any(root in path.parents for path in files))
 
 
-def preflight_native_destination(dest_root: Path, roots: tuple[Path, ...] | None = None) -> Path:
-    """Reject checkout overlap and unsafe managed paths before native mutation."""
+def preflight_native_destination(dest_root: Path) -> Path:
+    """Reject an export destination that overlaps the checkout; write_all guards managed paths."""
     dest_root = dest_root.resolve()
     repo_root = REPO_ROOT.resolve()
     if dest_root == Path(dest_root.anchor):
@@ -292,11 +202,6 @@ def preflight_native_destination(dest_root: Path, roots: tuple[Path, ...] | None
         raise ValueError("native output must not overlap the repository")
     if dest_root.exists() and not dest_root.is_dir():
         raise ValueError("native output must be a directory")
-    model = load_package_model()
-    if roots is None:
-        roots = native_package_roots(model.packages)
-    selected = tuple(Path(".codex-plugin") / package.key for package in native_packages(model.packages))
-    guard_managed_paths(dest_root, (NATIVE_MARKETPLACE,), roots, selected)
     return dest_root
 
 
@@ -327,32 +232,6 @@ def prune_native_output(dest_root: Path, inventory: set[Path], roots: tuple[Path
             root.rmdir()
 
 
-def generate_native_tree(dest_root: Path, dry_run: bool = False) -> set[Path]:
-    """Export a complete, opt-in repository-shaped native distribution."""
-    model = load_package_model()
-    roots = native_package_roots(model.packages)
-    dest_root = preflight_native_destination(dest_root, roots)
-    packages = native_packages(model.packages)
-    metadata = native_metadata(model, packages)
-    metadata[NATIVE_MARKETPLACE] = build_native_marketplace(packages, include_unlisted=True)
-    inventory = set(metadata)
-    for package in packages:
-        runtime = next(entry for entry in package.runtimes if entry.runtime == "codex")
-        if set(runtime.components) == {"skills", "shared"}:
-            root = Path(".codex-plugin") / package.key
-            inventory.update(root / path for path in write_tree(dest_root / root, dry_run, native_paths=True))
-    if dry_run:
-        for rel in sorted(metadata):
-            print(f"Would write {rel}")
-        for rel in sorted(native_extras(dest_root, inventory, roots)):
-            print(f"Would remove {rel}")
-    else:
-        for rel, payload in metadata.items():
-            write_json(dest_root / rel, payload)
-        prune_native_output(dest_root, inventory, roots)
-    return inventory
-
-
 def write_json(path: Path, payload: dict[str, Any]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     serialized = json.dumps(payload, indent=2) + "\n"
@@ -364,51 +243,24 @@ def write_json(path: Path, payload: dict[str, Any]) -> None:
 
 
 def write_all(dest_root: Path, dry_run: bool) -> set[Path]:
-    """Write legacy metadata or complete model-shaped native payloads after listing."""
+    """Write every included native payload, the catalog and the Codex MCP config under ``dest_root``."""
     model = load_package_model()
     packages = native_packages(model.packages)
-    catalog = build_repository_marketplace(packages)
-    listed = catalog["name"] == "ycc"
     roots = native_package_roots(model.packages)
-    if not listed:
-        roots = tuple(root for root in roots if root != Path(".codex-plugin/ycc"))
-    metadata = native_metadata(
-        model,
-        (
-            packages
-            if listed
-            else (
-                package
-                for package in packages
-                if set(next(r for r in package.runtimes if r.runtime == "codex").components) == {"mcp"}
-            )
-        ),
-    )
-    manifest_rel = PLUGIN_MANIFEST_PATH.relative_to(REPO_ROOT)
-    mcp_rel = PLUGIN_MCP_PATH.relative_to(REPO_ROOT)
-    metadata[NATIVE_MARKETPLACE] = catalog
-    if not listed:
-        metadata[manifest_rel] = build_plugin_manifest()
-    announced = set(metadata) | {CODEX_MCP_PATH.relative_to(REPO_ROOT)}
-    if not listed:
-        announced.add(mcp_rel)
+    metadata = native_metadata(model, packages)
+    metadata[NATIVE_MARKETPLACE] = build_native_marketplace(packages)
+    mcp_config = CODEX_MCP_PATH.relative_to(REPO_ROOT)
+    announced = {*metadata, mcp_config}
     files = set(announced)
-    guard_managed_paths(dest_root, files, roots, (Path(".codex-plugin/ycc"), *selected_roots(files, roots)))
+    guard_managed_paths(dest_root, files, roots, selected_roots(files, roots))
 
-    # Skills normally arrive from generate_codex_skills during sync. Listed
-    # output must also own its relocatable skills tree for standalone and
-    # --check runs; a previously listed repository is restored to legacy paths.
-    restore_legacy = not listed and (dest_root / manifest_rel).is_file() and not (dest_root / mcp_rel).exists()
-    if restore_legacy:
-        guard_managed_paths(dest_root, (), (Path(".codex-plugin/ycc"),), ())
-    if listed:
-        for package in packages:
-            runtime = next(entry for entry in package.runtimes if entry.runtime == "codex")
-            if set(runtime.components) == {"skills", "shared"}:
-                root = Path(".codex-plugin") / package.key
-                files.update(root / path for path in write_tree(dest_root / root, dry_run, native_paths=True))
-    elif restore_legacy:
-        write_tree(dest_root / ".codex-plugin/ycc", dry_run, native_paths=False)
+    # generate_codex_skills also writes this tree during sync; owning it here keeps
+    # standalone, --check and --native-output runs complete.
+    for package in packages:
+        runtime = next(entry for entry in package.runtimes if entry.runtime == "codex")
+        if set(runtime.components) == {"skills", "shared"}:
+            root = Path(".codex-plugin") / package.key
+            files.update(root / path for path in write_tree(dest_root / root, dry_run))
 
     if dry_run:
         for path in sorted(announced):
@@ -419,18 +271,12 @@ def write_all(dest_root: Path, dry_run: bool) -> set[Path]:
 
     for rel, payload in metadata.items():
         write_json(dest_root / rel, payload)
-    if not listed:
-        mcp_path = dest_root / mcp_rel
-        mcp_path.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(SOURCE_MCP_PATH, mcp_path)
-    write_codex_mcp_config(dest_root / CODEX_MCP_PATH.relative_to(REPO_ROOT))
+    write_codex_mcp_config(dest_root / mcp_config)
     prune_native_output(dest_root, files, roots)
     return files
 
 
-def compare_files(
-    generated_root: Path, repo_root: Path, files: set[Path], *, compare_executable: bool = False
-) -> list[str]:
+def compare_files(generated_root: Path, repo_root: Path, files: set[Path]) -> list[str]:
     diffs: list[str] = []
     for rel in sorted(files):
         generated = generated_root / rel
@@ -440,7 +286,7 @@ def compare_files(
             continue
         if generated.read_bytes() != repo.read_bytes():
             diffs.append(f"drift: {rel}")
-        elif compare_executable and is_owner_executable(generated) != is_owner_executable(repo):
+        elif is_owner_executable(generated) != is_owner_executable(repo):
             diffs.append(f"executable-bit drift: {rel}")
     return diffs
 
@@ -453,16 +299,12 @@ def is_owner_executable(path: Path) -> bool:
 def run_check(repo_root: Path | None = None) -> int:
     if repo_root is None:
         repo_root = REPO_ROOT
-    model = load_package_model()
-    listed = build_repository_marketplace(model.packages)["name"] == "ycc"
-    roots = native_package_roots(model.packages)
-    if not listed:
-        roots = tuple(root for root in roots if root != Path(".codex-plugin/ycc"))
+    roots = native_package_roots(load_package_model().packages)
     with tempfile.TemporaryDirectory() as tmp:
         temp_root = Path(tmp)
         files = write_all(temp_root, dry_run=False)
-        guard_managed_paths(repo_root, files, roots, (Path(".codex-plugin/ycc"), *selected_roots(files, roots)))
-        diffs = compare_files(temp_root, repo_root, files, compare_executable=listed)
+        guard_managed_paths(repo_root, files, roots, selected_roots(files, roots))
+        diffs = compare_files(temp_root, repo_root, files)
         diffs.extend(f"extra in output: {rel}" for rel in sorted(native_extras(repo_root, files, roots)))
         if diffs:
             print(
@@ -475,22 +317,6 @@ def run_check(repo_root: Path | None = None) -> int:
     return 0
 
 
-def run_native_check(dest_root: Path) -> int:
-    roots = native_package_roots(load_package_model().packages)
-    dest_root = preflight_native_destination(dest_root, roots)
-    with tempfile.TemporaryDirectory() as tmp:
-        temp_root = Path(tmp)
-        files = generate_native_tree(temp_root)
-        diffs = compare_files(temp_root, dest_root, files, compare_executable=True)
-        diffs.extend(f"extra in output: {rel}" for rel in sorted(native_extras(dest_root, files, roots)))
-    if diffs:
-        print("Codex native output is out of date:", file=sys.stderr)
-        for diff in diffs:
-            print(f"  {diff}", file=sys.stderr)
-        return 1
-    return 0
-
-
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     modes = parser.add_mutually_exclusive_group()
@@ -499,23 +325,17 @@ def main() -> None:
     parser.add_argument(
         "--native-output",
         type=Path,
-        help="Export the split native distribution outside the repository",
+        help="Write or check the distribution in this directory, outside the repository",
     )
     args = parser.parse_args()
 
     try:
-        if args.native_output is not None:
-            if args.check:
-                sys.exit(run_native_check(args.native_output))
-            generate_native_tree(args.native_output, args.dry_run)
-            if not args.dry_run:
-                print(f"Wrote Codex native distribution under {args.native_output.resolve()}")
-        elif args.check:
-            sys.exit(run_check())
-        else:
-            write_all(REPO_ROOT, args.dry_run)
-            if not args.dry_run:
-                print(f"Wrote Codex plugin metadata under {PLUGIN_ROOT}")
+        dest_root = REPO_ROOT if args.native_output is None else preflight_native_destination(args.native_output)
+        if args.check:
+            sys.exit(run_check(dest_root))
+        write_all(dest_root, args.dry_run)
+        if not args.dry_run:
+            print(f"Wrote Codex plugins under {dest_root / CODEX_PLUGIN_CONTAINER.name}")
     except (OSError, ValueError, RuntimeError) as exc:
         print(f"generate_codex_plugin: {exc}", file=sys.stderr)
         sys.exit(2)

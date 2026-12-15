@@ -17,7 +17,6 @@ from unittest.mock import patch
 
 import codex_install as installer
 import merge_managed_config as managed_config
-from generate_codex_plugin import MIGRATION_PACKAGES
 
 MERGE_CONFIG = installer.merge_config
 SHIPPED = (
@@ -37,8 +36,6 @@ class NativeInstallSafetyTests(unittest.TestCase):
         self.home.mkdir()
         for name, value in (
             ("ROOT", self.root),
-            ("repository_native_enabled", lambda packages: True),
-            ("load_package_model", lambda: type("Model", (), {"packages": ()})()),
             ("validate", lambda *args, **kwargs: None),
             ("merge_config", lambda *args, **kwargs: None),
             ("cli_available", lambda: True),
@@ -52,7 +49,7 @@ class NativeInstallSafetyTests(unittest.TestCase):
         self.version("1.0.0")
 
     def version(self, version: str) -> None:
-        for package in MIGRATION_PACKAGES:
+        for package in installer.NATIVE_PACKAGES:
             root = self.root / ".codex-plugin" / package
             (root / ".codex-plugin").mkdir(parents=True, exist_ok=True)
             (root / ".codex-plugin/plugin.json").write_text(json.dumps({"name": package, "version": version}))
@@ -175,7 +172,7 @@ class NativeInstallSafetyTests(unittest.TestCase):
         with patch.object(installer, "cli", side_effect=fetching_cli):
             for self.fetched in ("first", "second", "third"):
                 installer.install("repo")
-            for package in MIGRATION_PACKAGES:
+            for package in installer.NATIVE_PACKAGES:
                 key = f"plugins/cache/ycc/{package}/1.0.1"
                 self.assertEqual(
                     installer.load_state()["caches"][key],
@@ -213,7 +210,7 @@ class NativeInstallSafetyTests(unittest.TestCase):
         self.assertEqual(set(self.home.rglob("*")), paths)
         self.assertFalse(installer.state_path().exists())
         self.assertIn(f"would run: codex plugin marketplace add {self.root}", out.getvalue())
-        for package in MIGRATION_PACKAGES:
+        for package in installer.NATIVE_PACKAGES:
             self.assertIn(f"would run: codex plugin add {package}@ycc --json", out.getvalue())
         self.assertTrue(merge.call_args.kwargs["dry_run"])
 
@@ -254,7 +251,7 @@ class NativeInstallSafetyTests(unittest.TestCase):
         self.assertFalse((self.home / ".codex/plugins/cache/ycc/ycc-mcp").exists())
 
     def test_selected_packages_rejects_unknown_names(self) -> None:
-        self.assertEqual(installer.selected_packages(None), MIGRATION_PACKAGES)
+        self.assertEqual(installer.selected_packages(None), installer.NATIVE_PACKAGES)
         self.assertEqual(installer.selected_packages("ycc-mcp,ycc"), ("ycc", "ycc-mcp"))
         for names in ("ycc-hooks", ",", ""):
             with self.subTest(names=names), self.assertRaisesRegex(ValueError, "unknown native Codex packages"):
@@ -282,7 +279,7 @@ class NativeInstallSafetyTests(unittest.TestCase):
         cli.assert_not_called()
         self.assertEqual(self.snapshot(), before)
         self.assertEqual(set(self.home.rglob("*")), paths)
-        for package in MIGRATION_PACKAGES:
+        for package in installer.NATIVE_PACKAGES:
             cache = self.home / ".codex/plugins/cache/ycc" / package / "1.0.0"
             self.assertIn(f"would remove native cache {cache}", out.getvalue())
         self.assertIn("would remove /marketplaces/ycc", out.getvalue())
@@ -310,7 +307,7 @@ class NativeInstallSafetyTests(unittest.TestCase):
         cli.assert_not_called()
         self.assertEqual(self.snapshot(), before)
         self.assertTrue(config.exists())
-        for package in MIGRATION_PACKAGES:
+        for package in installer.NATIVE_PACKAGES:
             self.assertIn(f"[dry-run] would run: codex plugin remove {package}@ycc", out.getvalue())
         self.assertIn("[dry-run] would run: codex plugin marketplace remove ycc", out.getvalue())
 

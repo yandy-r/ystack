@@ -23,14 +23,13 @@ import tomllib
 from pathlib import Path
 from typing import Any
 
-from generate_codex_plugin import MIGRATION_PACKAGES, repository_native_enabled
 from managed_config_io import atomic_write
 from managed_config_toml import delete_toml_entries
-from package_model import load_package_model
 from validate_codex_native import validate
 
 ROOT = Path(__file__).resolve().parent.parent
 REPOSITORY = "https://github.com/yandy-r/ystack.git"
+NATIVE_PACKAGES = ("ycc", "ycc-mcp")
 # The shipped config.toml still names the retired selector; settings swap in the native pair.
 LEGACY_SELECTOR = "ycc@local-ycc-plugins"
 UNSAFE_VERSIONS = {".", ".."}
@@ -101,12 +100,12 @@ def cli_available() -> bool:
 def selected_packages(names: str | None) -> tuple[str, ...]:
     """Validate a comma-separated package list against the native pair; default is both."""
     if names is None:
-        return MIGRATION_PACKAGES
+        return NATIVE_PACKAGES
     picked = tuple(name.strip() for name in names.split(",") if name.strip())
-    unknown = [name for name in picked if name not in MIGRATION_PACKAGES]
+    unknown = [name for name in picked if name not in NATIVE_PACKAGES]
     if not picked or unknown:
         raise ValueError(f"unknown native Codex packages {', '.join(unknown) or '(none given)'}")
-    return tuple(package for package in MIGRATION_PACKAGES if package in picked)
+    return tuple(package for package in NATIVE_PACKAGES if package in picked)
 
 
 def cli(*args: str, check: bool = True, capture: bool = False) -> str:
@@ -181,7 +180,7 @@ def merge_config(
         subprocess.run(command, check=True)
 
 
-def enablement_text(packages: tuple[str, ...] = MIGRATION_PACKAGES) -> str:
+def enablement_text(packages: tuple[str, ...] = NATIVE_PACKAGES) -> str:
     return "".join(f'[plugins."{package}@ycc"]\nenabled = true\n' for package in packages)
 
 
@@ -222,21 +221,19 @@ def write_verified_toml(destination: Path, text: str, expected_marketplace: dict
     atomic_write(destination, text)
 
 
-def install(mode: str, packages: tuple[str, ...] = MIGRATION_PACKAGES, *, dry_run: bool = False) -> None:
+def install(mode: str, packages: tuple[str, ...] = NATIVE_PACKAGES, *, dry_run: bool = False) -> None:
     """Register marketplace ycc and ``codex plugin add`` each of ``packages`` through the Codex CLI.
 
     With ``dry_run``, run the same read-only checks, then print the CLI calls and
     the config merge instead of running them; no CLI is needed and nothing is written.
     """
-    if not repository_native_enabled(load_package_model().packages):
-        raise ValueError("repository native Codex packages are not listed together")
     if not dry_run and not cli_available():
         raise ValueError(
             "the Codex CLI with 'codex plugin' (Codex >= 0.160) is required to install ycc; "
             "install or upgrade Codex (https://developers.openai.com/codex) and rerun"
         )
-    # A skipped build may leave a stale pre-listing tree: never register it.
-    validate(ROOT, native=False)
+    # A skipped build may leave a stale or incomplete tree: never register it.
+    validate(ROOT)
     home = Path.home() / ".codex"
     destination = home / "config.toml"
     state = load_state()
@@ -320,7 +317,7 @@ def install(mode: str, packages: tuple[str, ...] = MIGRATION_PACKAGES, *, dry_ru
     )
 
 
-def remove(use_cli: bool, packages: tuple[str, ...] = MIGRATION_PACKAGES, *, dry_run: bool = False) -> None:
+def remove(use_cli: bool, packages: tuple[str, ...] = NATIVE_PACKAGES, *, dry_run: bool = False) -> None:
     """Remove owned ``packages``, or preview the same ownership decisions without writes.
 
     The marketplace registration goes only once no owned package or snapshot is left.
@@ -467,7 +464,7 @@ def settings(
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=("enabled", "install", "owned", "remove", "settings"))
+    parser.add_argument("command", choices=("install", "owned", "remove", "settings"))
     parser.add_argument("--mode", choices=("local", "repo"), default="local")
     parser.add_argument("--packages", help="Comma-separated native packages to install/remove (default: ycc,ycc-mcp)")
     parser.add_argument("--groups", default="settings,plugins")
@@ -481,8 +478,6 @@ def main() -> int:
     args = parser.parse_args()
     entries = None if args.entries is None else [name.strip() for name in args.entries.split(",") if name.strip()]
     try:
-        if args.command == "enabled":
-            return 0 if repository_native_enabled(load_package_model().packages) else 1
         if args.command == "owned":
             # Exit 0 when ycc's ownership record lists every one of --packages.
             owned = load_state()["packages"] if state_path().exists() else []

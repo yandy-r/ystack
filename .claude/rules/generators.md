@@ -27,7 +27,7 @@ sets (they differ). Do not change generated files independently of source.
 All entrypoints above live under `scripts/`. See `scripts/sync.sh --help` for the
 cross-tool `agents` target and inventory generation.
 
-- Codex source skill plugin-root paths are rewritten to `~/.codex/plugins/ycc/`.
+- Codex source skill plugin-root paths are rewritten relative to the emitted file.
   Its native target installs skills plus TOML custom agents, not custom slash commands.
 - opencode's thin native commands load public skills through the skill tool; never
   implement command recursion. Its bundle rules come from

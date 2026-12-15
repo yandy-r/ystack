@@ -10,7 +10,6 @@ import sys
 import tempfile
 import unittest
 from collections import Counter
-from dataclasses import replace
 from pathlib import Path
 from unittest.mock import patch
 
@@ -27,39 +26,40 @@ from generate_codex_common import (  # noqa: E402
     parse_frontmatter,
     self_fallbacks,
 )
-from package_model import load_package_model  # noqa: E402
 
 
-def without_dropped_fallbacks(rel: Path, legacy: str) -> str:
-    """Remove from the legacy baseline exactly the fallback lines native rendering drops.
+def without_dropped_fallbacks(rel: Path, baseline: str) -> str:
+    """Remove from the unrewritten baseline exactly the fallback lines native rendering drops.
 
     Native shell rendering is line-for-line, so the indices self_fallbacks() reports on the
-    undropped native render are the legacy lines that native output no longer carries.
+    undropped native render are the baseline lines that native output no longer carries.
     """
     if rel.suffix not in skills.NATIVE_SHELL_SUFFIXES:
-        return legacy
+        return baseline
     # Native rendering saw the quoted "~/" form (expand_quoted_home runs after
     # rewrite_native_paths); replay that so dead-fallback detection still fires.
-    native_input = legacy.replace('"${HOME}/.codex/', '"~/.codex/')
+    native_input = baseline.replace('"${HOME}/.codex/', '"~/.codex/')
     with patch.object(skills, "drop_self_fallbacks", lambda text: text):
         undropped = skills.rewrite_native_paths(native_input, rel)
     dead = {index for index, _ in self_fallbacks(undropped)}
-    return "".join(line for index, line in enumerate(legacy.splitlines(keepends=True)) if index not in dead)
+    return "".join(line for index, line in enumerate(baseline.splitlines(keepends=True)) if index not in dead)
 
 
 class NativeResourceTestCase(unittest.TestCase):
     temp: tempfile.TemporaryDirectory[str]
     root: Path
     written: set[Path]
-    legacy_root: Path
+    baseline_root: Path
 
     @classmethod
     def setUpClass(cls) -> None:
         cls.temp = tempfile.TemporaryDirectory()
         cls.root = Path(cls.temp.name)
-        cls.written = skills.write_tree(cls.root, False, native_paths=True)
-        cls.legacy_root = cls.root / "legacy-baseline"
-        skills.write_tree(cls.legacy_root, False, native_paths=False)
+        cls.written = skills.write_tree(cls.root, False)
+        # The same render before paths become relative: what each document asks to resolve.
+        cls.baseline_root = cls.root / "baseline"
+        with patch.object(skills, "rewrite_native_paths", lambda text, output_path: text):
+            skills.write_tree(cls.baseline_root, False)
 
     @classmethod
     def tearDownClass(cls) -> None:
@@ -86,10 +86,9 @@ class NativeResourceTestCase(unittest.TestCase):
                     self.assertIn("absolute path", instruction)
                     self.assertIn("project as cwd", instruction)
 
-    def assert_resource_paths(self, rel: Path, legacy: str, content: str) -> int:
-        references = re.findall(r"(?:~|\$\{HOME\})/\.codex/plugins/ycc/([a-zA-Z0-9_./{},#-]+)", legacy)
-        references += ["shared/" + tail for tail in re.findall(r"(?:\.\./)+_shared/([a-zA-Z0-9_./{},#-]+)", legacy)]
-        references += re.findall(r"(?:\.\./)+(shared/references/[a-zA-Z0-9_./{},#-]+)", legacy)
+    def assert_resource_paths(self, rel: Path, baseline: str, content: str) -> int:
+        references = re.findall(r"(?:~|\$\{HOME\})/\.codex/plugins/ycc/([a-zA-Z0-9_./{},#-]+)", baseline)
+        references += ["shared/" + tail for tail in re.findall(r"(?:\.\./)+_shared/([a-zA-Z0-9_./{},#-]+)", baseline)]
         counts = Counter(ref.split("#", 1)[0].rstrip(".,") for ref in references if "{{" not in ref)
         for reference, count in counts.items():
             if not reference:
@@ -113,14 +112,7 @@ class NativeResourceTestCase(unittest.TestCase):
             ending = r"(?=<)" if tail.startswith("../") and not tail.strip("./") else r"(?=$|[\s\"'`()<>#.,:;])"
             pattern = r"(?<![\w./~${}-])(" + prefix + re.escape(tail) + ")" + ending
             emitted = re.findall(pattern, content)
-            already_rewritten = (
-                len(re.findall(r"(?:\.\./)+" + re.escape(reference) + ending, legacy))
-                if rel.suffix == ".md" and reference.startswith("shared/references/")
-                else 0
-            )
-            self.assertEqual(
-                len(emitted), count + len(re.findall(pattern, legacy)) - already_rewritten, (rel, reference, emitted)
-            )
+            self.assertEqual(len(emitted), count + len(re.findall(pattern, baseline)), (rel, reference, emitted))
             for value in emitted:
                 if value.startswith(skills.NATIVE_PLUGIN_PLACEHOLDER + "/"):
                     target = self.root / value.removeprefix(skills.NATIVE_PLUGIN_PLACEHOLDER + "/")
@@ -143,25 +135,27 @@ class NativeResourceTestCase(unittest.TestCase):
     def test_rewritten_bundled_resources_resolve_inside_emitted_tree(self) -> None:
         checked = 0
         for rel in sorted(self.written):
-            legacy = self.legacy_root / rel
-            if not legacy.is_file() or not skills.should_transform_text(legacy):
+            baseline = self.baseline_root / rel
+            if not baseline.is_file() or not skills.should_transform_text(baseline):
                 continue
             if rel.as_posix() == "shared/references/target-capability-matrix.md":
                 continue
             with self.subTest(document=rel):
                 content = (self.root / rel).read_text(encoding="utf-8")
-                checked += self.assert_resource_paths(rel, without_dropped_fallbacks(rel, legacy.read_text()), content)
+                checked += self.assert_resource_paths(
+                    rel, without_dropped_fallbacks(rel, baseline.read_text()), content
+                )
         self.assertGreater(checked, 200)
 
     def test_resource_invariant_rejects_extra_parent_traversal(self) -> None:
         rel = Path("skills/git-workflow/references/commit-phases.md")
-        legacy = (self.legacy_root / rel).read_text()
+        baseline = (self.baseline_root / rel).read_text()
         content = (self.root / rel).read_text()
         # Simulate a bad native renderer in memory; never mutate authored/generated files.
         mutated, changes = re.subn(r"\.\./scripts/analyze-changes\.sh", "../../scripts/analyze-changes.sh", content)
         self.assertGreater(changes, 0)
         with self.assertRaises(AssertionError):
-            self.assert_resource_paths(rel, legacy, mutated)
+            self.assert_resource_paths(rel, baseline, mutated)
 
     def test_executable_script_directory_references_have_a_definition(self) -> None:
         checked = 0
@@ -201,9 +195,7 @@ class NativeResourceTestCase(unittest.TestCase):
             "~/.codex/skills/git-workflow/SKILL.md. Keep ~/.codex/settings.json, "
             "~/.codex/session-data/ and ~/.codex/skills/not-a-bundled-skill/SKILL.md.\n"
         )
-        rendered = skills.transform_skill_markdown(
-            raw, {}, native_paths=True, output_path=Path("skills/sample/SKILL.md")
-        )
+        rendered = skills.transform_skill_markdown(raw, {}, output_path=Path("skills/sample/SKILL.md"))
         frontmatter, body = parse_frontmatter(rendered)
         self.assertIn("../../shared/references/branching-model.md", frontmatter["description"])
         self.assertIn("../../shared/references/branching-model.md", body)
@@ -226,66 +218,38 @@ class SharedReferenceRelocationTestCase(unittest.TestCase):
             "skills/prp-plan/SKILL.md": {"worktree-strategy.md": 2},
             "skills/orchestrate/references/dispatch-playbook.md": {"worktree-strategy.md": 1},
         }
-        for native in (False, True):
-            with self.subTest(native=native), tempfile.TemporaryDirectory() as tmp:
-                sandbox = Path(tmp)
-                home = sandbox / "isolated home"
-                home.mkdir()
-                original = sandbox / "checkout/.codex-plugin/ycc"
-                skills.write_tree(original, False, native_paths=native)
-                relocated = sandbox / "relocated install with spaces/ycc"
-                relocated.parent.mkdir()
-                shutil.move(original, relocated)
-                self.assertFalse((home / ".codex/plugins/ycc").exists())
-                with patch.dict(os.environ, {"HOME": str(home)}):
-                    for document, expected in references.items():
-                        content = (relocated / document).read_text(encoding="utf-8")
-                        for name, count in expected.items():
-                            emitted = re.findall(r"([^\s`\"'()<>]+/" + re.escape(name) + r"(?:#[\w-]+)?)", content)
-                            self.assertEqual(len(emitted), count, (document, name, emitted))
-                            for reference in emitted:
-                                path = Path(reference.split("#", 1)[0]).expanduser()
-                                target = (relocated / Path(document).parent / path).resolve()
-                                self.assertTrue(target.is_relative_to(relocated), (document, reference, target))
-                                self.assertTrue(target.is_file(), (document, reference, target))
-                forwarded = (relocated / "skills/plan-workflow/references/planning-agents.md").read_text(
-                    encoding="utf-8"
-                )
-                self.assertIn("Before forwarding any prompt", forwarded)
-                prompt_root = re.search(r"\(resolve `([^`]+)` from this document's directory\)", forwarded)
-                self.assertIsNotNone(prompt_root)
-                assert prompt_root is not None
-                absolute_root = (relocated / "skills/plan-workflow/references" / prompt_root.group(1)).resolve()
-                self.assertEqual(absolute_root, relocated)
-                placeholders = re.findall(re.escape(skills.NATIVE_PLUGIN_PLACEHOLDER) + r"/([\w./-]+)", forwarded)
-                self.assertIn("shared/references/worktree-strategy.md", placeholders)
-                for resource in placeholders:
-                    self.assertTrue((absolute_root / resource).is_file(), resource)
-
-    def test_default_markdown_never_depends_on_home_for_shared_references(self) -> None:
-        verbatim = {skills.plugin_output_path(Path(rel)).relative_to(PLUGIN_ROOT) for rel in VERBATIM_SKILL_FILES}
         with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            checked = 0
-            for rel in sorted(skills.write_tree(root, False)):
-                if rel.suffix != ".md" or rel in verbatim:
-                    continue
-                with self.subTest(path=rel):
-                    self.assertNotIn("~/.codex/plugins/ycc/shared/references/", (root / rel).read_text())
-                    checked += 1
-            self.assertGreater(checked, 100)
-
-    def test_default_preserves_legacy_executables_and_other_resource_paths(self) -> None:
-        raw = (
-            "---\nname: sample\ndescription: sample\n---\n"
-            "Read ${CLAUDE_PLUGIN_ROOT}/skills/_shared/references/forge-detection.md#gitlab.\n"
-            "Run ${CLAUDE_PLUGIN_ROOT}/skills/_shared/scripts/pr-guard.sh.\n"
-            "See ${CLAUDE_PLUGIN_ROOT}/skills/git-workflow/templates/commit-types.md.\n"
-        )
-        rendered = skills.transform_skill_markdown(raw, {})
-        self.assertIn("../../shared/references/forge-detection.md#gitlab.", rendered)
-        self.assertIn("~/.codex/plugins/ycc/shared/scripts/pr-guard.sh.", rendered)
-        self.assertIn("~/.codex/plugins/ycc/skills/git-workflow/templates/commit-types.md.", rendered)
+            sandbox = Path(tmp)
+            home = sandbox / "isolated home"
+            home.mkdir()
+            original = sandbox / "checkout/.codex-plugin/ycc"
+            skills.write_tree(original, False)
+            relocated = sandbox / "relocated install with spaces/ycc"
+            relocated.parent.mkdir()
+            shutil.move(original, relocated)
+            self.assertFalse((home / ".codex/plugins/ycc").exists())
+            with patch.dict(os.environ, {"HOME": str(home)}):
+                for document, expected in references.items():
+                    content = (relocated / document).read_text(encoding="utf-8")
+                    for name, count in expected.items():
+                        emitted = re.findall(r"([^\s`\"'()<>]+/" + re.escape(name) + r"(?:#[\w-]+)?)", content)
+                        self.assertEqual(len(emitted), count, (document, name, emitted))
+                        for reference in emitted:
+                            path = Path(reference.split("#", 1)[0]).expanduser()
+                            target = (relocated / Path(document).parent / path).resolve()
+                            self.assertTrue(target.is_relative_to(relocated), (document, reference, target))
+                            self.assertTrue(target.is_file(), (document, reference, target))
+            forwarded = (relocated / "skills/plan-workflow/references/planning-agents.md").read_text(encoding="utf-8")
+            self.assertIn("Before forwarding any prompt", forwarded)
+            prompt_root = re.search(r"\(resolve `([^`]+)` from this document's directory\)", forwarded)
+            self.assertIsNotNone(prompt_root)
+            assert prompt_root is not None
+            absolute_root = (relocated / "skills/plan-workflow/references" / prompt_root.group(1)).resolve()
+            self.assertEqual(absolute_root, relocated)
+            placeholders = re.findall(re.escape(skills.NATIVE_PLUGIN_PLACEHOLDER) + r"/([\w./-]+)", forwarded)
+            self.assertIn("shared/references/worktree-strategy.md", placeholders)
+            for resource in placeholders:
+                self.assertTrue((absolute_root / resource).is_file(), resource)
 
 
 class SelfFallbackTestCase(unittest.TestCase):
@@ -344,88 +308,32 @@ class VerbatimQuotedHomeTestCase(unittest.TestCase):
 
     def test_shell_and_markdown_output_leave_verbatim_blocks_untouched(self) -> None:
         for rel in (Path("skills/demo/scripts/run.sh"), Path("skills/demo/references/notes.md")):
-            for native in (False, True):
-                with self.subTest(rel=rel, native=native):
-                    rendered = apply_codex_text_transforms(
-                        self.SOURCE, {}, skills.output_finalizer(rel, native_paths=native)
-                    )
-                    self.assertIn('ROOT="${HOME}/.codex/outside"', rendered)
-                    self.assertIn('KEEP="~/.codex/inside"', rendered)
-                    self.assertNotIn("ycc:verbatim-block", rendered)
+            with self.subTest(rel=rel):
+                rendered = apply_codex_text_transforms(self.SOURCE, {}, skills.output_finalizer(rel))
+                self.assertIn('ROOT="${HOME}/.codex/outside"', rendered)
+                self.assertIn('KEEP="~/.codex/inside"', rendered)
+                self.assertNotIn("ycc:verbatim-block", rendered)
 
     def test_skill_markdown_body_keeps_verbatim_blocks(self) -> None:
         raw = "---\nname: demo\ndescription: Demo skill.\n---\n" + self.SOURCE
-        for native in (False, True):
-            with self.subTest(native=native):
-                rendered = skills.transform_skill_markdown(
-                    raw, {}, native_paths=native, output_path=Path("skills/demo/SKILL.md")
-                )
-                self.assertIn('ROOT="${HOME}/.codex/outside"', rendered)
-                self.assertIn('KEEP="~/.codex/inside"', rendered)
+        rendered = skills.transform_skill_markdown(raw, {}, output_path=Path("skills/demo/SKILL.md"))
+        self.assertIn('ROOT="${HOME}/.codex/outside"', rendered)
+        self.assertIn('KEEP="~/.codex/inside"', rendered)
 
     def test_non_shell_output_keeps_the_tilde(self) -> None:
         rendered = apply_codex_text_transforms(
-            self.SOURCE, {}, skills.output_finalizer(Path("skills/demo/config.json"), native_paths=False)
+            self.SOURCE, {}, skills.output_finalizer(Path("skills/demo/config.json"))
         )
         self.assertIn('ROOT="~/.codex/outside"', rendered)
 
 
-class LegacyCompatibilityTestCase(unittest.TestCase):
-    def test_default_and_explicit_legacy_trees_match(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
-            default = Path(tmp) / "default"
-            explicit = Path(tmp) / "explicit"
-            written = skills.write_tree(default, False)
-            self.assertEqual(written, skills.write_tree(explicit, False, native_paths=False))
-            for rel in sorted(written):
-                with self.subTest(path=rel):
-                    self.assertEqual((default / rel).read_bytes(), (explicit / rel).read_bytes())
-
-    def test_legacy_render_has_no_unexpanded_quoted_home(self) -> None:
-        # YAN-1698: bash never expands a quoted `~`, so the legacy render must use ${HOME}.
+class RepositoryTreeTestCase(unittest.TestCase):
+    def test_repository_tree_matches_the_generator(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             bundle = Path(tmp) / ".codex-plugin/ycc"
-            skills.write_tree(bundle, False, native_paths=False)
+            written = skills.write_tree(bundle, False)
+            self.assertEqual(skills.compare_trees(bundle, PLUGIN_ROOT, written), [])
             self.assertEqual(validate_generated_shell_paths.validate([bundle.parent]), [])
-            script = (bundle / "skills/git-workflow/scripts/create-pr.sh").read_text(encoding="utf-8")
-            self.assertIn('FORGE_LIB="${HOME}/.codex/plugins/ycc/shared/scripts/lib/forge.sh"', script)
-
-    def test_repository_tree_matches_its_listing_state(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            written = skills.write_tree(root, False, native_paths=skills.repository_native_paths())
-            self.assertEqual(skills.compare_trees(root, PLUGIN_ROOT, written), [])
-
-    def test_repository_native_paths_tracks_codex_listing(self) -> None:
-        model = load_package_model()
-        expected = all(
-            any(
-                row.runtime == "codex" and row.status == "included" and row.mechanism == "native" and row.listed
-                for row in package.runtimes
-            )
-            for package in model.packages
-            if package.key in {"ycc", "ycc-mcp"}
-        )
-        self.assertEqual(skills.repository_native_paths(), expected)
-        for listed, expected_native in (((), False), (("ycc",), False), (("ycc", "ycc-mcp"), True)):
-            fixture = replace(
-                model,
-                packages=tuple(
-                    replace(
-                        package,
-                        runtimes=tuple(
-                            (replace(entry, listed=package.key in listed) if entry.runtime == "codex" else entry)
-                            for entry in package.runtimes
-                        ),
-                    )
-                    for package in model.packages
-                ),
-            )
-            with (
-                self.subTest(listed=listed),
-                patch.object(skills, "load_package_model", return_value=fixture),
-            ):
-                self.assertEqual(skills.repository_native_paths(), expected_native)
 
 
 if __name__ == "__main__":
