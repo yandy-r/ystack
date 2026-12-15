@@ -49,9 +49,11 @@ without a real Linear workspace. Its per-case mock in `mocks/linear/` stands in 
 the Linear MCP: reads answer an empty workspace with one team, and every write tool
 returns an error. The eval sandbox never loads the user's own MCP servers, so no
 run can reach real Linear, even if the gate fails. The scratch repo serves a
-3-operation OpenAPI spec. The graders check that the skill loaded, printed the
-plan, and asked before publishing, with zero calls to any `mcp__linear__` write
-tool and no files written in the repo. First run (Claude Code 2.1.346): pass, 14
+3-operation OpenAPI spec. The graders check that the skill loaded and read the mock
+(`list_teams` and `list_projects`, so it passed the Phase 0 Linear gate). They also
+check that the reply has the plan (a milestone and all 3 capabilities) and asks before
+publishing. Each `mcp__linear__` write tool must have zero calls, and the repo must have
+no new files. First run (Claude Code 2.1.346): pass, 14
 turns, $0.43.
 
 ## Quarantine
