@@ -200,6 +200,18 @@ def restore_bundle_release_source_paths(content: str) -> str:
     )
 
 
+def restore_bundle_author_source_paths(content: str, rel: Path) -> str:
+    """bundle-author locates the ystack checkout by its Claude source manifest.
+
+    surface-map.md names the generated ``.cursor-plugin/marketplace.json`` on
+    purpose, so only the manifest path is restored there.
+    """
+    out = content.replace("ycc/.cursor-plugin/plugin.json", "ycc/.claude-plugin/plugin.json")
+    if rel.as_posix() != "bundle-author/references/surface-map.md":
+        out = out.replace(".cursor-plugin/marketplace.json", ".claude-plugin/marketplace.json")
+    return out
+
+
 def transform_text_content(content: str, rel: Path) -> str:
     if rel.as_posix() == "_shared/references/agent-team-dispatch.md":
         return (
@@ -210,6 +222,8 @@ def transform_text_content(content: str, rel: Path) -> str:
     out = apply_skills_text_transforms(content)
     if rel.parts and rel.parts[0] == "bundle-release":
         out = restore_bundle_release_source_paths(out)
+    elif rel.parts and rel.parts[0] == "bundle-author":
+        out = restore_bundle_author_source_paths(out, rel)
     if out and not out.endswith("\n"):
         out += "\n"
     return out

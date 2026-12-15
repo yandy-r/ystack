@@ -116,7 +116,7 @@ and keep descriptions fixed until it passes. See `ycc/evals/README.md`.
 - Never writes in generated bundles or packages — `./scripts/sync.sh` regenerates them
   from sources in `ycc/`. The root `AGENTS.md` section "Source and generated targets"
   lists the bundles and packages; `references/surface-map.md` names the other generated files.
-- Never edits `ycc/.codex-plugin/plugin.json` or `.codex-plugin/marketplace.json` —
+- Never edits `ycc/.claude-plugin/plugin.json` or `.claude-plugin/marketplace.json` —
   those are maintained by the `bundle-release` workflow.
 - Refuses generic scaffolding for external repos — see
   `references/when-not-to-scaffold.md`.
