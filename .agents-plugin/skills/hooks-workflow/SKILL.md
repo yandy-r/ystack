@@ -9,7 +9,6 @@ allowed-tools:
 - Write
 - Bash(~/.agents/skills/hooks-workflow/scripts/build-hook-config.sh:*)
 - Bash(~/.agents/skills/hooks-workflow/scripts/verify-hooks.sh:*)
-- Bash(~/.agents/ycc-shared/scripts/report-bundle-drift.sh:*)
 ---
 
 # hooks-workflow

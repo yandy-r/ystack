@@ -10,7 +10,6 @@ allowed-tools:
   - Write
   - 'Bash(${CURSOR_PLUGIN_ROOT}/skills/hooks-workflow/scripts/build-hook-config.sh:*)'
   - 'Bash(${CURSOR_PLUGIN_ROOT}/skills/hooks-workflow/scripts/verify-hooks.sh:*)'
-  - 'Bash(${CURSOR_PLUGIN_ROOT}/skills/_shared/scripts/report-bundle-drift.sh:*)'
 ---
 
 # hooks-workflow
