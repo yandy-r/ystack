@@ -9,7 +9,6 @@ import tempfile
 import unittest
 from dataclasses import replace
 from pathlib import Path
-from types import SimpleNamespace
 from typing import Any
 from unittest.mock import patch
 
@@ -173,18 +172,10 @@ class CodexMarketplaceSchemaTests(unittest.TestCase):
         self.assertIn("bad", str(caught.exception))
 
     def test_emitted_builders_remain_valid_and_unchanged(self) -> None:
-        model = load_package_model()
-        legacy = generator.build_repo_marketplace()
-        self.assertEqual(legacy["plugins"][0]["source"], {"source": "local", "path": "./plugins/ycc"})
-        native = generator.build_native_marketplace(model.packages, include_unlisted=True)
-        repository = generator.build_repository_marketplace(model.packages)
-        unlisted = self.model_with_listed()
-        self.assertEqual(generator.build_native_marketplace(unlisted.packages)["plugins"], [])
-        self.assertEqual(generator.build_repository_marketplace(unlisted.packages), legacy)
-        for catalog in (legacy, native, repository):
-            before = copy.deepcopy(catalog)
-            validator.check_catalog_structure(catalog, self.path)
-            self.assertEqual(catalog, before)
+        catalog = generator.build_native_marketplace(load_package_model().packages)
+        before = copy.deepcopy(catalog)
+        validator.check_catalog_structure(catalog, self.path)
+        self.assertEqual(catalog, before)
 
     def test_native_gate_checks_structure_before_model_equality(self) -> None:
         self.write_catalog({"name": "ycc", "plugins": [{"name": [], "source": {"source": "github"}}]})
@@ -195,31 +186,6 @@ class CodexMarketplaceSchemaTests(unittest.TestCase):
         self.write_catalog({"name": "ycc", "plugins": [], "unexpected": "drift"})
         with self.assertRaisesRegex(ValueError, "model-driven native catalog"):
             validator.check_catalog(self.root, ())
-
-    def test_legacy_gate_checks_structure_and_preserves_exact_equality(self) -> None:
-        manifest_path = self.root / ".codex-plugin/ycc/.codex-plugin/plugin.json"
-        manifest_path.parent.mkdir(parents=True)
-        manifest = {"name": "ycc", "version": "1.0.0"}
-        manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
-        mcp_path = self.root / ".codex-plugin/ycc/.mcp.json"
-        mcp_path.write_text('{"mcpServers": {}}', encoding="utf-8")
-        with (
-            patch.object(validator, "load_package_model", return_value=SimpleNamespace(packages=())),
-            patch.object(generator, "native_version", return_value="1.0.0"),
-            patch.object(generator, "build_plugin_manifest", return_value=manifest),
-        ):
-            catalog = generator.build_repo_marketplace()
-            self.write_catalog(catalog)
-            validator.validate(self.root, native=False)
-            broken = copy.deepcopy(catalog)
-            broken["plugins"][0]["source"] = {"source": "github", "repo": "owner/repo"}
-            self.write_catalog(broken)
-            with self.assertRaisesRegex(ValueError, "unsupported source tag 'github'"):
-                validator.validate(self.root, native=False)
-            catalog["interface"]["displayName"] = "Changed but structurally valid"
-            self.write_catalog(catalog)
-            with self.assertRaisesRegex(ValueError, "legacy discovered catalog changed"):
-                validator.validate(self.root, native=False)
 
     @staticmethod
     def model_with_listed(*names: str) -> PackageModel:
@@ -237,8 +203,8 @@ class CodexMarketplaceSchemaTests(unittest.TestCase):
         )
         return replace(model, packages=packages)
 
-    def test_repository_validator_follows_listing_state(self) -> None:
-        for listed in (("ycc", "ycc-mcp"),):
+    def test_validator_follows_listing_state(self) -> None:
+        for listed in (("ycc", "ycc-mcp"), ("ycc",), ()):
             with self.subTest(listed=listed), tempfile.TemporaryDirectory() as tmp:
                 repo = Path(tmp) / "repo"
                 model = self.model_with_listed(*listed)
@@ -248,34 +214,16 @@ class CodexMarketplaceSchemaTests(unittest.TestCase):
                 ):
                     generator.write_all(repo, dry_run=False)
                     self.assertEqual(generator.run_check(repo), 0)
-                    validator.validate(repo, native=False)
+                    validator.validate(repo)
+                catalog = validator.load_json(repo / generator.NATIVE_MARKETPLACE)
+                self.assertEqual([entry["name"] for entry in catalog["plugins"]], list(listed))
 
-    def test_partial_listing_is_rejected_and_never_flips_the_repository(self) -> None:
-        for listed in (("ycc",), ("ycc-mcp",)):
-            with self.subTest(listed=listed), tempfile.TemporaryDirectory() as tmp:
-                repo = Path(tmp) / "repo"
-                model = self.model_with_listed(*listed)
-                with (
-                    patch.object(generator, "load_package_model", return_value=model),
-                    patch.object(validator, "load_package_model", return_value=model),
-                ):
-                    generator.write_all(repo, dry_run=False)
-                    # Legacy output survives, including the combined ycc payload with MCP.
-                    self.assertEqual(
-                        validator.load_json(repo / generator.NATIVE_MARKETPLACE), generator.build_repo_marketplace()
-                    )
-                    self.assertTrue((repo / ".codex-plugin/ycc/.mcp.json").is_file())
-                    with self.assertRaisesRegex(ValueError, "partial Codex listing is not allowed"):
-                        validator.validate(repo, native=False)
-        with tempfile.TemporaryDirectory() as tmp:
-            repo = Path(tmp) / "repo"
-            unlisted = self.model_with_listed()
-            with (
-                patch.object(generator, "load_package_model", return_value=unlisted),
-                patch.object(validator, "load_package_model", return_value=unlisted),
-            ):
-                generator.write_all(repo, dry_run=False)
-                validator.validate(repo, native=False)
+    def test_validator_rejects_an_emitted_excluded_package(self) -> None:
+        generator.write_all(self.root, dry_run=False)
+        validator.validate(self.root)
+        (self.root / ".codex-plugin/ycc-hooks").mkdir()
+        with self.assertRaisesRegex(ValueError, "ineligible native package"):
+            validator.validate(self.root)
 
 
 if __name__ == "__main__":

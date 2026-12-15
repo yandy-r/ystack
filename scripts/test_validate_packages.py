@@ -69,7 +69,7 @@ def repo_model() -> PackageModel:
             package(
                 "ycc",
                 runtime("claude", components=("skills", "agents", "shared"), listed=True),
-                runtime("codex", components=("skills", "shared")),
+                runtime("codex", components=("skills", "shared"), listed=True),
                 runtime("cursor", components=("skills", "agents", "commands", "shared")),
                 runtime("antigravity", components=("skills", "agents", "shared")),
                 runtime("muse", components=("skills", "agents", "shared")),
@@ -77,7 +77,7 @@ def repo_model() -> PackageModel:
             package(
                 "ycc-mcp",
                 runtime("claude", components=("mcp",)),
-                runtime("codex", components=("mcp",)),
+                runtime("codex", components=("mcp",), listed=True),
                 runtime("cursor", components=("mcp",)),
                 runtime("antigravity", components=("mcp",)),
                 runtime("muse", components=("mcp",)),
@@ -158,7 +158,7 @@ class ValidatePackagesTests(unittest.TestCase):
                 if row.runtime == "claude" and row.listed:
                     listed.append({"name": entry_package.key, "source": f"./{root}"})
         self.write_json(validator.CLAUDE_CATALOG, {"name": "ycc", "plugins": listed})
-        self.write_json(codex.NATIVE_MARKETPLACE, codex.build_repository_marketplace(self.model.packages))
+        self.write_json(codex.NATIVE_MARKETPLACE, codex.build_native_marketplace(self.model.packages))
 
     def errors(self, model: PackageModel | None = None) -> list[str]:
         return validator.validate(self.root, model if model is not None else self.model)
@@ -260,15 +260,14 @@ class ValidatePackagesTests(unittest.TestCase):
                     f"{relative}: unmodeled mcp component present",
                 )
 
-    def test_canonical_source_and_legacy_codex_component_exceptions(self) -> None:
+    def test_canonical_source_component_exceptions(self) -> None:
         (self.root / "ycc/rules").mkdir()
         (self.root / "ycc/settings").mkdir()
-        self.write_json(Path(".codex-plugin/ycc/.mcp.json"), {"mcpServers": {}})
         self.assertEqual(self.errors(), [])
 
-        listed_model = with_listed(with_listed(self.model, "ycc", {"codex"}), "ycc-mcp", {"codex"})
-        self.write_json(codex.NATIVE_MARKETPLACE, codex.build_repository_marketplace(listed_model.packages))
-        self.assert_has_error(self.errors(listed_model), ".codex-plugin/ycc: unmodeled mcp component present")
+    def test_codex_skills_package_must_not_ship_mcp(self) -> None:
+        self.write_json(Path(".codex-plugin/ycc/.mcp.json"), {"mcpServers": {}})
+        self.assert_has_error(self.errors(), ".codex-plugin/ycc: unmodeled mcp component present")
 
     def test_component_exceptions_do_not_apply_to_addons(self) -> None:
         (self.root / "packages/claude/ycc-mcp/rules").mkdir()
@@ -343,17 +342,10 @@ class ValidatePackagesTests(unittest.TestCase):
         self.write_json(validator.CURSOR_CATALOG, {"name": "ycc"})
         self.assertIn(CURSOR_GATE, self.errors())
 
-    def test_listed_cursor_and_codex_catalogs_are_validated(self) -> None:
-        listed = with_listed(
-            with_listed(with_listed(self.model, "ycc", {"cursor", "codex"}), "ycc-mcp", {"cursor"}),
-            "ycc-mcp",
-            {"codex"},
-        )
-        errors = self.errors(listed)
-        self.assert_has_error(errors, "marketplace.json: unreadable or malformed JSON")
-        self.assert_has_error(errors, "catalog must match the Codex package listing state")
+    def test_listed_cursor_catalog_is_validated(self) -> None:
+        listed = with_listed(with_listed(self.model, "ycc", {"cursor"}), "ycc-mcp", {"cursor"})
+        self.assert_has_error(self.errors(listed), "marketplace.json: unreadable or malformed JSON")
 
-        self.write_json(codex.NATIVE_MARKETPLACE, codex.build_repository_marketplace(listed.packages))
         self.write_json(validator.CURSOR_CATALOG, cursor.build_marketplace(listed.packages))
         self.assertEqual(self.errors(listed), [])
 
@@ -362,17 +354,6 @@ class ValidatePackagesTests(unittest.TestCase):
             lambda payload: payload["plugins"].append(dict(payload["plugins"][0], name="duplicate")),
         )
         self.assert_has_error(self.errors(listed), "catalog must match exactly the listed Cursor packages")
-
-    def test_partial_codex_listing_is_rejected(self) -> None:
-        for key in ("ycc", "ycc-mcp"):
-            with self.subTest(listed=key):
-                partial = with_listed(self.model, key, {"codex"})
-                # Partial listing keeps the legacy catalog, so only the listing error appears.
-                self.assertEqual(
-                    self.errors(partial),
-                    [codex.partial_codex_listing_error(partial.packages)],
-                )
-                self.assert_has_error(self.errors(partial), "partial Codex listing is not allowed")
 
     def test_cursor_catalog_symlinks_are_rejected_before_parity(self) -> None:
         listed = with_listed(self.model, "ycc", {"cursor"})

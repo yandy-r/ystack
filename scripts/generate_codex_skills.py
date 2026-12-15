@@ -32,7 +32,6 @@ from generate_codex_common import (
     parse_frontmatter,
 )
 from generate_tree_common import prune_orphans
-from package_model import load_package_model
 
 TEXT_SUFFIXES = frozenset(
     {
@@ -172,28 +171,7 @@ def rewrite_native_paths(text: str, output_path: Path) -> str:
     )
 
 
-_SHARED_REFERENCE_TAIL = re.compile(re.escape(HOME_INSTALL_PLUGIN_ROOT) + r"/(shared/references/[^\s\"'`()<>]+)")
-
-
-def rewrite_shared_reference_paths(text: str, output_path: Path) -> str:
-    """Make Markdown shared-reference links relative so repo and relocated installs resolve."""
-    if output_path.suffix != ".md":
-        return text
-
-    def relative(match: re.Match[str]) -> str:
-        path = match.group(1)
-        if output_path.as_posix() in NATIVE_PROMPT_FILES:
-            return NATIVE_PLUGIN_PLACEHOLDER + "/" + path
-        rel = Path(os.path.relpath(path, output_path.parent)).as_posix()
-        return rel + "/" if path.endswith("/") else rel
-
-    rendered = _SHARED_REFERENCE_TAIL.sub(relative, text)
-    if rendered != text and output_path.as_posix() in NATIVE_PROMPT_FILES:
-        rendered = prompt_substitution_instruction(rendered, output_path)
-    return rendered
-
-
-def output_finalizer(output_path: Path, *, native_paths: bool) -> Callable[[str], str]:
+def output_finalizer(output_path: Path) -> Callable[[str], str]:
     """Return the output-path rewrites run inside the verbatim-protection window.
 
     Path rewrites first (they match the quoted ``"~/.codex/`` spelling), then
@@ -203,11 +181,7 @@ def output_finalizer(output_path: Path, *, native_paths: bool) -> Callable[[str]
     """
 
     def finalize(text: str) -> str:
-        if native_paths:
-            text = rewrite_native_paths(text, output_path)
-        else:
-            text = rewrite_shared_reference_paths(text, output_path)
-        return expand_quoted_home(text, ".codex/", output_path.suffix)
+        return expand_quoted_home(rewrite_native_paths(text, output_path), ".codex/", output_path.suffix)
 
     return finalize
 
@@ -216,17 +190,13 @@ def transform_skill_markdown(
     raw: str,
     aliases: dict[str, str],
     *,
-    native_paths: bool = False,
-    output_path: Path | None = None,
+    output_path: Path,
 ) -> str:
     frontmatter, body = parse_frontmatter(raw)
     name = str(frontmatter.get("name") or "skill")
     model_invocation_disabled(frontmatter, name)
     description = str(frontmatter.get("description") or "").strip()
-    resolved_output = output_path or Path("skills") / name / "SKILL.md"
-    if native_paths and output_path is None:
-        raise ValueError("native skill rendering requires its output path")
-    finalize = output_finalizer(resolved_output, native_paths=native_paths)
+    finalize = output_finalizer(output_path)
     transformed_description = apply_codex_text_transforms(
         rewrite_plugin_paths(description),
         aliases,
@@ -238,13 +208,12 @@ def transform_skill_markdown(
         aliases,
         finalize,
     )
-    if native_paths:
-        transformed_body = (
-            "\nBundled paths are relative to this SKILL.md's directory (the installed location "
-            "shown by Codex); in reference documents, use that document's directory. Resolve "
-            "them to absolute paths and run helpers by absolute path while keeping the user's "
-            "project as cwd.\n\n" + transformed_body.lstrip("\n")
-        )
+    transformed_body = (
+        "\nBundled paths are relative to this SKILL.md's directory (the installed location "
+        "shown by Codex); in reference documents, use that document's directory. Resolve "
+        "them to absolute paths and run helpers by absolute path while keeping the user's "
+        "project as cwd.\n\n" + transformed_body.lstrip("\n")
+    )
     payload = {
         "name": name,
         "description": transformed_description,
@@ -272,20 +241,8 @@ OWNED_SUBDIRS = (
 )
 
 
-def write_tree(
-    dest_root: Path,
-    dry_run: bool,
-    *,
-    native_paths: bool = False,
-) -> set[Path]:
-    """Render the Codex skill tree under dest_root; return the relative paths written.
-
-    ``native_paths=False`` is the pre-listing legacy render. It now expands
-    quoted ``"~/.codex/`` helper fallbacks to ``"${HOME}/.codex/`` (SC2088),
-    so the shell-path validator now covers it like every other render. The
-    native render emits no quoted ``"~/.codex/`` paths, so the expansion leaves
-    it unchanged.
-    """
+def write_tree(dest_root: Path, dry_run: bool) -> set[Path]:
+    """Render the Codex skill tree under dest_root; return the relative paths written."""
     aliases = load_agent_aliases()
     written: set[Path] = set()
     manual_skills: list[Path] = []
@@ -345,14 +302,13 @@ def write_tree(
                     transformed = transform_skill_markdown(
                         text,
                         aliases,
-                        native_paths=native_paths,
                         output_path=out.relative_to(dest_root),
                     )
                 else:
                     transformed = apply_codex_text_transforms(
                         rewrite_plugin_paths(text),
                         aliases,
-                        output_finalizer(out.relative_to(dest_root), native_paths=native_paths),
+                        output_finalizer(out.relative_to(dest_root)),
                     )
                 if rel.parts and rel.parts[0] == "bundle-release":
                     transformed = restore_bundle_release_source_paths(transformed)
@@ -394,18 +350,10 @@ def compare_trees(generated: Path, repo_dest: Path, expected_files: set[Path]) -
     return diffs
 
 
-def repository_native_paths() -> bool:
-    """Use relocatable native paths once the repository Codex catalog flips."""
-    from generate_codex_plugin import build_repository_marketplace
-
-    return bool(build_repository_marketplace(load_package_model().packages)["name"] == "ycc")
-
-
 def run_check() -> int:
-    native_paths = repository_native_paths()
     with tempfile.TemporaryDirectory() as tmp:
         temp_root = Path(tmp)
-        written = write_tree(temp_root, dry_run=False, native_paths=native_paths)
+        written = write_tree(temp_root, dry_run=False)
         diffs = compare_trees(temp_root, PLUGIN_ROOT, written)
         if diffs:
             print(
@@ -433,12 +381,11 @@ def main() -> None:
             sys.exit(1)
         sys.exit(run_check())
 
-    native_paths = repository_native_paths()
     if args.dry_run:
-        write_tree(PLUGIN_ROOT, dry_run=True, native_paths=native_paths)
+        write_tree(PLUGIN_ROOT, dry_run=True)
         return
 
-    write_tree(PLUGIN_ROOT, dry_run=False, native_paths=native_paths)
+    write_tree(PLUGIN_ROOT, dry_run=False)
     count = sum(1 for path in PLUGIN_ROOT.rglob("*") if path.is_file())
     print(f"Wrote {count} files under {PLUGIN_ROOT}")
 

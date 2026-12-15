@@ -1,32 +1,19 @@
 #!/usr/bin/env bash
-# Check legacy/dormant metadata or an explicit, read-only native export.
+# Check the generated Codex packages and catalog without writing.
 set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 
-GENERATOR_ARGS=(--check)
-POLICY_ARGS=()
-case "$#" in
-    0) ;;
-    2)
-        if [[ "$1" != "--native-output" || -z "$2" ]]; then
-            echo "Usage: $0 [--native-output DIR]" >&2
-            exit 2
-        fi
-        GENERATOR_ARGS+=(--native-output "$2")
-        POLICY_ARGS+=(--native-output "$2")
-        ;;
-    *)
-        echo "Usage: $0 [--native-output DIR]" >&2
-        exit 2
-        ;;
-esac
+if (($#)); then
+    echo "Usage: $0" >&2
+    exit 2
+fi
 
 echo "== Sync check (generator --check) =="
-python3 "${REPO_ROOT}/scripts/generate_codex_plugin.py" "${GENERATOR_ARGS[@]}"
+python3 "${REPO_ROOT}/scripts/generate_codex_plugin.py" --check
 
 echo "== JSON, component ownership, version and local-files MCP policies =="
-python3 "${REPO_ROOT}/scripts/validate_codex_native.py" "${POLICY_ARGS[@]}"
+python3 "${REPO_ROOT}/scripts/validate_codex_native.py"
 
 echo "== Local-files skill policy =="
 LOCAL_PLAN_DOCS=(

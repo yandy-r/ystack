@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
 """Check package-model parity with native manifests, component trees and catalogs.
 
-Included native packages must exist even while unlisted. Codex retains its
-legacy combined ycc payload and catalog while no native Codex package is listed.
+Included native packages must exist even while unlisted.
 Listed rows drive the native Codex and Cursor catalogs; file-copy/npm rows do not.
 """
 
@@ -73,10 +72,9 @@ RECOGNIZED_COMPONENTS = (
     "statusline",
 )
 # Pre-existing, intentionally unmodeled content of the canonical source package
-# (ycc/rules, ycc/settings) and the legacy combined Codex export (.mcp.json).
+# (ycc/rules, ycc/settings).
 UNMODELED_COMPONENT_EXCEPTIONS: dict[tuple[str, str], frozenset[str]] = {
     ("ycc", "claude"): frozenset({"rules", "settings"}),
-    ("ycc", "codex"): frozenset({"mcp"}),
 }
 
 
@@ -147,8 +145,6 @@ def _native_tree_errors(root: Path, model: PackageModel) -> list[str]:
                     errors.append(f"{rel}: missing modeled {component} component ({target.relative_to(root)})")
             modeled = set(entry.components)
             allowed_extra = UNMODELED_COMPONENT_EXCEPTIONS.get((key, runtime), frozenset())
-            if (key, runtime) == ("ycc", "codex") and codex.repository_native_enabled(model.packages):
-                allowed_extra = frozenset()
             for component in RECOGNIZED_COMPONENTS:
                 if component in modeled or component in allowed_extra:
                     continue
@@ -202,14 +198,9 @@ def validate(root: Path, model: PackageModel) -> list[str]:
     except ValueError as exc:
         errors.append(str(exc))
 
-    # The unlisted legacy catalog discovers the installed combined ycc, not a
-    # repository tree. Once listed, compare against the model-driven native roots.
     codex_catalog = root / codex.NATIVE_MARKETPLACE
     try:
-        listing_error = codex.partial_codex_listing_error(model.packages)
-        if listing_error is not None:
-            errors.append(listing_error)
-        if load_object(codex_catalog) != codex.build_repository_marketplace(model.packages):
+        if load_object(codex_catalog) != codex.build_native_marketplace(model.packages):
             errors.append(f"{codex_catalog}: catalog must match the Codex package listing state")
     except ValueError as exc:
         errors.append(str(exc))

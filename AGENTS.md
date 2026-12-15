@@ -80,7 +80,7 @@ See [Install Guides](docs/install/README.md) for install options and the
 | `./scripts/validate.sh --only claude,claude-native,packages`  | Generator, native policy, parity, optional CLI validation           |
 | `./scripts/sync.sh --only cursor`                             | Regenerate native Cursor packages and the settings input            |
 | `./scripts/validate.sh --only cursor,cursor-native,packages`  | Cursor content, generator, native policy fixtures, parity           |
-| `./scripts/validate.sh --only codex,codex-native,packages`    | Codex content, native export, policy fixtures, parity               |
+| `./scripts/validate.sh --only codex,codex-native,packages`    | Codex content, native packages, policy fixtures, parity             |
 | `./scripts/sync.sh --only omp`                                | Regenerate OMP skills, agents, commands, manifests (`packages/omp`) |
 | `./scripts/validate.sh --only omp`                            | OMP drift, policy, catalog/lockstep/closure, golden tests           |
 | `./scripts/sync.sh --only antigravity`                        | Regenerate Antigravity plugins (`packages/antigravity`)             |
