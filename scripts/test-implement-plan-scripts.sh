@@ -76,6 +76,21 @@ cat >"${SCRATCH}/thematic-break.md" <<'EOF'
 - **Dependencies**: None
 EOF
 assert_eq 'leading thematic break preserves dependency tasks' "$expected_parse" "$("$BASH_BIN" "$PARSE" "${SCRATCH}/thematic-break.md")"
+# Linear returns Markdown with `*` bullets and escaped brackets (YAN-1619). A
+# dropped dependency would run a task alongside its blocker.
+cat >"${SCRATCH}/from-linear.md" <<'EOF'
+# Example plan
+## Worktree Setup
+* **Parent**: /tmp/repo-example/ (branch: feat/example)
+## Implementation Plan
+### Phase 1: Build
+#### Task 1.1: First Depends on \[none\]
+#### Task 1.2: Second Depends on \[1.1\]
+### Batch 2: Wire
+#### Task T0: Third
+* **Dependencies**: 1.1, 1.2
+EOF
+assert_eq 'plan pulled from Linear keeps its dependencies' "${expected_parse%none}1.1,1.2" "$("$BASH_BIN" "$PARSE" "${SCRATCH}/from-linear.md")"
 if [[ "$(id -u)" != 0 ]]; then
   cp "${SCRATCH}/body.md" "${SCRATCH}/unreadable.md"
   chmod 000 "${SCRATCH}/unreadable.md"
@@ -109,6 +124,9 @@ expected_linear="Prerequisites satisfied
   Phases/Batches in plan: 2
   Independent tasks: 2"
 assert_eq 'linear flag resolves cache and counts body only' "$expected_linear" "$(run_check --store=linear example)"
+cp "${SCRATCH}/from-linear.md" "${linear_dir}/parallel-plan.md"
+assert_eq 'plan pulled from Linear counts independent tasks' "${expected_linear%2}1" "$(run_check --store=linear example)"
+cp "${SCRATCH}/frontmatter.md" "${linear_dir}/parallel-plan.md"
 printf 'scope: local\nplans_dir: custom plans\n' >"${repo}/.plans-config"
 assert_eq 'default store prefers an existing local plan' "Using local plan at ${local_dir}; pin with store: local in .plans-config
 ${expected_local}" "$(run_check example)"
