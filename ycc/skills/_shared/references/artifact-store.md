@@ -364,7 +364,7 @@ pending: false
 3. Normalize CRLF and CR line endings to LF. Do not trim the result or add/remove its trailing newline; preserve every other byte, including non-identity frontmatter.
 4. SHA-256 those bytes for `contentHash`. Push the same identity-stripped content to Linear: identity values are never pushed, while non-identity frontmatter remains in the pushed and hashed body. Apply the same procedure after pulls.
 
-Validators that inspect headings or body structure must skip frontmatter (`artifact_body`). Scripts that match `- ` bullets or bracketed values such as `Depends on [1.1]` must read the body with `artifact_text`: Linear stores `- item` as `* item` and `[1.1]` as `\[1.1\]`, so a pulled body differs from the pushed one. Never hash or push `artifact_text` output.
+Validators that inspect headings or body structure must skip frontmatter (`artifact_body`). Scripts that match `-` bullets or bracketed values such as `Depends on [1.1]` must read the body with `artifact_text`: Linear stores `- item` as `* item` and `[1.1]` as `\[1.1\]`, so a pulled body differs from the pushed one. Never hash or push `artifact_text` output.
 
 ## Sync
 
