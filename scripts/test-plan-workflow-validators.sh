@@ -139,6 +139,23 @@ else
   ok "validate-shared zero-warning path clean (exit $rc3)"
 fi
 
+# --- must-read marker: Linear stores _must_ as *must* (YAN-1619) ---
+for marker in '_must_' '*must*' 'must'; do
+  sed "s/_must_/${marker}/" "${TMP}/shared.md" > "${TMP}/shared-must.md"
+  out_must="$("${VAL_SHARED}" "${TMP}/shared-must.md" 2>&1)"
+  found=no
+  if grep -q "Found 1 must-read documentation reference" <<<"$out_must"; then found=yes; fi
+  warned=no
+  if grep -q "No 'must read' documentation marked" <<<"$out_must"; then warned=yes; fi
+  want="yes/no"
+  if [[ "$marker" == 'must' ]]; then want="no/yes"; fi
+  if [[ "${found}/${warned}" == "$want" ]]; then
+    ok "validate-shared must-read marker: ${marker}"
+  else
+    bad "validate-shared must-read marker: ${marker} (found/warned ${found}/${warned}, want ${want})"
+  fi
+done
+
 # --- large shared doc (YAN-1285): same SIGPIPE race in validate-shared.sh ---
 {
   cat "${TMP}/shared.md"
