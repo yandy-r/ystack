@@ -4,6 +4,7 @@
 
 - File locations
 - Template
+- Linear PR references
 - Quick-mode variant
 - Finding ID rules
 - Status field rules
@@ -96,6 +97,26 @@ Document parent, scratch directories, and fix-input lookup: see
 
 `## Worktree Setup` sits between `**Decision**:` and `## Summary`, and only when
 the review ran with worktree isolation.
+
+## Linear PR references
+
+Linear turns a bare `#<N>` in a Document into a link to any linked pull request
+numbered `<N>`, in any repository. In linear mode, never write a bare `#<N>` in
+a review or fix report, including inside `<TITLE>`.
+
+- PR review heading, with the URL from `gh pr view <N> --json url` and
+  `<owner>/<repo>` taken from that URL:
+
+  ```markdown
+  # PR Review [<owner>/<repo>#<NUMBER>](<PR URL>) — <TITLE>
+  ```
+
+- Any other PR or issue number: write `<owner>/<repo>#<N>`, which Linear leaves
+  as plain text.
+- Fix report heading: `# Fix Report: <source-name>` (for example
+  `pr-42-review`) has no `#<N>`, so it is the same in both modes.
+
+Local mode keeps the template heading, `# PR Review #<NUMBER> — <TITLE>`.
 
 ## Quick-mode variant
 

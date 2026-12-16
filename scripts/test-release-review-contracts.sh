@@ -57,6 +57,19 @@ assert 'Shape C' in fixer and 'DIAGNOSTIC_DATA_JSON' in fixer
 assert 'ci-unverifiable' in fixer and 'For Shape C, validate the failure against local source' in fixer
 print('[pass] diagnostic, terminal-signal, per-comment and retry contracts')
 
+# Linear autolinks a bare #<N> to any repository's PR (YAN-3550).
+schema = (root / 'ycc/skills/_shared/references/review-artifact-format.md').read_text()
+procedure = (root / 'ycc/skills/code-review/references/pr-procedure.md').read_text()
+fix_report = (root / 'ycc/skills/review-fix/references/fix-report.md').read_text()
+assert '# [Local Review | PR Review #<NUMBER>] — ' in schema  # local mode unchanged
+assert '# PR Review [<owner>/<repo>#<NUMBER>](<PR URL>) — <TITLE>' in schema
+assert 'never write a bare `#<N>`' in schema
+assert '--json number,url,title' in procedure
+for text in (procedure, fix_report):
+    assert 'review-artifact-format.md` > Linear PR references' in text
+assert '# Fix Report: <source-name>' in fix_report
+print('[pass] linear review Documents never carry a bare PR number')
+
 # Execute the described per-comment git sequence. Two edits in one file remain
 # separate; a third already-applied finding creates no empty commit. Dirty Failed
 # work prevents further dispatch and remains intact for human review.
