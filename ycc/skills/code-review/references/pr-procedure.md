@@ -41,13 +41,24 @@ Skip this phase entirely when `WORKTREE_MODE=false` (i.e., `--no-worktree` was p
 
 5. Record `WORKTREE_ACTIVE=true`, `PARENT_BRANCH=<PR_HEAD>`, and `PARENT_WORKTREE_PATH=<captured path>`.
 
-6. If the checkout fails (e.g., the branch is already checked out in the main repo or conflicts exist), abort with:
+6. If the checkout fails, find the worktree holding `<PR_HEAD>` (if any) via `git worktree list --porcelain`:
+
+   ```bash
+   HOLDING_WORKTREE=$(git worktree list --porcelain | awk -v ref="branch refs/heads/${PR_HEAD}" '
+     /^worktree / { wt = substr($0, 10) }
+     $0 == ref { print wt; exit }
+   ')
+   ```
+
+   If `HOLDING_WORKTREE` is non-empty, abort with:
 
    ```
    Error: could not check out PR head '<PR_HEAD>' into a worktree.
-   Likely cause: the branch is currently checked out in the main repository.
-   Switch away from it (git switch <other-branch>) and re-run.
+   Cause: branch '<PR_HEAD>' is already checked out in worktree '<HOLDING_WORKTREE>'.
+   Re-run with --no-worktree, or detach HEAD there (git switch --detach) and re-run.
    ```
+
+   Otherwise, abort with `Error: could not check out PR head '<PR_HEAD>' into a worktree.` followed by the stderr from `setup-worktree.sh`.
 
 ### Behavior summary
 
