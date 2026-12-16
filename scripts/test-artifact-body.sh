@@ -111,5 +111,19 @@ if [[ "$fd3" == 'not frontmatter' ]]; then pass 'caller fd 3 is left untouched';
 { printf -- '---\nk: v\n---\n# Title\n'; head -c 1048576 /dev/zero | tr '\0' x | fold -w 100; echo; } >"${SCRATCH}/large"
 if "$BASH_BIN" -c 'set -o pipefail; source "$1" || exit 1; grep -q "^# Title" < <(artifact_body "$2")' _ "$HELPER" "${SCRATCH}/large"; then pass 'large body with early-exit reader'; else fail 'large body with early-exit reader'; fi
 if [[ -x "$HELPER" ]]; then pass 'helper executable'; else fail 'helper is not executable'; fi
+# artifact_text undoes Linear's Markdown rewrites for matching (YAN-1619).
+artifact_text() { "$BASH_BIN" -c 'set -euo pipefail; source "$1"; artifact_text "$2"' _ "$HELPER" "$1"; }
+printf -- '---\nkey: value\n---\n* a\n  * b \\[1.1, 1.2\\]\n**bold** 2 * 3 `x`\n- c [none]\n\n' >"${SCRATCH}/from-linear"
+printf -- '- a\n  - b [1.1, 1.2]\n**bold** 2 * 3 `x`\n- c [none]\n\n' >"${SCRATCH}/text-expected"
+artifact_text "${SCRATCH}/from-linear" >"${SCRATCH}/actual"
+assert_same 'artifact_text restores bullets and brackets' "${SCRATCH}/text-expected" "${SCRATCH}/actual"
+artifact_text "${SCRATCH}/text-expected" >"${SCRATCH}/actual"
+assert_same 'artifact_text leaves local Markdown unchanged' "${SCRATCH}/text-expected" "${SCRATCH}/actual"
+printf -- '* a' >"${SCRATCH}/text-no-newline"
+printf -- '- a' >"${SCRATCH}/text-expected"
+artifact_text "${SCRATCH}/text-no-newline" >"${SCRATCH}/actual"
+assert_same 'artifact_text keeps a missing final newline' "${SCRATCH}/text-expected" "${SCRATCH}/actual"
+assert_bad 'artifact_text missing file' artifact_text "${SCRATCH}/absent"
+
 printf 'test-artifact-body.sh: %s passed, %s failed\n' "$PASS" "$FAIL"
 [[ "$FAIL" == 0 ]]

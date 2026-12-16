@@ -6,7 +6,8 @@
 # may precede that key only when the block also has a top-level identity key
 # (linear, syncedAt, contentHash, pending, tasks). Otherwise preserve the whole
 # file, including a leading Markdown thematic break.
-# Source for artifact_body, or execute with one file argument.
+# Source for artifact_body and artifact_text, or execute with one file argument
+# to print artifact_body.
 # shellcheck disable=SC2094 # fallbacks re-read the whole file by name
 _artifact_body() {
   local file="$1"
@@ -64,6 +65,17 @@ artifact_body() {
     return 1
   fi
   _artifact_body "$1"
+}
+
+# Print the body with Linear's Markdown rewrites undone, for scripts that match
+# `- ` bullets or `[...]`. Linear stores `- item` as `* item` and `[none]` as
+# `\[none\]`, so a pulled plan would otherwise lose its dependencies (YAN-1619).
+# For matching only: never hash, push or write this text.
+artifact_text() {
+  local body
+  # Keep trailing newlines, and fail before printing when the body is unreadable.
+  body=$(artifact_body "$@" && printf x) || return 1
+  printf '%s' "${body%x}" | sed -E -e 's/^([[:space:]]*)\* /\1- /' -e 's/\\([][])/\1/g'
 }
 
 if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then

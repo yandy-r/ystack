@@ -122,7 +122,7 @@ In local mode, write `$OUT` at the existing local path, without identity frontma
 
 For each uploaded planning document in linear mode:
 
-1. Resolve the feature Project, apply the Linear call gate, and run `--ensure` before any cache write or pull. Read cached identity. If no `linear.document` identity exists (or a plan has no `tasks` identity), run Lookup steps 3–6 now, before writing; on a hit, Load the object first and preserve its identity so the new body replaces it through Conflict rather than creating a duplicate.
+1. Resolve the feature Project, apply the Linear call gate, and run `--ensure` before any cache write or pull. Read cached identity. If no `linear.document` identity exists (or a plan has no `tasks` identity), run Lookup steps 3–6 now, before writing; on a hit, Load the object first and preserve its identity so the new body replaces it through Conflict rather than creating a duplicate. When identity is already cached, do not Load a document this run writes: the run replaces its body, so Load step 4 (clean cache, Linear wins) does not apply. If its Linear `updatedAt` differs from `syncedAt`, run Conflict and wait for the answer before pushing, even when the cache was clean or the new body already includes the remote edit.
 2. Write the body at the resolved path, preserving existing identity and non-identity frontmatter.
 3. Run Save from the Sync section, including Lookup whenever document/task identity is missing and Conflict when remote state differs. Use Document title `<slug> · <kind>`.
 4. For `prp-plan` and `parallel-plan`, also apply Plan task issues: create or update task sub-issues under the parent tracking issue and set `blocks` relations to mirror dependency batches and task dependencies. Keep task issue state and timestamp handling unchanged from that protocol.
@@ -364,7 +364,7 @@ pending: false
 3. Normalize CRLF and CR line endings to LF. Do not trim the result or add/remove its trailing newline; preserve every other byte, including non-identity frontmatter.
 4. SHA-256 those bytes for `contentHash`. Push the same identity-stripped content to Linear: identity values are never pushed, while non-identity frontmatter remains in the pushed and hashed body. Apply the same procedure after pulls.
 
-Validators that inspect headings or body structure must skip frontmatter (`artifact_body`).
+Validators that inspect headings or body structure must skip frontmatter (`artifact_body`). Scripts that match `- ` bullets or bracketed values such as `Depends on [1.1]` must read the body with `artifact_text`: Linear stores `- item` as `* item` and `[1.1]` as `\[1.1\]`, so a pulled body differs from the pushed one. Never hash or push `artifact_text` output.
 
 ## Sync
 
@@ -393,7 +393,7 @@ If the MCP fails during step 4 or 5, keep the local file and follow Offline.
    Before any pull writes the cache, apply the Linear call gate and resolve the selected kind and slug with `--ensure` (forwarding `STORE_FLAG`) to establish the safe cache and gitignore rule.
 2. If the local file is missing, pull it, write the cache file, and stamp identity frontmatter.
 3. If it exists, compute its current body hash and read `syncedAt`.
-4. If Linear `updatedAt` differs from `syncedAt` and the current hash equals `contentHash` with no pending edit, pull; Linear wins because the cache is clean.
+4. If Linear `updatedAt` differs from `syncedAt` and the current hash equals `contentHash` with no pending edit, pull; Linear wins because the cache is clean. This covers documents the run only reads; for one it writes, see Planning skills step 1.
 5. If Linear differs and the local hash differs from `contentHash` or `pending` is true, run Conflict; both sides changed.
 6. If Linear matches `syncedAt`, keep the local file. When `pending` is true or its hash differs from `contentHash`, run Save from step 4 to push it.
 

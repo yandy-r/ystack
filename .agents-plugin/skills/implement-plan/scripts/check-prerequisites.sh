@@ -108,7 +108,7 @@ plan_count() {
     echo "ERROR: Failed to read ${PLAN_FILE}" >&2
     exit 2
   fi
-  count=$(grep -cE "$pattern" < <(artifact_body "$PLAN_FILE")) || status=$?
+  count=$(grep -cE "$pattern" < <(artifact_text "$PLAN_FILE")) || status=$?
   if [[ "$status" -gt 1 ]]; then
     echo "ERROR: Failed to read ${PLAN_FILE}" >&2
     exit "$status"

@@ -107,7 +107,7 @@ echo ""
 
 # Read file content minus any leading frontmatter block (linear-mode identity
 # metadata is not body; see _shared/references/artifact-store.md, Frontmatter).
-CONTENT=$(artifact_body "$PLAN_FILE")
+CONTENT=$(artifact_text "$PLAN_FILE")
 
 # Title check
 echo "Checking document structure..."

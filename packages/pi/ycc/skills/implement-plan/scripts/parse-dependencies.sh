@@ -83,7 +83,7 @@ in_wt_setup && /^\- \*\*Parent\*\*:/ {
   print "WT_FEATURE_SLUG=" slug
   found = 1
 }
-' < <(artifact_body "$PLAN_FILE")
+' < <(artifact_text "$PLAN_FILE")
 
 # ─────────────────────────────────────────────────────────────────────────────
 # Pass 2 — Extract tasks and their dependencies using a state machine.
@@ -189,7 +189,7 @@ pending_id != "" && /^- \*\*Dependencies\*\*:/ {
 END {
   flush_pending()
 }
-' < <(artifact_body "$PLAN_FILE") | while IFS='|' read -r task_id title deps; do
+' < <(artifact_text "$PLAN_FILE") | while IFS='|' read -r task_id title deps; do
   task_id=$(echo "$task_id" | tr -d ' ')
   title=$(echo "$title" | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')
   deps=$(echo "$deps" | tr -d ' ')

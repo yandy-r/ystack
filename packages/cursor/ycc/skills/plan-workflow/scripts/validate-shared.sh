@@ -109,7 +109,7 @@ echo "---"
 # Match against it with here-strings, not `echo | grep -q`: under pipefail an
 # early-exiting reader SIGPIPEs the echo writer and a present section reads as
 # missing (YAN-1285).
-CONTENT=$(artifact_body "$SHARED_FILE")
+CONTENT=$(artifact_text "$SHARED_FILE")
 
 # Check for required sections
 check_section() {
@@ -237,7 +237,7 @@ fi
 # Check for must-read documentation
 echo ""
 echo "Checking documentation references..."
-MUST_READ_COUNT=$(echo "$CONTENT" | sed -n '/^## Relevant Docs/,/^## /p' | grep -c "_must_" || true)
+MUST_READ_COUNT=$(echo "$CONTENT" | sed -n '/^## Relevant Docs/,/^## /p' | grep -cE "[_*]must[_*]" || true)
 
 if [[ $MUST_READ_COUNT -eq 0 ]]; then
   warning "No 'must read' documentation marked (use: You _must_ read this...)"
