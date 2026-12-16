@@ -7,6 +7,7 @@
 - Display the plan
 - Worktree-mode batching override
 - Phase 4 lead-in
+- Resolving the declared parent (linear mode)
 - Worktree-mode lifecycle
 
 ## Batching rules
@@ -82,6 +83,36 @@ When `--dry-run` runs with worktree mode active (`## Worktree Setup` present or 
 ## Phase 4 lead-in
 
 Select the execution path from the flags: neither flag → **Path A** — sequential execution (default); `PARALLEL_MODE` → **Path B** — parallel standalone sub-agent batches; `AGENT_TEAM_MODE` → **Path C** — agent-team batch execution.
+
+## Resolving the declared parent (linear mode)
+
+The `**Parent**:` path is absolute on the machine that ran `/skill:code-review`. A
+Loaded review may name a path that does not exist here, or one that belongs to
+another clone. Resolve it in Phase 1, before any file is read or edited:
+
+1. For `pr-<N>`, run
+   `gh pr view <N> --json headRefName,isCrossRepository,headRefOid`. Set
+   `PR_BRANCH` to `headRefName` and `RESOLVE_ARGS=(--head <headRefOid>)`; add
+   `--fork` for a cross-repository PR. For any other review id, or when `gh`
+   fails, set `PR_BRANCH=$PARENT_BRANCH` and leave `RESOLVE_ARGS` empty: only
+   the declared path can then be used.
+2. Resolve the `PARENT_PATH` captured from the review, adding `--dry-run` to
+   `RESOLVE_ARGS` when `DRY_RUN=true`:
+
+   ```bash
+   PARENT_PATH=$(bash "../_shared/scripts/resolve-review-worktree.sh" \
+     "${PARENT_PATH}" "${PR_BRANCH}" "${REVIEW_ID}" "${RESOLVE_ARGS[@]}")
+   ```
+
+The script returns the declared path when it is a worktree of this repository.
+Otherwise it uses the checkout that already has the PR branch, or recreates the
+worktree from the PR head with `setup-worktree.sh`; either must contain the PR
+head commit. Relay its `Note:` lines to the user and repeat them in the fix
+report. On a non-zero exit, stop and print its error; never apply the fixes to
+another checkout instead.
+
+Keep the `**Parent**:` line in the review unchanged: each machine resolves it
+again. Local mode does not use this step.
 
 ## Worktree-mode lifecycle (`WORKTREE_ACTIVE=true`)
 

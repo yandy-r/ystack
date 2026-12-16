@@ -112,6 +112,12 @@ At the end of REPORT, append to the fix report:
 - Clean up when done: `git worktree remove <PARENT_PATH>`
 ```
 
+For a fork PR, replace `origin HEAD` in the push line with the fork that hosts
+the PR head: `<fork remote or URL> HEAD:<headRefName>`.
+
+Omit the clean-up line when `<PARENT_PATH>` is a checkout that already existed
+(the resolver's note says so), not a worktree made for this review.
+
 Populate the `<output of list-worktrees.sh>` block by running:
 
 ```bash

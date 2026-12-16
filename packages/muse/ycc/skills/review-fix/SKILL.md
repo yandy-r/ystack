@@ -161,7 +161,9 @@ Scan for `^## Worktree Setup`:
 
 - Present → `WORKTREE_ACTIVE=true` (artifact declaration wins). Capture
   `PARENT_PATH` (parent worktree, `- **Parent**: <path> (branch: <branch>)`)
-  and `PARENT_BRANCH`. Missing directory:
+  and `PARENT_BRANCH`. Linear mode: the path may come from another machine, so
+  always resolve it first, per plan.md > Resolving the declared parent (linear
+  mode), and use the printed path as `PARENT_PATH`. Local mode, missing directory:
   `Error: parent worktree <path> is declared in the review artifact but does not exist.` +
   `Re-run /ycc:code-review --worktree <N> to recreate it, then retry.`
 - Absent, and `--worktree` not passed explicitly → `WORKTREE_ACTIVE=false`; continue.
@@ -173,7 +175,9 @@ Scan for `^## Worktree Setup`:
 
 In order, tracking drops: (a) keep `Status: Open` only; (b) severity ≥
 `MIN_SEVERITY` (CRITICAL > HIGH > MEDIUM > LOW); (c) drop empty
-`Suggested fix`; (d) drop findings whose file is missing (`test -f`).
+`Suggested fix`; (d) drop findings whose file is missing (`test -f`; linear
+worktree mode: under `$PARENT_PATH`, and skip (d) with a note when a dry run's
+`$PARENT_PATH` does not exist yet).
 
 Print filter summary (Total/Already Fixed/Already Failed/Below threshold/No
 suggested fix/Missing files/Eligible). `M == 0` → `No eligible findings to fix.`
