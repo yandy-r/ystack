@@ -1,0 +1,1 @@
+{"id": "project-eval", "name": "notes-api · MCP parity", "description": "Repository: acme/notes-api\n\nOne-to-one MCP parity for notes-api.", "status": {"name": "In Progress", "type": "started"}, "teams": [{"id": "team-eval", "key": "EVAL", "name": "Eval"}]}

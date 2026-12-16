@@ -1,0 +1,12 @@
+{
+  "id": "EVAL-2",
+  "title": "MCP tool: notes.create",
+  "description": "Create a note over MCP.\n\n>>> Agent notes\n\nIssue-Kind: capability\nCapability-ID: notes.create\nFingerprint: 017a61ffd34de1e9\n\n>>>",
+  "status": "Backlog",
+  "statusType": "backlog",
+  "labels": ["mcp-parity"],
+  "project": "notes-api · MCP parity",
+  "projectMilestone": { "name": "M3 Write parity" },
+  "team": "Eval",
+  "archivedAt": null
+}

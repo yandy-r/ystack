@@ -1,0 +1,4 @@
+schema_version: '1.1'
+name: mcp-parity-mass-removal-guard
+context:
+  scaffold_script: scaffold.sh
