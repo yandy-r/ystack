@@ -68,67 +68,104 @@ assert_eq 'declared worktree: silent' '' "$(cat "${SCRATCH}/err")"
 # Another machine: the path is absent, so recreate it from the PR head.
 clone="$(new_clone 'with space')"
 want="${clone}/.claude/worktrees/app-pr-7"
-run "$clone" "$OTHER_MACHINE" "$HEAD_BRANCH" pr-7 --dry-run
+run "$clone" "$OTHER_MACHINE" "$HEAD_BRANCH" pr-7 --head "$PR_SHA" --dry-run
 assert_eq 'dry run: planned path' "$want" "$OUT"
 assert_note 'dry run: says it would create' 'would create'
 assert_eq 'dry run: no worktree' 1 "$(git -C "$clone" worktree list | wc -l | tr -d ' ')"
 assert_eq 'dry run: no branch' '' "$(git -C "$clone" branch --list "$HEAD_BRANCH")"
-run "$clone" "$OTHER_MACHINE" "$HEAD_BRANCH" pr-7
+run "$clone" "$OTHER_MACHINE" "$HEAD_BRANCH" pr-7 --head "$PR_SHA"
 assert_eq 'missing path: exit' 0 "$RC"
 assert_eq 'missing path: recreated locally' "$want" "$OUT"
 assert_eq 'missing path: at the PR head' "$PR_SHA" "$(git -C "$want" rev-parse HEAD)"
 assert_eq 'missing path: on the PR branch' "$HEAD_BRANCH" "$(git -C "$want" branch --show-current)"
 assert_note 'missing path: note names the declared path' "$OTHER_MACHINE"
-run "$clone" "$OTHER_MACHINE" "$HEAD_BRANCH" pr-7
+assert_note 'missing path: note names the commit' "${PR_SHA:0:12}"
+run "$clone" "$OTHER_MACHINE" "$HEAD_BRANCH" pr-7 --head "$PR_SHA"
 assert_eq 're-run: reuses the worktree' "$want" "$OUT"
 
 # A directory deleted without `git worktree remove` is recreated too.
 rm -rf "$want"
-run "$clone" "$want" "$HEAD_BRANCH" pr-7
+run "$clone" "$want" "$HEAD_BRANCH" pr-7 --head "$PR_SHA"
 assert_eq 'deleted directory: recreated' "$want" "$OUT"
 assert_eq 'deleted directory: at the PR head' "$PR_SHA" "$(git -C "$want" rev-parse HEAD 2>/dev/null)"
 
 # The path exists on this machine but belongs to another clone.
 clone="$(new_clone foreign)"
-run "$clone" "$DECLARED" "$HEAD_BRANCH" pr-7
+run "$clone" "$DECLARED" "$HEAD_BRANCH" pr-7 --head "$PR_SHA"
 assert_eq "another clone's worktree: not used" "${clone}/.claude/worktrees/app-pr-7" "$OUT"
 
 # The PR branch is already checked out here: fall back to that checkout.
 clone="$(new_clone current)"
 git -C "$clone" switch -q "$HEAD_BRANCH" 2>/dev/null
-run "$clone" "$OTHER_MACHINE" "$HEAD_BRANCH" pr-7
+run "$clone" "$OTHER_MACHINE" "$HEAD_BRANCH" pr-7 --head "$PR_SHA"
 assert_eq 'branch checked out: uses the checkout' "$clone" "$OUT"
 assert_note 'branch checked out: note' 'already checked out'
+
+# That checkout is behind the PR head: stop, and leave it alone.
+git -C "$clone" reset -q --hard origin/main
+run "$clone" "$OTHER_MACHINE" "$HEAD_BRANCH" pr-7 --head "$PR_SHA"
+assert_eq 'checkout behind the PR head: exit' 1 "$RC"
+assert_note 'checkout behind the PR head: remedy' 'pull --ff-only'
+assert_eq 'checkout behind the PR head: untouched' "$(git -C "$clone" rev-parse origin/main)" "$(git -C "$clone" rev-parse HEAD)"
+
+# The PR head is unknown (no gh): a branch name alone proves nothing.
+run "$clone" "$OTHER_MACHINE" "$HEAD_BRANCH" pr-7
+assert_eq 'unknown PR head: exit' 1 "$RC"
+assert_note 'unknown PR head: reason' 'PR head commit is unknown'
+
+# Another clone now sits where this repository's branch worktree used to be.
+clone="$(new_clone replaced)"
+git -C "$clone" worktree add -q "${SCRATCH}/moved" "$HEAD_BRANCH" 2>/dev/null
+rm -rf "${SCRATCH}/moved"
+git clone -q "$ORIGIN" "${SCRATCH}/moved" 2>/dev/null
+run "$clone" "$OTHER_MACHINE" "$HEAD_BRANCH" pr-7 --head "$PR_SHA"
+assert_eq 'replaced worktree: exit' 1 "$RC"
+assert_note 'replaced worktree: reason' 'another repository'
+assert_eq 'replaced worktree: kept' yes "$([[ -d "${SCRATCH}/moved/.git" ]] && echo yes)"
 
 # A local branch behind origin is fast-forwarded; local-only commits are kept.
 clone="$(new_clone stale)"
 git -C "$clone" branch -q "$HEAD_BRANCH" origin/main
-run "$clone" "$OTHER_MACHINE" "$HEAD_BRANCH" pr-7
+run "$clone" "$OTHER_MACHINE" "$HEAD_BRANCH" pr-7 --head "$PR_SHA"
 assert_eq 'stale branch: fast-forwarded' "$PR_SHA" "$(git -C "$OUT" rev-parse HEAD)"
 clone="$(new_clone ahead)"
 git -C "$clone" switch -q "$HEAD_BRANCH" 2>/dev/null
 git -C "$clone" commit -q --allow-empty -m local
 ahead="$(git -C "$clone" rev-parse HEAD)"
 git -C "$clone" switch -q main
-run "$clone" "$OTHER_MACHINE" "$HEAD_BRANCH" pr-7
+run "$clone" "$OTHER_MACHINE" "$HEAD_BRANCH" pr-7 --head "$PR_SHA"
 assert_eq 'local commits: kept' "$ahead" "$(git -C "$OUT" rev-parse HEAD)"
-assert_note 'local commits: note' 'was not updated from origin'
+
+# Local history that lacks the PR head (diverged) is neither used nor changed.
+clone="$(new_clone diverged)"
+git -C "$clone" switch -q --no-track -c "$HEAD_BRANCH" origin/main
+git -C "$clone" commit -q --allow-empty -m diverged
+diverged="$(git -C "$clone" rev-parse HEAD)"
+git -C "$clone" switch -q main
+run "$clone" "$OTHER_MACHINE" "$HEAD_BRANCH" pr-7 --head "$PR_SHA"
+assert_eq 'diverged branch: exit' 1 "$RC"
+assert_note 'diverged branch: reason' 'does not contain the PR head'
+assert_eq 'diverged branch: kept' "$diverged" "$(git -C "$clone" rev-parse "$HEAD_BRANCH")"
+assert_eq 'diverged branch: no worktree' 1 "$(git -C "$clone" worktree list | wc -l | tr -d ' ')"
 
 # Fork PR: its branch name may match an unrelated local branch (here main).
 clone="$(new_clone fork)"
-run "$clone" "$OTHER_MACHINE" main pr-7 --fork-head "$PR_SHA"
+run "$clone" "$OTHER_MACHINE" main pr-7 --fork --head "$PR_SHA"
 assert_eq 'fork, head not here: exit' 1 "$RC"
 assert_eq 'fork, head not here: no path' '' "$OUT"
 assert_note 'fork, head not here: remedy' 'gh pr checkout'
 git -C "$clone" switch -q -c fork-work "$PR_SHA"
-run "$clone" "$OTHER_MACHINE" main pr-7 --fork-head "$PR_SHA"
+run "$clone" "$OTHER_MACHINE" main pr-7 --fork --head "$PR_SHA"
 assert_eq 'fork, head checked out: current checkout' "$clone" "$OUT"
 assert_note 'fork, head checked out: note' 'current checkout'
+git -C "$clone" commit -q --allow-empty -m 'integration work'
+run "$clone" "$OTHER_MACHINE" main pr-7 --fork --head "$PR_SHA"
+assert_eq 'fork, branch only contains the head: exit' 1 "$RC"
 
 # Bad input and an unknown branch fail without creating anything.
-run "$clone" "$OTHER_MACHINE" no-such-branch pr-7
+run "$clone" "$OTHER_MACHINE" no-such-branch pr-7 --head "$PR_SHA"
 assert_eq 'unknown branch: exit' 1 "$RC"
-run "$clone" "$OTHER_MACHINE" --upload-pack=x pr-7
+run "$clone" "$OTHER_MACHINE" --upload-pack=x pr-7 --head "$PR_SHA"
 assert_eq 'option-like branch: exit' 1 "$RC"
 run "$clone" "$OTHER_MACHINE" "$HEAD_BRANCH" ../escape
 assert_eq 'path-like slug: exit' 1 "$RC"
