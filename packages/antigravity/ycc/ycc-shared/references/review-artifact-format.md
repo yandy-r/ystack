@@ -113,6 +113,8 @@ a review or fix report, including inside `<TITLE>`.
 
 - Any other PR or issue number: write `<owner>/<repo>#<N>`, which Linear leaves
   as plain text.
+- Literal source text that contains `#<N>`, such as `[--tag #1]`: quote it
+  unchanged in inline code, titles included. Linear does not link inside code.
 - Fix report heading: `# Fix Report: <source-name>` (for example
   `pr-42-review`) has no `#<N>`, so it is the same in both modes.
 

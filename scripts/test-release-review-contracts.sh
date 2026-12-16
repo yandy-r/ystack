@@ -64,6 +64,7 @@ fix_report = (root / 'ycc/skills/review-fix/references/fix-report.md').read_text
 assert '# [Local Review | PR Review #<NUMBER>] — ' in schema  # local mode unchanged
 assert '# PR Review [<owner>/<repo>#<NUMBER>](<PR URL>) — <TITLE>' in schema
 assert 'never write a bare `#<N>`' in schema
+assert 'quote it\n  unchanged in inline code' in schema  # literal source text survives
 assert '--json number,url,title' in procedure
 for text in (procedure, fix_report):
     assert 'review-artifact-format.md` > Linear PR references' in text
