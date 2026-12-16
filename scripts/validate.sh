@@ -16,7 +16,8 @@
 # Targets: inventory, cursor, codex, opencode, omp, antigravity, muse, agents, claude, claude-native,
 #          cursor-native, codex-native, json, config, packages, release, mods, practices, scope, types
 #   - inventory  validates ycc skill frontmatter, the shared inventory, the formatter bundle and
-#                plan-workflow regressions, per-runtime worktree roots (scripts/test-worktree-roots.sh) and
+#                plan-workflow regressions, per-runtime worktree roots (scripts/test-worktree-roots.sh),
+#                review worktree resolution (scripts/test-review-worktree.sh) and
 #                the clean skill report generator (scripts/test-clean-report.sh), the
 #                grep -c fallback regression suite (scripts/test-grep-count-helpers.sh), the
 #                pipefail grep regression suite (scripts/test-pipefail-grep-helpers.sh),
@@ -237,6 +238,8 @@ run_target() {
             "${REPO_ROOT}/scripts/test-hook-git-env.sh" || fail "test-hook-git-env.sh"
             echo "== validate: per-runtime worktree roots =="
             "${REPO_ROOT}/scripts/test-worktree-roots.sh" || fail "test-worktree-roots.sh"
+            echo "== validate: review worktree resolution =="
+            "${REPO_ROOT}/scripts/test-review-worktree.sh" || fail "test-review-worktree.sh"
             echo "== validate: clean report generator =="
             "${REPO_ROOT}/scripts/test-clean-report.sh" || fail "test-clean-report.sh"
             echo "== validate: grep -c fallback regressions =="

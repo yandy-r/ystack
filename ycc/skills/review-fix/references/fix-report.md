@@ -112,6 +112,9 @@ At the end of REPORT, append to the fix report:
 - Clean up when done: `git worktree remove <PARENT_PATH>`
 ```
 
+Omit the clean-up line when `<PARENT_PATH>` is a checkout that already existed
+(the resolver's note says so), not a worktree made for this review.
+
 Populate the `<output of list-worktrees.sh>` block by running:
 
 ```bash

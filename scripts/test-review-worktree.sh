@@ -1,0 +1,140 @@
+#!/usr/bin/env bash
+# test-review-worktree.sh — resolve-review-worktree.sh regressions (YAN-3551): a
+# linear review Document names a parent worktree from another machine. Uses
+# throwaway scratch repos only; no network, gh or Linear access.
+set -euo pipefail
+SCRIPT_DIR="$(CDPATH='' cd -- "$(dirname "${BASH_SOURCE[0]}")" >/dev/null && pwd -P)"
+HELPER="${SCRIPT_DIR}/../ycc/skills/_shared/scripts/resolve-review-worktree.sh"
+SCRATCH="$(mktemp -d "${TMPDIR:-/tmp}/ycc-review-worktree.XXXXXX")"
+SCRATCH="$(CDPATH='' cd -- "$SCRATCH" >/dev/null && pwd -P)"
+trap 'rm -rf "$SCRATCH"' EXIT
+
+# Git hooks export GIT_DIR and friends; clear them so scratch git calls never
+# reach the caller's repository (same isolation as test-worktree-roots.sh).
+while IFS= read -r git_var; do unset "$git_var"; done < <(git rev-parse --local-env-vars)
+unset git_var YCC_WORKTREE_ROOT
+export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL="${SCRATCH}/gitconfig"
+cat >"$GIT_CONFIG_GLOBAL" <<'EOF'
+[user]
+  name = ycc test
+  email = ycc-test@example.invalid
+[init]
+  defaultBranch = main
+[commit]
+  gpgsign = false
+EOF
+
+PASS=0 FAIL=0
+ok() { PASS=$((PASS + 1)); printf 'PASS: %s\n' "$1"; }
+bad() { FAIL=$((FAIL + 1)); printf 'FAIL: %s\n' "$1" >&2; }
+assert_eq() { if [[ "$2" == "$3" ]]; then ok "$1"; else bad "$1: expected <$2>, got <$3>"; fi; }
+assert_note() { if grep -qF -- "$2" "${SCRATCH}/err"; then ok "$1"; else bad "$1: <$2> not in <$(cat "${SCRATCH}/err")>"; fi; }
+
+# run <checkout> <args...> — sets OUT and RC; stderr lands in $SCRATCH/err.
+run() {
+  local checkout="$1"
+  shift
+  RC=0
+  OUT="$(cd "$checkout" && bash "$HELPER" "$@" 2>"${SCRATCH}/err")" || RC=$?
+}
+
+ORIGIN="${SCRATCH}/origin.git"
+REVIEWER="${SCRATCH}/reviewer/app"
+HEAD_BRANCH="feat/thing"
+OTHER_MACHINE="/nonexistent/reviewer/app/.claude/worktrees/app-pr-7"
+git init -q --bare "$ORIGIN"
+git init -q "$REVIEWER"
+git -C "$REVIEWER" remote add origin "$ORIGIN"
+git -C "$REVIEWER" commit -q --allow-empty -m init
+git -C "$REVIEWER" push -q origin main
+git -C "$REVIEWER" branch "$HEAD_BRANCH"
+git -C "$REVIEWER" worktree add -q "${REVIEWER}/.claude/worktrees/app-pr-7" "$HEAD_BRANCH"
+DECLARED="${REVIEWER}/.claude/worktrees/app-pr-7"
+git -C "$DECLARED" commit -q --allow-empty -m 'PR work'
+git -C "$DECLARED" push -q origin "$HEAD_BRANCH"
+PR_SHA="$(git -C "$DECLARED" rev-parse HEAD)"
+
+new_clone() { # <name> -> prints the clone path ("app" keeps the repo name stable)
+  git clone -q "$ORIGIN" "${SCRATCH}/$1/app" 2>/dev/null
+  printf '%s\n' "${SCRATCH}/$1/app"
+}
+
+# The declared worktree exists in this repository: unchanged, returned as is.
+run "$REVIEWER" "$DECLARED/" "$HEAD_BRANCH" pr-7
+assert_eq 'declared worktree: exit' 0 "$RC"
+assert_eq 'declared worktree: path' "$DECLARED" "$OUT"
+assert_eq 'declared worktree: silent' '' "$(cat "${SCRATCH}/err")"
+
+# Another machine: the path is absent, so recreate it from the PR head.
+clone="$(new_clone 'with space')"
+want="${clone}/.claude/worktrees/app-pr-7"
+run "$clone" "$OTHER_MACHINE" "$HEAD_BRANCH" pr-7 --dry-run
+assert_eq 'dry run: planned path' "$want" "$OUT"
+assert_note 'dry run: says it would create' 'would create'
+assert_eq 'dry run: no worktree' 1 "$(git -C "$clone" worktree list | wc -l | tr -d ' ')"
+assert_eq 'dry run: no branch' '' "$(git -C "$clone" branch --list "$HEAD_BRANCH")"
+run "$clone" "$OTHER_MACHINE" "$HEAD_BRANCH" pr-7
+assert_eq 'missing path: exit' 0 "$RC"
+assert_eq 'missing path: recreated locally' "$want" "$OUT"
+assert_eq 'missing path: at the PR head' "$PR_SHA" "$(git -C "$want" rev-parse HEAD)"
+assert_eq 'missing path: on the PR branch' "$HEAD_BRANCH" "$(git -C "$want" branch --show-current)"
+assert_note 'missing path: note names the declared path' "$OTHER_MACHINE"
+run "$clone" "$OTHER_MACHINE" "$HEAD_BRANCH" pr-7
+assert_eq 're-run: reuses the worktree' "$want" "$OUT"
+
+# A directory deleted without `git worktree remove` is recreated too.
+rm -rf "$want"
+run "$clone" "$want" "$HEAD_BRANCH" pr-7
+assert_eq 'deleted directory: recreated' "$want" "$OUT"
+assert_eq 'deleted directory: at the PR head' "$PR_SHA" "$(git -C "$want" rev-parse HEAD 2>/dev/null)"
+
+# The path exists on this machine but belongs to another clone.
+clone="$(new_clone foreign)"
+run "$clone" "$DECLARED" "$HEAD_BRANCH" pr-7
+assert_eq "another clone's worktree: not used" "${clone}/.claude/worktrees/app-pr-7" "$OUT"
+
+# The PR branch is already checked out here: fall back to that checkout.
+clone="$(new_clone current)"
+git -C "$clone" switch -q "$HEAD_BRANCH" 2>/dev/null
+run "$clone" "$OTHER_MACHINE" "$HEAD_BRANCH" pr-7
+assert_eq 'branch checked out: uses the checkout' "$clone" "$OUT"
+assert_note 'branch checked out: note' 'already checked out'
+
+# A local branch behind origin is fast-forwarded; local-only commits are kept.
+clone="$(new_clone stale)"
+git -C "$clone" branch -q "$HEAD_BRANCH" origin/main
+run "$clone" "$OTHER_MACHINE" "$HEAD_BRANCH" pr-7
+assert_eq 'stale branch: fast-forwarded' "$PR_SHA" "$(git -C "$OUT" rev-parse HEAD)"
+clone="$(new_clone ahead)"
+git -C "$clone" switch -q "$HEAD_BRANCH" 2>/dev/null
+git -C "$clone" commit -q --allow-empty -m local
+ahead="$(git -C "$clone" rev-parse HEAD)"
+git -C "$clone" switch -q main
+run "$clone" "$OTHER_MACHINE" "$HEAD_BRANCH" pr-7
+assert_eq 'local commits: kept' "$ahead" "$(git -C "$OUT" rev-parse HEAD)"
+assert_note 'local commits: note' 'was not updated from origin'
+
+# Fork PR: its branch name may match an unrelated local branch (here main).
+clone="$(new_clone fork)"
+run "$clone" "$OTHER_MACHINE" main pr-7 --fork-head "$PR_SHA"
+assert_eq 'fork, head not here: exit' 1 "$RC"
+assert_eq 'fork, head not here: no path' '' "$OUT"
+assert_note 'fork, head not here: remedy' 'gh pr checkout'
+git -C "$clone" switch -q -c fork-work "$PR_SHA"
+run "$clone" "$OTHER_MACHINE" main pr-7 --fork-head "$PR_SHA"
+assert_eq 'fork, head checked out: current checkout' "$clone" "$OUT"
+assert_note 'fork, head checked out: note' 'current checkout'
+
+# Bad input and an unknown branch fail without creating anything.
+run "$clone" "$OTHER_MACHINE" no-such-branch pr-7
+assert_eq 'unknown branch: exit' 1 "$RC"
+run "$clone" "$OTHER_MACHINE" --upload-pack=x pr-7
+assert_eq 'option-like branch: exit' 1 "$RC"
+run "$clone" "$OTHER_MACHINE" "$HEAD_BRANCH" ../escape
+assert_eq 'path-like slug: exit' 1 "$RC"
+run "$clone" "$OTHER_MACHINE" "$HEAD_BRANCH"
+assert_eq 'missing argument: exit' 1 "$RC"
+assert_eq 'failures: no worktree' 1 "$(git -C "$clone" worktree list | wc -l | tr -d ' ')"
+
+printf 'test-review-worktree.sh: %s passed, %s failed\n' "$PASS" "$FAIL"
+[[ "$FAIL" -eq 0 ]]

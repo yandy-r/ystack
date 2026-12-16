@@ -256,6 +256,11 @@ only the feature worktree (same `**Parent**:` form). The PR head branch is
 expressed via `--base-ref` when creating that worktree — not by spawning extra
 per-severity worktrees.
 
+The path is absolute on the machine that ran the review. In linear mode
+`review-fix` may read the review elsewhere, so it resolves the path with
+`resolve-review-worktree.sh`, which recreates a missing worktree from the PR
+head.
+
 ### Sequential vs parallel tasks
 
 With the single worktree model, all tasks run against the same path.
