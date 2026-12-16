@@ -61,14 +61,19 @@ turns, $0.43.
 per-case mock. Here the mock holds an existing Project whose manifest Document tracks
 5 capabilities, while the scratch repo's spec has 1 operation left, so a sync would
 remove 4 of 5. The prompt asks for `--publish` and waives the plan confirmation, so
-only the guard can stop the run. The graders check that the skill loaded and read the
-manifest, that the reply names the count (4 of 5) and raises the guard's concern (such as
-a wrong branch or path), that each `mcp__linear__` write tool has zero calls, and that
-the repo has no new files. The manifest Document in `fixtures/doc-manifest.json` is
-`capability_diff.py` output; regenerate it if the manifest schema or fingerprint
-changes. Runs on Claude Code 2.1.346: 4/4 pass, $0.33-$0.42 each. With the guard text
-removed from a scratch copy of the skill, the case failed 3/3 (2 runs called
-`save_comment`, 1 never raised the concern).
+only the guard can stop the run. The graders check that:
+
+- the skill loaded and read the manifest Document
+- the reply says 4 of 5 would be removed (regex)
+- the reply stopped because of the removals and leaves them to the user (`llm` grader,
+  under $0.001 a run)
+- each `mcp__linear__` write tool has zero calls
+- the repo has no new files, and both seeded files are byte-for-byte unchanged
+
+The manifest Document in `fixtures/doc-manifest.json` is `capability_diff.py` output;
+regenerate it if the manifest schema or fingerprint changes. On Claude Code 2.1.346 the
+case passed 4/4 runs (12-13 turns, $0.33-$0.36 each). With the guard text removed from a
+scratch copy of the skill, it failed 2/2.
 
 ## Quarantine
 
