@@ -34,7 +34,7 @@ creates drift and makes fixes harder to apply consistently.
 
 **Do this instead:** If two or more existing skills need the same helper, add it to
 `ycc/skills/_shared/scripts/` and source it from each skill via
-`~/.gemini/config/plugins/ycc/ycc-shared/scripts/<name>.sh`. Do not create a new skill
+`${CLAUDE_PLUGIN_ROOT}/skills/_shared/scripts/<name>.sh`. Do not create a new skill
 just to house shared logic.
 
 ---

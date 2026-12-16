@@ -123,14 +123,40 @@ is_source_metadata_skill_file() {
   [[ "$rel" == bundle-release/* || "$rel" == bundle-author/* ]]
 }
 
+# Maintainer-only source-authoring docs keep `${CLAUDE_PLUGIN_ROOT}` literal so
+# contributors copy portable ycc/ source paths. Loaded from Python so the list
+# stays in lockstep with scripts/generate_codex_common.py.
+repo_layout_list="$(PYTHONPATH="${REPO_ROOT}/scripts" python3 -c 'from generate_codex_common import REPOSITORY_LAYOUT_FILES; print("\n".join(sorted(REPOSITORY_LAYOUT_FILES)))')"
+REPOSITORY_LAYOUT=()
+while IFS= read -r rel; do
+  if [[ -n "$rel" ]]; then
+    REPOSITORY_LAYOUT+=("${SKILLS_DIR}/${rel}")
+  fi
+done <<< "$repo_layout_list"
+if [[ ${#REPOSITORY_LAYOUT[@]} -eq 0 ]]; then
+  echo "validate-opencode-skills.sh: failed to load REPOSITORY_LAYOUT_FILES." >&2
+  exit 1
+fi
+is_repository_layout_file() {
+  local f="$1" r
+  for r in "${REPOSITORY_LAYOUT[@]}"; do
+    [[ "$f" == "$r" ]] && return 0
+  done
+  return 1
+}
+
 BAD=0
 while IFS= read -r -d '' f; do
   if is_verbatim "$f"; then
     continue
   fi
-  if is_source_metadata_skill_file "$f"; then
-    # bundle-release intentionally manages Claude plugin metadata as the
-    # source-of-truth version surface, even from generated opencode skills.
+  if is_repository_layout_file "$f"; then
+    # bundle-author source-authoring docs intentionally keep ${CLAUDE_PLUGIN_ROOT}
+    # and Claude plugin metadata paths as canonical ycc/ source examples.
+    pattern='/ycc:|\bycc:|~/\.claude/|TeamCreate|TeamDelete|TaskCreate|TaskUpdate|TaskList|TaskGet|SendMessage|AskUserQuestion|TodoWrite|subagent_type:'
+  elif is_source_metadata_skill_file "$f"; then
+    # bundle-release and bundle-author intentionally name Claude plugin metadata
+    # as the source-of-truth surface, even from generated opencode skills.
     pattern='/ycc:|\bycc:|CLAUDE_PLUGIN_ROOT|~/\.claude/|TeamCreate|TeamDelete|TaskCreate|TaskUpdate|TaskList|TaskGet|SendMessage|AskUserQuestion|TodoWrite|subagent_type:'
   else
     pattern='/ycc:|\bycc:|CLAUDE_PLUGIN_ROOT|~/\.claude/|\.claude-plugin/|TeamCreate|TeamDelete|TaskCreate|TaskUpdate|TaskList|TaskGet|SendMessage|AskUserQuestion|TodoWrite|subagent_type:'

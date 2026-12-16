@@ -125,6 +125,37 @@ class BundleAuthorSourcePathTestCase(unittest.TestCase):
         source = (self.SOURCE / rel).read_text(encoding="utf-8")
         self.assertIn(".cursor-plugin/marketplace.json", transform_text_content(source, rel))
 
+    def test_source_authoring_examples_keep_claude_plugin_root(self) -> None:
+        surface_map = transform_text_content(
+            (self.SOURCE / "bundle-author/references/surface-map.md").read_text(encoding="utf-8"),
+            Path("bundle-author/references/surface-map.md"),
+        )
+        self.assertIn("${CLAUDE_PLUGIN_ROOT}/skills/<kebab-name>/scripts/<name>.sh", surface_map)
+        self.assertIn("${CLAUDE_PLUGIN_ROOT}/skills/<kebab-name>/references/<name>.md", surface_map)
+        self.assertIn("${CLAUDE_PLUGIN_ROOT}/skills/_shared/scripts/<name>.sh", surface_map)
+        self.assertNotIn("CURSOR_PLUGIN_ROOT", surface_map)
+
+        when_not = transform_text_content(
+            (self.SOURCE / "bundle-author/references/when-not-to-scaffold.md").read_text(encoding="utf-8"),
+            Path("bundle-author/references/when-not-to-scaffold.md"),
+        )
+        self.assertIn("${CLAUDE_PLUGIN_ROOT}/skills/_shared/scripts/<name>.sh", when_not)
+        self.assertNotIn("CURSOR_PLUGIN_ROOT", when_not)
+
+        template = transform_text_content(
+            (self.SOURCE / "bundle-author/references/templates/skill-template.md").read_text(encoding="utf-8"),
+            Path("bundle-author/references/templates/skill-template.md"),
+        )
+        self.assertIn("${CLAUDE_PLUGIN_ROOT}/skills/{{NAME}}/scripts/<name>.sh", template)
+        self.assertNotIn("CURSOR_PLUGIN_ROOT", template)
+
+        skill = transform_text_content(
+            (self.SOURCE / "bundle-author/SKILL.md").read_text(encoding="utf-8"),
+            Path("bundle-author/SKILL.md"),
+        )
+        self.assertIn("${CURSOR_PLUGIN_ROOT}/skills/bundle-author/scripts/scaffold-skill.sh", skill)
+        self.assertNotIn("CLAUDE_PLUGIN_ROOT", skill)
+
 
 if __name__ == "__main__":
     unittest.main()

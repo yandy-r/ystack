@@ -149,6 +149,17 @@ replacement (.claude-plugin/ -> .codex-plugin/, Claude Code -> Codex,
 Paths are source-relative to ``ycc/skills/``.
 """
 
+# Maintainer-only source-authoring guidance: it tells authors what to write into
+# the canonical ycc/skills tree, so `${CLAUDE_PLUGIN_ROOT}` stays literal across
+# every generated mirror. Paths are source-relative to ``ycc/skills/``.
+REPOSITORY_LAYOUT_FILES: frozenset[str] = frozenset(
+    {
+        "bundle-author/references/surface-map.md",
+        "bundle-author/references/when-not-to-scaffold.md",
+        "bundle-author/references/templates/skill-template.md",
+    }
+)
+
 
 def strip_preamble_before_frontmatter(text: str) -> str:
     """Remove stray lines before the first YAML frontmatter opener."""

@@ -34,6 +34,9 @@ from pathlib import Path
 from typing import Any
 
 from generate_codex_common import (
+    REPOSITORY_LAYOUT_FILES as REPOSITORY_LAYOUT_FILES,
+)
+from generate_codex_common import (
     VERBATIM_SKILL_FILES,
     drop_self_fallbacks,
     dump_frontmatter,
@@ -49,7 +52,6 @@ from generate_omp_skills import (
     _SCRIPT_FALLBACK,
     MARKDOWN_SUFFIXES,
     PLUGIN_ROOT_TOKEN,
-    REPOSITORY_LAYOUT_FILES,
     SCRIPT_SUFFIXES,
     Catalog,
     OmpGenerationError,

@@ -66,6 +66,18 @@ class GeneratorTests(unittest.TestCase):
         self.assertNotIn("${CLAUDE_PLUGIN_ROOT}", plan)
         self.assertNotRegex(plan, r"/ycc:[a-z]")
         self.assertFalse(any(rel.parts[:3] == ("ycc", "skills", "_shared") for rel in self.tree))
+        surface_map = self.text("ycc/skills/bundle-author/references/surface-map.md")
+        self.assertIn("${CLAUDE_PLUGIN_ROOT}/skills/<kebab-name>/scripts/<name>.sh", surface_map)
+        self.assertIn("${CLAUDE_PLUGIN_ROOT}/skills/_shared/scripts/<name>.sh", surface_map)
+        self.assertNotIn("~/.gemini/config/plugins/ycc/", surface_map)
+        self.assertIn(
+            "${CLAUDE_PLUGIN_ROOT}/skills/_shared/scripts/<name>.sh",
+            self.text("ycc/skills/bundle-author/references/when-not-to-scaffold.md"),
+        )
+        self.assertIn(
+            "~/.gemini/config/plugins/ycc/skills/bundle-author/scripts/scaffold-skill.sh",
+            self.text("ycc/skills/bundle-author/SKILL.md"),
+        )
 
     def test_worktree_root_is_antigravity(self) -> None:
         self.assertIn(".antigravity/worktrees", self.text("ycc/ycc-shared/scripts/worktree-paths.sh"))

@@ -32,6 +32,7 @@ from pathlib import Path
 from typing import Any
 
 from generate_codex_common import (
+    REPOSITORY_LAYOUT_FILES,
     expand_quoted_home,
     model_invocation_disabled,
     protect_marked_verbatim_blocks,
@@ -55,6 +56,7 @@ __all__ = [
     "AGENTS_SKILLS_DST",
     "AGENTS_SHARED_DST",
     "HOME_INSTALL_AGENTS_ROOT",
+    "REPOSITORY_LAYOUT_FILES",
     "SRC_SKILLS_DIR",
     "VERBATIM_SKILL_FILES",
     "apply_agents_text_transforms",
@@ -123,6 +125,7 @@ def apply_agents_text_transforms(
     aliases: dict[str, str],
     *,
     rewrite_runtime_aliases: bool = True,
+    rewrite_plugin_root: bool = True,
     output_suffix: str = ".md",
     install_root: str = HOME_INSTALL_AGENTS_ROOT,
     worktree_default_line: str = WORKTREE_DEFAULT_AGENTS_LINE,
@@ -158,7 +161,8 @@ def apply_agents_text_transforms(
     output = output.replace("/.claude/worktrees", "/<worktree-root>")
 
     # Plugin-root variable -> absolute install paths.
-    output = rewrite_agents_plugin_paths(output, install_root)
+    if rewrite_plugin_root:
+        output = rewrite_agents_plugin_paths(output, install_root)
     # Tilde does not expand inside double quotes (SC2088); use ${HOME} there —
     # shell and Markdown output only, never Python/JSON/YAML/... text.
     output = expand_quoted_home(output, quoted_home_root(install_root), output_suffix)

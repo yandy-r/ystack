@@ -66,6 +66,9 @@ from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+from generate_codex_common import (  # noqa: E402
+    REPOSITORY_LAYOUT_FILES as SOURCE_AUTHORING_FILES,
+)
 from generate_codex_common import drop_self_fallbacks  # noqa: E402
 from generate_opencode_common import SHELL_SUFFIXES  # noqa: E402
 from opencode_sensitive_policy import GUARD_DIRNAME, guard_payloads  # noqa: E402
@@ -174,7 +177,13 @@ def native_version(model: PackageModel) -> str:
 _BUNDLE_UNIT_PATTERN = re.compile(r"(?<![\w./${}-])\.opencode-plugin/(skills|agents)/([A-Za-z0-9_./-]*)")
 
 
-def make_package_relative(text: str, prefix: str, known: frozenset[str] = frozenset()) -> str:
+def make_package_relative(
+    text: str,
+    prefix: str,
+    known: frozenset[str] = frozenset(),
+    *,
+    rewrite_plugin_root: bool = True,
+) -> str:
     """Rewrite file-copy baked unit paths so they start at `prefix`.
 
     `prefix` is whatever reaches the package root for the holding file: a
@@ -209,7 +218,9 @@ def make_package_relative(text: str, prefix: str, known: frozenset[str] = frozen
             return match.group(0)
         return f"{prefix}{target}{suffix}"
 
-    output = _PLUGIN_UNIT_PATTERN.sub(plugin, _HOME_UNIT_PATTERN.sub(home, text))
+    output = _HOME_UNIT_PATTERN.sub(home, text)
+    if rewrite_plugin_root:
+        output = _PLUGIN_UNIT_PATTERN.sub(plugin, output)
     # `_shared` moves out of the skills directory into the package root.
     output = re.sub(r"(?:\.\./)+_shared/", lambda _: prefix + "shared/", output)
     output = _BUNDLE_UNIT_PATTERN.sub(bundle, output) if known else output
@@ -289,17 +300,23 @@ def skills_payloads(root: Path) -> dict[Path, Payload]:
         staging = Path(tmp)
         skills.write_tree(staging, dry_run=False)
         names = public_skill_names()
+        verbatim = verbatim_outputs(skills)
+        source_authoring = frozenset(f"skills/{name}" for name in SOURCE_AUTHORING_FILES)
         output: dict[Path, Payload] = {}
         for path in sorted(staging.rglob("*")):
             if not path.is_file():
                 continue
             rel = path.relative_to(staging)
             raw = path.read_bytes()
-            if rel.as_posix() in verbatim_outputs(skills):
+            if rel.as_posix() in verbatim:
                 content = raw
             else:
                 try:
-                    text = make_package_relative(raw.decode("utf-8"), asset_prefix(rel))
+                    text = make_package_relative(
+                        raw.decode("utf-8"),
+                        asset_prefix(rel),
+                        rewrite_plugin_root=rel.as_posix() not in source_authoring,
+                    )
                 except UnicodeDecodeError:
                     content = raw
                 else:
