@@ -22,6 +22,9 @@ from pathlib import Path
 from typing import Any
 
 from generate_codex_common import (
+    REPOSITORY_LAYOUT_FILES as REPOSITORY_LAYOUT_FILES,
+)
+from generate_codex_common import (
     VERBATIM_SKILL_FILES,
     drop_self_fallbacks,
     dump_frontmatter,
@@ -135,17 +138,6 @@ _TEAM_ADVISORY_WORDING: tuple[tuple[re.Pattern[str], str], ...] = (
 
 # Frontmatter keys OMP keeps; `allowed-tools` has no OMP semantics (spike §2.8).
 KEPT_FRONTMATTER_KEYS = ("name", "description", "argument-hint", "disable-model-invocation")
-
-# Maintainer-only source-authoring guidance: it tells authors what to write into the
-# canonical ycc/skills tree, so `${CLAUDE_PLUGIN_ROOT}` stays literal (opencode's
-# REPOSITORY_LAYOUT_FILES precedent). Paths are source-relative to ycc/skills/.
-REPOSITORY_LAYOUT_FILES: frozenset[str] = frozenset(
-    {
-        "bundle-author/references/surface-map.md",
-        "bundle-author/references/when-not-to-scaffold.md",
-        "bundle-author/references/templates/skill-template.md",
-    }
-)
 
 MARKDOWN_SUFFIXES = frozenset({".md", ".mdc"})
 SCRIPT_SUFFIXES = frozenset({".sh", ".bash", ".py"})

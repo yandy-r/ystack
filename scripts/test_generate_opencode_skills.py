@@ -169,6 +169,25 @@ class BundleAuthorSourcePathTestCase(unittest.TestCase):
             self.assertTrue((checkout / "ycc/agents/demo-skill.md").is_file())
             self.assertFalse((checkout / ".opencode-plugin").exists())
 
+    def test_source_authoring_examples_keep_claude_plugin_root(self) -> None:
+        surface_map = self.read("skills/bundle-author/references/surface-map.md")
+        self.assertIn("${CLAUDE_PLUGIN_ROOT}/skills/<kebab-name>/scripts/<name>.sh", surface_map)
+        self.assertIn("${CLAUDE_PLUGIN_ROOT}/skills/<kebab-name>/references/<name>.md", surface_map)
+        self.assertIn("${CLAUDE_PLUGIN_ROOT}/skills/_shared/scripts/<name>.sh", surface_map)
+        self.assertNotIn("~/.config/opencode/", surface_map)
+
+        when_not = self.read("skills/bundle-author/references/when-not-to-scaffold.md")
+        self.assertIn("${CLAUDE_PLUGIN_ROOT}/skills/_shared/scripts/<name>.sh", when_not)
+        self.assertNotIn("~/.config/opencode/", when_not)
+
+        template = self.read("skills/bundle-author/references/templates/skill-template.md")
+        self.assertIn("${CLAUDE_PLUGIN_ROOT}/skills/{{NAME}}/scripts/<name>.sh", template)
+        self.assertNotIn("~/.config/opencode/", template)
+
+        skill = self.read("skills/bundle-author/SKILL.md")
+        self.assertIn("~/.config/opencode/skills/bundle-author/scripts/scaffold-skill.sh", skill)
+        self.assertNotIn("CLAUDE_PLUGIN_ROOT", skill)
+
 
 if __name__ == "__main__":
     unittest.main()

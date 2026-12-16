@@ -72,6 +72,18 @@ class GeneratorTests(unittest.TestCase):
         self.assertIn("~/.local/share/ycc/muse/ycc/ycc-shared/", plan)
         self.assertNotIn("${CLAUDE_PLUGIN_ROOT}", plan)
         self.assertFalse(any(rel.parts[:3] == ("ycc", "skills", "_shared") for rel in self.tree))
+        surface_map = self.text("ycc/skills/bundle-author/references/surface-map.md")
+        self.assertIn("${CLAUDE_PLUGIN_ROOT}/skills/<kebab-name>/scripts/<name>.sh", surface_map)
+        self.assertIn("${CLAUDE_PLUGIN_ROOT}/skills/_shared/scripts/<name>.sh", surface_map)
+        self.assertNotIn("~/.local/share/ycc/muse/ycc/", surface_map)
+        self.assertIn(
+            "${CLAUDE_PLUGIN_ROOT}/skills/_shared/scripts/<name>.sh",
+            self.text("ycc/skills/bundle-author/references/when-not-to-scaffold.md"),
+        )
+        self.assertIn(
+            "~/.local/share/ycc/muse/ycc/skills/bundle-author/scripts/scaffold-skill.sh",
+            self.text("ycc/skills/bundle-author/SKILL.md"),
+        )
 
     def test_no_command_wrappers(self) -> None:
         # Muse lists every plugin skill as /ycc:<name>; a commands/ wrapper would duplicate it.

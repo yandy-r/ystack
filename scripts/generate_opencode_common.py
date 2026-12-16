@@ -25,6 +25,7 @@ from typing import Any
 # Both surfaces share a 1024-char description limit and the same stripped-YAML
 # conventions, so there is no reason to duplicate the helpers.
 from generate_codex_common import (
+    REPOSITORY_LAYOUT_FILES,
     compress_skill_description,
     dump_frontmatter,
     expand_quoted_home,
@@ -51,6 +52,7 @@ __all__ = [
     "OPENCODE_AGENTS_MD_PATH",
     "HOME_INSTALL_OPENCODE_ROOT",
     "SHELL_SUFFIXES",
+    "REPOSITORY_LAYOUT_FILES",
     "VERBATIM_SKILL_FILES",
     "MODEL_ALIASES_PATH",
     "MODEL_ALIASES_LOCAL_PATH",
@@ -306,6 +308,7 @@ def apply_opencode_text_transforms(
     *,
     rewrite_source_paths: bool = True,
     rewrite_runtime_aliases: bool = True,
+    rewrite_plugin_root: bool = True,
     output_suffix: str = ".md",
 ) -> str:
     """Apply the opencode-native rewrite pass.
@@ -339,7 +342,8 @@ def apply_opencode_text_transforms(
     output = re.sub(r"\$HOME/\.claude/", r"$HOME/.config/opencode/", output)
     output = output.replace("/.claude/", "/.config/opencode/")
     output = output.replace("../../_shared/scripts", "../../../shared/scripts")
-    output = rewrite_plugin_paths(output)
+    if rewrite_plugin_root:
+        output = rewrite_plugin_paths(output)
     # Tilde does not expand inside double quotes (SC2088); use ${HOME} there —
     # shell and Markdown output only, never Python/JSON/YAML/... text.
     output = expand_quoted_home(output, ".config/opencode/", output_suffix)

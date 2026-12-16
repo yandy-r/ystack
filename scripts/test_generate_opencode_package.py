@@ -589,6 +589,27 @@ class OpencodeNpmPackageTests(unittest.TestCase):
         ]
         self.assertEqual(offenders, [])
 
+    def test_bundle_author_source_examples_keep_claude_plugin_root(self) -> None:
+        surface_map = (self.root / "skills/bundle-author/references/surface-map.md").read_text(encoding="utf-8")
+        self.assertIn("${CLAUDE_PLUGIN_ROOT}/skills/<kebab-name>/scripts/<name>.sh", surface_map)
+        self.assertIn("${CLAUDE_PLUGIN_ROOT}/skills/<kebab-name>/references/<name>.md", surface_map)
+        self.assertIn("${CLAUDE_PLUGIN_ROOT}/skills/_shared/scripts/<name>.sh", surface_map)
+        self.assertNotIn("{{package-root}}", surface_map)
+
+        when_not = (self.root / "skills/bundle-author/references/when-not-to-scaffold.md").read_text(encoding="utf-8")
+        self.assertIn("${CLAUDE_PLUGIN_ROOT}/skills/_shared/scripts/<name>.sh", when_not)
+        self.assertNotIn("{{package-root}}", when_not)
+
+        template = (self.root / "skills/bundle-author/references/templates/skill-template.md").read_text(
+            encoding="utf-8"
+        )
+        self.assertIn("${CLAUDE_PLUGIN_ROOT}/skills/{{NAME}}/scripts/<name>.sh", template)
+        self.assertNotIn("{{package-root}}", template)
+
+        skill = (self.root / "skills/bundle-author/SKILL.md").read_text(encoding="utf-8")
+        self.assertIn("{{package-root}}/skills/bundle-author/scripts/scaffold-skill.sh", skill)
+        self.assertNotIn("CLAUDE_PLUGIN_ROOT", skill)
+
     # -- the adapter, driven as opencode drives it ----------------------------
 
     @unittest.skipIf(NODE is None, "node is required")

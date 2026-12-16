@@ -20,6 +20,7 @@ from generate_codex_common import (
     PLUGIN_ROOT,
     PLUGIN_SHARED_DIR,
     PLUGIN_SKILLS_DIR,
+    REPOSITORY_LAYOUT_FILES,
     SRC_SKILLS_DIR,
     VERBATIM_SKILL_FILES,
     apply_codex_text_transforms,
@@ -305,8 +306,9 @@ def write_tree(dest_root: Path, dry_run: bool) -> set[Path]:
                         output_path=out.relative_to(dest_root),
                     )
                 else:
+                    keeps_plugin_root = rel.as_posix() in REPOSITORY_LAYOUT_FILES
                     transformed = apply_codex_text_transforms(
-                        rewrite_plugin_paths(text),
+                        text if keeps_plugin_root else rewrite_plugin_paths(text),
                         aliases,
                         output_finalizer(out.relative_to(dest_root)),
                     )

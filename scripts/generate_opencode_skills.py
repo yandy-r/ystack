@@ -22,6 +22,7 @@ from pathlib import Path
 from generate_codex_common import model_invocation_disabled
 from generate_opencode_common import (
     OPENCODE_PLUGIN_ROOT,
+    REPOSITORY_LAYOUT_FILES,
     SRC_SKILLS_DIR,
     VERBATIM_SKILL_FILES,
     apply_opencode_text_transforms,
@@ -181,9 +182,11 @@ def write_tree(dest_root: Path, dry_run: bool) -> set[Path]:
             if src.name == "SKILL.md":
                 transformed = transform_skill_markdown(text, aliases, rel)
             else:
+                keeps_plugin_root = rel.as_posix() in REPOSITORY_LAYOUT_FILES
                 transformed = apply_opencode_text_transforms(
-                    rewrite_plugin_paths(text),
+                    text if keeps_plugin_root else rewrite_plugin_paths(text),
                     aliases,
+                    rewrite_plugin_root=not keeps_plugin_root,
                     output_suffix=out.suffix,
                 )
                 transformed = project_opencode_dispatch(transformed, rel)

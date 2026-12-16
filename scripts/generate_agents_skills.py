@@ -28,6 +28,7 @@ from generate_agents_common import (
     AGENTS_SKILLS_DST,
     AGENTS_VERBATIM_EXCLUDE,
     HOME_INSTALL_AGENTS_ROOT,
+    REPOSITORY_LAYOUT_FILES,
     SRC_SKILLS_DIR,
     VERBATIM_SKILL_FILES,
     WORKTREE_DEFAULT_AGENTS_LINE,
@@ -168,9 +169,11 @@ def write_tree(dest_root: Path, dry_run: bool, layout: SkillLayout = AGENTS_LAYO
                     namespace_rewrite=layout.namespace_rewrite,
                 )
             else:
+                keeps_plugin_root = rel.as_posix() in REPOSITORY_LAYOUT_FILES
                 transformed = apply_agents_text_transforms(
-                    rewrite_agents_plugin_paths(text, layout.install_root),
+                    text if keeps_plugin_root else rewrite_agents_plugin_paths(text, layout.install_root),
                     aliases,
+                    rewrite_plugin_root=not keeps_plugin_root,
                     output_suffix=out.suffix,
                     install_root=layout.install_root,
                     worktree_default_line=layout.worktree_default_line,

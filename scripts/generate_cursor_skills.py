@@ -15,6 +15,7 @@ import tempfile
 from pathlib import Path
 
 from generate_codex_common import (
+    REPOSITORY_LAYOUT_FILES,
     fix_mcp_malformed_tokens,
     model_invocation_disabled,
     parse_frontmatter,
@@ -79,10 +80,11 @@ def should_transform_text(path: Path) -> bool:
     return path.suffix.lower() in TEXT_SUFFIXES
 
 
-def apply_skills_text_transforms(s: str) -> str:
+def apply_skills_text_transforms(s: str, *, rewrite_plugin_root: bool = True) -> str:
     """Cursor-native rewrites for skills content."""
     s, verbatim_blocks = protect_marked_verbatim_blocks(s)
-    s = s.replace("CLAUDE_PLUGIN_ROOT", "CURSOR_PLUGIN_ROOT")
+    if rewrite_plugin_root:
+        s = s.replace("CLAUDE_PLUGIN_ROOT", "CURSOR_PLUGIN_ROOT")
 
     s = fix_mcp_malformed_tokens(s)
 
@@ -219,7 +221,10 @@ def transform_text_content(content: str, rel: Path) -> str:
             "Agent teams (`--team`) are unsupported in the Cursor bundle. Abort if requested; "
             "rerun without `--team` using standalone dispatch.\n"
         )
-    out = apply_skills_text_transforms(content)
+    out = apply_skills_text_transforms(
+        content,
+        rewrite_plugin_root=rel.as_posix() not in REPOSITORY_LAYOUT_FILES,
+    )
     if rel.parts and rel.parts[0] == "bundle-release":
         out = restore_bundle_release_source_paths(out)
     elif rel.parts and rel.parts[0] == "bundle-author":

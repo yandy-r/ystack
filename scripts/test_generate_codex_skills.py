@@ -19,6 +19,7 @@ import generate_codex_skills as skills  # noqa: E402
 import validate_generated_shell_paths  # noqa: E402
 from generate_codex_common import (  # noqa: E402
     PLUGIN_ROOT,
+    REPOSITORY_LAYOUT_FILES,
     SRC_SKILLS_DIR,
     VERBATIM_SKILL_FILES,
     apply_codex_text_transforms,
@@ -69,6 +70,9 @@ class NativeResourceTestCase(unittest.TestCase):
         verbatim_outputs = {
             skills.plugin_output_path(Path(rel)).relative_to(PLUGIN_ROOT): rel for rel in VERBATIM_SKILL_FILES
         }
+        layout_outputs = {
+            skills.plugin_output_path(Path(rel)).relative_to(PLUGIN_ROOT) for rel in REPOSITORY_LAYOUT_FILES
+        }
         for rel in sorted(self.written):
             with self.subTest(path=rel):
                 output = (self.root / rel).read_bytes()
@@ -76,9 +80,8 @@ class NativeResourceTestCase(unittest.TestCase):
                     self.assertEqual(output, (SRC_SKILLS_DIR / verbatim_outputs[rel]).read_bytes())
                 else:
                     self.assertIsNone(re.search(rb"(?:~|\$\{HOME\})/\.codex/plugins/ycc", output))
-                    # A scaffold payload intentionally names the future authored skill.
-                    logical = b"${CLAUDE_PLUGIN_ROOT}/skills/{{NAME}}/scripts/<name>.sh"
-                    self.assertNotIn(b"CLAUDE_PLUGIN_ROOT", output.replace(logical, b""))
+                    if rel not in layout_outputs:
+                        self.assertNotIn(b"CLAUDE_PLUGIN_ROOT", output)
                 if rel.name == "SKILL.md":
                     _, body = parse_frontmatter(output.decode())
                     instruction = body.lstrip().split("\n\n", 1)[0]
@@ -346,6 +349,32 @@ class BundleAuthorSourcePathTestCase(unittest.TestCase):
             root = Path(tmp)
             skills.write_tree(root, False)
             self.assertEqual((root / "skills" / rel).read_text(encoding="utf-8"), source)
+
+    def test_source_authoring_examples_keep_claude_plugin_root(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            skills.write_tree(root, False)
+
+            surface_map = (root / "skills/bundle-author/references/surface-map.md").read_text(encoding="utf-8")
+            self.assertIn("${CLAUDE_PLUGIN_ROOT}/skills/<kebab-name>/scripts/<name>.sh", surface_map)
+            self.assertIn("${CLAUDE_PLUGIN_ROOT}/skills/<kebab-name>/references/<name>.md", surface_map)
+            self.assertIn("${CLAUDE_PLUGIN_ROOT}/skills/_shared/scripts/<name>.sh", surface_map)
+            self.assertNotIn("../../<kebab-name>/", surface_map)
+            self.assertNotIn("../../../shared/scripts/<name>.sh", surface_map)
+
+            when_not = (root / "skills/bundle-author/references/when-not-to-scaffold.md").read_text(encoding="utf-8")
+            self.assertIn("${CLAUDE_PLUGIN_ROOT}/skills/_shared/scripts/<name>.sh", when_not)
+            self.assertNotIn("../../../shared/scripts/<name>.sh", when_not)
+
+            template = (root / "skills/bundle-author/references/templates/skill-template.md").read_text(
+                encoding="utf-8"
+            )
+            self.assertIn("${CLAUDE_PLUGIN_ROOT}/skills/{{NAME}}/scripts/<name>.sh", template)
+
+            skill = (root / "skills/bundle-author/SKILL.md").read_text(encoding="utf-8")
+            self.assertIn("scripts/scaffold-skill.sh", skill)
+            self.assertIn("references/surface-map.md", skill)
+            self.assertNotIn("CLAUDE_PLUGIN_ROOT", skill)
 
 
 if __name__ == "__main__":
