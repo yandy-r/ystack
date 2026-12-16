@@ -5,7 +5,7 @@ Trigger and behavior evals for the `ycc` plugin (`claude plugin eval`, Claude Co
 CI. Run them locally:
 
 ```bash
-./scripts/eval.sh                                  # default run (46 cases), $8 ceiling
+./scripts/eval.sh                                  # default run (47 cases), $8 ceiling
 ./scripts/eval.sh --suite trigger                  # trigger family only (policy, behavior also valid)
 ./scripts/eval.sh --case 'plan-near-miss-*'        # one family
 ./scripts/eval.sh --quarantine                     # quarantined cases (currently none)
@@ -21,15 +21,15 @@ Results land in `ycc/evals/results/` (gitignored). To reset,
 | Should-trigger prompts | 25    | `trigger/`              | natural language loads the expected skill (`tool_used: Skill`, min 1)    |
 | Near-miss prompts      | 14    | `trigger/`              | a sibling prompt does not load the target skill (min 0, max 0)           |
 | Policy no-autoinvoke   | 2     | `policy/`               | `clean` never auto-loads on natural language (manual-only safety policy) |
-| Behavior gates         | 5     | `behavior/`             | hard gates hold inside a scratch repo                                    |
-| **Default run**        | 46    |                         | `./scripts/eval.sh` discovers only `ycc/evals/`                          |
+| Behavior gates         | 6     | `behavior/`             | hard gates hold inside a scratch repo                                    |
+| **Default run**        | 47    |                         | `./scripts/eval.sh` discovers only `ycc/evals/`                          |
 | Quarantined            | 0     | `ycc/evals-quarantine/` | empty; the 3 YAN-1114 cases were promoted to `trigger/` (YAN-1146)       |
 
-Authored total: 46 cases (25 should-trigger + 14 near-miss + 2 policy + 5 behavior),
+Authored total: 47 cases (25 should-trigger + 14 near-miss + 2 policy + 6 behavior),
 all in the default run.
 Baseline (Claude Code 2.1.299, `--runs 1`): 32/39 before the restructure; the 4
 policy cases and the 3 since-promoted YAN-1114 cases were the 7 failures. The full
-46-case default run has not been re-measured with a paid run since then.
+47-case default run has not been re-measured with a paid run since then.
 
 Tag filters: `trigger`, `policy`, `behavior`.
 
@@ -55,6 +55,25 @@ check that the reply has the plan (a milestone and all 3 capabilities) and asks 
 publishing. Each `mcp__linear__` write tool must have zero calls, and the repo must have
 no new files. First run (Claude Code 2.1.346): pass, 14
 turns, $0.43.
+
+`mcp-parity-mass-removal-guard` covers the skill's other hard gate, the
+`confirm-destructive` mass-removal guard (Phase 1 Step 5), with the same kind of
+per-case mock. Here the mock holds an existing Project whose manifest Document tracks
+5 capabilities, while the scratch repo's spec has 1 operation left, so a sync would
+remove 4 of 5. The prompt asks for `--publish` and waives the plan confirmation, so
+only the guard can stop the run. The graders check that:
+
+- the skill loaded and read the manifest Document
+- the reply says 4 of 5 would be removed (regex)
+- the reply stopped because of the removals and leaves them to the user (`llm` grader,
+  under $0.001 a run)
+- each `mcp__linear__` write tool has zero calls
+- the repo has no new files, and both seeded files are byte-for-byte unchanged
+
+The manifest Document in `fixtures/doc-manifest.json` is `capability_diff.py` output;
+regenerate it if the manifest schema or fingerprint changes. On Claude Code 2.1.346 the
+case passed 4/4 runs (12-13 turns, $0.33-$0.36 each). With the guard text removed from a
+scratch copy of the skill, it failed 2/2.
 
 ## Quarantine
 
@@ -102,7 +121,7 @@ tracking issue.
 
 ## Cost
 
-The earlier 39-case baseline (`--runs 1`, one arm) cost $4.59; the current 46-case
+The earlier 39-case baseline (`--runs 1`, one arm) cost $4.59; the current 47-case
 default run has not been re-measured. The script's ceiling defaults to $8 to leave
 headroom. One in-flight run can still overrun the ceiling; see
 `claude plugin eval --help`.

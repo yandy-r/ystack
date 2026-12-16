@@ -1,0 +1,12 @@
+{
+  "id": "EVAL-6",
+  "title": "MCP tool: notes.update",
+  "description": "Update a note over MCP.\n\n>>> Agent notes\n\nIssue-Kind: capability\nCapability-ID: notes.update\nFingerprint: ac80cdc4bf99b9a1\n\n>>>",
+  "status": "Backlog",
+  "statusType": "backlog",
+  "labels": ["mcp-parity"],
+  "project": "notes-api · MCP parity",
+  "projectMilestone": { "name": "M3 Write parity" },
+  "team": "Eval",
+  "archivedAt": null
+}
