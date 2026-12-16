@@ -114,11 +114,14 @@ BEGIN {
   pending_id = ""
   pending_title = ""
   pending_deps = ""
+  fence_len = 0
 }
 
 /^#### Task ([0-9]+\.[0-9]+|T[0-9]+):/ {
   # Flush any previous pending task (had no inline or multi-line deps)
   flush_pending()
+  # A task header ends an unclosed fence.
+  fence_len = 0
 
   line = $0
 
@@ -167,8 +170,25 @@ BEGIN {
   next
 }
 
+# Track code fences so an example inside one cannot set dependencies. A fence
+# closes on a bare run of the same character that is at least as long.
+/^[[:space:]]*(```|~~~)/ {
+  marker = $0
+  gsub(/^[[:space:]]+|[[:space:]]+$/, "", marker)
+  fence_char = substr(marker, 1, 1)
+  run = 0
+  while (substr(marker, run + 1, 1) == fence_char) run++
+  if (fence_len == 0) {
+    open_char = fence_char
+    fence_len = run
+  } else if (fence_char == open_char && run >= fence_len && run == length(marker)) {
+    fence_len = 0
+  }
+  next
+}
+
 # Multi-line dependency pattern: - **Dependencies**: T0, T1
-pending_id != "" && /^- \*\*Dependencies\*\*:/ {
+pending_id != "" && fence_len == 0 && /^- \*\*Dependencies\*\*:/ {
   dep_line = $0
   sub(/.*\*\*Dependencies\*\*: */, "", dep_line)
   gsub(/^[[:space:]]+|[[:space:]]+$/, "", dep_line)

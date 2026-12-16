@@ -91,6 +91,30 @@ cat >"${SCRATCH}/from-linear.md" <<'EOF'
 * **Dependencies**: 1.1, 1.2
 EOF
 assert_eq 'plan pulled from Linear keeps its dependencies' "${expected_parse%none}1.1,1.2" "$("$BASH_BIN" "$PARSE" "${SCRATCH}/from-linear.md")"
+# An example inside a code fence must not replace the real dependency. A shorter
+# or different marker does not close the fence, and an unclosed fence ends at the
+# next task.
+cat >"${SCRATCH}/fenced.md" <<'EOF'
+### Phase 1: Build
+#### Task 1.1: First Depends on [none]
+#### Task 1.2: Second Depends on [1.1]
+````markdown
+```
+* **Dependencies**: none
+~~~
+- **Dependencies**: none
+````
+#### Task T1: Third
+```
+* **Dependencies**: none
+```
+* **Dependencies**: 1.1
+#### Task T2: Fourth
+```
+#### Task T3: Fifth
+* **Dependencies**: 1.2
+EOF
+assert_eq 'fenced examples do not replace dependencies' $'1.1|First|none\n1.2|Second|1.1\nT1|Third|1.1\nT2|Fourth|none\nT3|Fifth|1.2' "$("$BASH_BIN" "$PARSE" "${SCRATCH}/fenced.md")"
 if [[ "$(id -u)" != 0 ]]; then
   cp "${SCRATCH}/body.md" "${SCRATCH}/unreadable.md"
   chmod 000 "${SCRATCH}/unreadable.md"
