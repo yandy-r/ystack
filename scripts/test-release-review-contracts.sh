@@ -71,6 +71,12 @@ for text in (procedure, fix_report):
 assert '# Fix Report: <source-name>' in fix_report
 print('[pass] linear review Documents never carry a bare PR number')
 
+# Worktree checkout error names the holding worktree, not the main repo (YAN-3552).
+assert 'currently checked out in the main repository' not in procedure
+assert 'git worktree list --porcelain' in procedure
+assert '--no-worktree' in procedure and 'git switch --detach' in procedure
+print('[pass] code-review worktree checkout error names holding worktree')
+
 # Execute the described per-comment git sequence. Two edits in one file remain
 # separate; a third already-applied finding creates no empty commit. Dirty Failed
 # work prevents further dispatch and remains intact for human review.
