@@ -95,6 +95,18 @@ commit_file "$repo" package-lock.json "chore(deps): bump"
 out="$(classify "$repo")"
 expect_line "none: docs, CI and lockfile only" "kind=none" "$out"
 expect_line "none: behavior off" "behavior=0" "$out"
+
+repo="$SCRATCH/txt"
+new_repo "$repo"
+commit_file "$repo" CMakeLists.txt "build: add target"
+out="$(classify "$repo")"
+expect_line "behavior: build .txt is code" "kind=behavior" "$out"
+
+repo="$SCRATCH/readme-txt"
+new_repo "$repo"
+commit_file "$repo" README.txt "docs: readme"
+out="$(classify "$repo")"
+expect_line "none: README.txt is docs" "kind=none" "$out"
 expect_line "none: 'perfect' is not a perf keyword" "perf=0" "$out"
 
 if (cd "$repo" && "$CLASSIFY" --base no-such-ref) >/dev/null 2>"$SCRATCH/err"; then

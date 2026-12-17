@@ -40,9 +40,9 @@ Evidence section inside that template. Invoke it explicitly as `/pr-evidence`.
 
 1. Run the classifier (Phase 0). It takes seconds.
 2. `kind=none`: add the skip line to the body and create the PR.
-3. `kind=behavior`: capture inline (Phase 2b) and write the section. No worktree
-   or subagent is needed when the proof is a test or command you can run on both
-   sides from a base checkout made with `git worktree add`.
+3. `kind=behavior`: run the Phase 1 setup (it sets `EVIDENCE` and `MERGE_BASE`
+   and adds the base worktree), capture inline (Phase 2b), and write the section.
+   No subagent is needed.
 4. `ui` or `perf`: follow Phases 1 to 4.
 
 ## Hard rules
@@ -143,7 +143,9 @@ changed screen: send the agent back once with the specific route or state.
 
 Follow `~/.agents/skills/pr-evidence/references/behavior-evidence.md`.
 Pick the one or two proofs that show the PR's claim, run them, and save trimmed
-output under `$EVIDENCE/behavior/`. Do this yourself; it is short.
+output under `$EVIDENCE/behavior/`. Do this yourself; it is short. When the
+behavior run is the only capture, remove the base worktree right after it:
+`git worktree remove --force "$EVIDENCE/base-src"`.
 
 ## Phase 3: Write the Evidence section
 
@@ -168,6 +170,6 @@ Keep the rest of `$EVIDENCE` until the PR merges, for re-runs after review.
 
 ## Updating an open PR
 
-When later pushes change the UI or the measured code, re-run the affected kind
-and post the new evidence with `gh pr comment <n> --attach ...`, noting the
-commit it was captured at.
+When later pushes change the UI, the measured code, or the behavior the
+evidence proves, re-run the affected kind and post the new evidence with
+`gh pr comment <n> --attach ...`, noting the commit it was captured at.

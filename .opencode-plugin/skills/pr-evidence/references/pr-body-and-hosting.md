@@ -63,7 +63,10 @@ paragraph or GitHub renders it as a link.
 When a kind does not apply, write one line instead of the section:
 
 - `Evidence: none needed (docs-only change).`
-- `Evidence: none needed (CI workflow change; the run on this PR is the proof).`
+- `Evidence: CI change — <workflow> ran on this PR: <run link>.` Use it only when
+  the changed workflow actually ran on the PR. A workflow that this PR does not
+  trigger (for example `workflow_dispatch` only) gets a manual run link or the
+  blocker instead.
 - `Evidence: UI not captured — the dashboard needs production credentials; reviewer should check /billing at mobile width.`
 - `Evidence: no visual change expected (internal refactor); spot-check composites show 0.00% diff.`
 

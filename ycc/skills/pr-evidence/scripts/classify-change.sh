@@ -82,7 +82,7 @@ TEST_RE='(^|/)(__tests__|tests?|e2e|spec|__snapshots__)/|\.(test|spec|stories|st
 NATIVE_RE='\.(swift|kt|dart|xaml)$'
 
 # Behavior: anything outside docs, CI config and lockfiles has a runtime effect.
-DOC_RE='\.(md|mdx|rst|adoc|txt)$|(^|/)(docs?|LICENSE[^/]*|CHANGELOG[^/]*)(/|$)'
+DOC_RE='\.(md|mdx|rst|adoc)$|(^|/)README[^/]*\.txt$|(^|/)(docs?|LICENSE[^/]*|CHANGELOG[^/]*)(/|$)'
 CI_RE='^\.github/|^\.gitlab-ci|^\.circleci/|^\.forgejo/|(^|/)(renovate|dependabot)\.(json|ya?ml)$'
 LOCK_RE='(^|/)(package-lock\.json|pnpm-lock\.yaml|yarn\.lock|bun\.lockb?|Cargo\.lock|go\.sum|poetry\.lock|uv\.lock|deno\.lock|Gemfile\.lock|composer\.lock)$'
 
