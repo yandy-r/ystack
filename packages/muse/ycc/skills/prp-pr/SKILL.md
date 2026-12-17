@@ -191,7 +191,7 @@ Before creating the PR, run `pr-guard.sh backport-label --base <base> --title "<
 
 ### Review evidence
 
-Before creating the PR, apply `~/.local/share/ycc/muse/ycc/skills/pr-evidence/SKILL.md`: it adds before/after UI screenshots or base-vs-branch benchmark graphs to the body (or a one-line skip reason) and the `--attach` flags for the create call below.
+Before creating the PR, apply `~/.local/share/ycc/muse/ycc/skills/pr-evidence/SKILL.md`: it adds test, command or log output that proves the change, plus before/after UI screenshots or base-vs-branch benchmark graphs when they apply (or a one-line skip reason for docs and CI) and the `--attach` flags for the create call below.
 
 ### Create the PR
 

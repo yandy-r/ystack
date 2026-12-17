@@ -6,7 +6,7 @@ A single Claude Code plugin (`ycc`) bundling workflow orchestration, parallel pl
 
 <!-- BEGIN:GENERATED-COUNTS -->
 
-The source plugin ships **54 skills**, **53 slash-invocable skills**, and **54 agents**.
+The source plugin ships **54 skills**, **54 slash-invocable skills**, and **54 agents**.
 
 <!-- END:GENERATED-COUNTS -->
 
@@ -41,6 +41,7 @@ The source plugin ships **54 skills**, **53 slash-invocable skills**, and **54 a
 | `/ycc:plan`                | Create conversational implementation plan before code.                                                                                                                                  |
 | `/ycc:plan-workflow`       | Researches and validates plans with checkpoints.                                                                                                                                        |
 | `/ycc:pr-autofix`          | Applies GitHub PR comments and resolves review threads.                                                                                                                                 |
+| `/ycc:pr-evidence`         | Adds the Evidence section every PR needs: test, command or log output proving the change, plus UI screenshots or benchmarks when they apply.                                            |
 | `/ycc:prp-commit`          | Stages selected changes and creates one Conventional Commit.                                                                                                                            |
 | `/ycc:prp-implement`       | Executes PRP plan files with validation loops, reports, and archiving.                                                                                                                  |
 | `/ycc:prp-plan`            | Creates self-contained PRP plans with codebase patterns.                                                                                                                                |

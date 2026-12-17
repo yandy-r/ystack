@@ -51,6 +51,9 @@ Menu opening, after:
 </details>
 ```
 
+For code changes that are neither UI nor performance, use the template in
+`behavior-evidence.md`. A missing proof is never a skip: write the blocker.
+
 Lead with what the reviewer should notice, in one line per kind. Put changed
 viewports first and fold the rest. A video reference must be alone in its
 paragraph or GitHub renders it as a link.
@@ -60,6 +63,13 @@ paragraph or GitHub renders it as a link.
 When a kind does not apply, write one line instead of the section:
 
 - `Evidence: none needed (docs-only change).`
+- `Evidence: CI change — <workflow> ran on this PR: <run link>.` Use it only when
+  the changed workflow actually ran on the PR. A workflow that this PR does not
+  trigger (for example `workflow_dispatch` only) gets a manual run link or the
+  blocker instead. A workflow that runs on the PR has no run before the PR exists:
+  write `Evidence: CI change — <workflow> runs on this PR; link to follow.`, then
+  replace it with the run link (`gh pr edit <n> --body-file ...`) once the run
+  finishes.
 - `Evidence: UI not captured — the dashboard needs production credentials; reviewer should check /billing at mobile width.`
 - `Evidence: no visual change expected (internal refactor); spot-check composites show 0.00% diff.`
 
