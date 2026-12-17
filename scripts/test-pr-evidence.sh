@@ -84,7 +84,17 @@ new_repo "$repo"
 commit_file "$repo" docs/guide.md "docs: perfect the guide"
 commit_file "$repo" src/lib.swift "fix: handle nil"
 out="$(classify "$repo")"
-expect_line "none: docs and non-UI native source" "kind=none" "$out"
+expect_line "behavior: non-UI native source is not UI" "kind=behavior" "$out"
+expect_line "behavior: docs not counted as code" "code_files=1" "$out"
+
+repo="$SCRATCH/docs-only"
+new_repo "$repo"
+commit_file "$repo" docs/guide.md "docs: perfect the guide"
+commit_file "$repo" .github/workflows/ci.yml "ci: cache deps"
+commit_file "$repo" package-lock.json "chore(deps): bump"
+out="$(classify "$repo")"
+expect_line "none: docs, CI and lockfile only" "kind=none" "$out"
+expect_line "none: behavior off" "behavior=0" "$out"
 expect_line "none: 'perfect' is not a perf keyword" "perf=0" "$out"
 
 if (cd "$repo" && "$CLASSIFY" --base no-such-ref) >/dev/null 2>"$SCRATCH/err"; then

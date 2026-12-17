@@ -1,9 +1,9 @@
 ---
 name: pr-evidence
-description: 'Attaches review evidence to every new pull request: before/after UI
-  screenshots across viewports, motion videos, and base-vs-branch benchmark graphs.
-  Use when about to open, create or publish a PR, before gh pr create or tea pull
-  create.'
+description: 'Adds the Evidence section every PR needs: test, command or log output
+  proving the change, plus UI screenshots or benchmarks when they apply. Use when
+  opening or updating any pull request, before gh pr create, tea pull create or an
+  MCP create-PR call.'
 allowed-tools:
 - Read
 - Grep
@@ -21,16 +21,29 @@ allowed-tools:
 
 # PR Evidence
 
-Every pull request an agent opens carries evidence of what changed, so the reviewer
-can see the result instead of inferring it from the diff. UI changes get
-before/after screenshots at several viewports (plus video for motion). Performance
-changes get real base-vs-branch benchmarks with variance and a graph of what
-improved and what regressed. Everything else gets one line saying why no evidence
-was needed.
+Every pull request an agent opens carries evidence that it does what it says, so
+the reviewer can see the result instead of inferring it from the diff. Code
+changes get the output that proves the behavior: a test that fails on the base and
+passes on the branch, a command or API call run before and after, or the log
+lines that show the fix. UI changes add before/after screenshots at several
+viewports (plus video for motion). Performance changes add real base-vs-branch
+benchmarks with variance and a graph. Only docs, CI and dependency-bump PRs get a
+one-line skip reason.
 
-This skill has no command. It applies whenever you are about to create a PR,
-including from `prp-pr` and `git-workflow`. Run it after the branch is
-pushed-ready and before the create call.
+Run it in every PR workflow, after the branch is ready to push and before the
+create call: repo-local ship skills (for example `crm-ship-pr`), `prp-pr`,
+`git-workflow`, and task briefs that spell out their own PR steps. A brief or
+template that says how to write the PR body does not replace this skill: put the
+Evidence section inside that template. Invoke it explicitly as `/pr-evidence`.
+
+## Fast path
+
+1. Run the classifier (Phase 0). It takes seconds.
+2. `kind=none`: add the skip line to the body and create the PR.
+3. `kind=behavior`: capture inline (Phase 2b) and write the section. No worktree
+   or subagent is needed when the proof is a test or command you can run on both
+   sides from a base checkout made with `git worktree add`.
+4. `ui` or `perf`: follow Phases 1 to 4.
 
 ## Hard rules
 
@@ -53,7 +66,7 @@ pushed-ready and before the create call.
 "${HOME}/.agents/skills/pr-evidence/scripts/classify-change.sh" --base origin/<base>
 ```
 
-It prints `kind=ui|perf|ui+perf|none` with reasons. Treat it as a hint and confirm
+It prints `kind=ui|perf|ui+perf|behavior|none` with reasons. Treat it as a hint and confirm
 against the diff:
 
 - **UI** means a user could see the difference: markup, styles, components,
@@ -63,8 +76,11 @@ against the diff:
 - **Perf** means the PR claims or risks a speed, memory, size or throughput
   change: `perf:` commits, optimisation work, hot-path rewrites, caching,
   dependency or build-flag changes on a hot path, or touched benchmarks.
-- **Skip** (`none`) for docs, tests, CI, release, backport and dependency-bump
-  PRs with no runtime effect. Also skip when the user said to.
+- **Behavior** (`behavior`) for every other change to code or config with a
+  runtime effect: bug fixes, new endpoints and MCP tools, CLI changes, migrations,
+  refactors. A refactor's evidence is that the same tests pass on both sides.
+- **Skip** (`none`) for docs, CI, release, backport and dependency-bump PRs with
+  no runtime effect. Also skip when the user said to.
 
 Record the skip reason for the PR body and go to Phase 3.
 
@@ -122,6 +138,12 @@ the capture inline, following the same reference.
 Check that each listed file exists and open two or three of the images yourself.
 If a UI change shows `changed: false` everywhere, the capture probably missed the
 changed screen: send the agent back once with the specific route or state.
+
+## Phase 2b: Behavior evidence (inline)
+
+Follow `~/.agents/skills/pr-evidence/references/behavior-evidence.md`.
+Pick the one or two proofs that show the PR's claim, run them, and save trimmed
+output under `$EVIDENCE/behavior/`. Do this yourself; it is short.
 
 ## Phase 3: Write the Evidence section
 

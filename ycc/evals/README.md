@@ -5,7 +5,7 @@ Trigger and behavior evals for the `ycc` plugin (`claude plugin eval`, Claude Co
 CI. Run them locally:
 
 ```bash
-./scripts/eval.sh                                  # default run (57 cases), $8 ceiling
+./scripts/eval.sh                                  # default run (59 cases), $8 ceiling
 ./scripts/eval.sh --suite trigger                  # trigger family only (policy, behavior also valid)
 ./scripts/eval.sh --case 'plan-near-miss-*'        # one family
 ./scripts/eval.sh --quarantine                     # quarantined cases (currently none)
@@ -18,14 +18,14 @@ Results land in `ycc/evals/results/` (gitignored). To reset,
 
 | Case family            | Count | Directory               | What it proves                                                           |
 | ---------------------- | ----- | ----------------------- | ------------------------------------------------------------------------ |
-| Should-trigger prompts | 31    | `trigger/`              | natural language loads the expected skill (`tool_used: Skill`, min 1)    |
+| Should-trigger prompts | 33    | `trigger/`              | natural language loads the expected skill (`tool_used: Skill`, min 1)    |
 | Near-miss prompts      | 17    | `trigger/`              | a sibling prompt does not load the target skill (min 0, max 0)           |
 | Policy no-autoinvoke   | 2     | `policy/`               | `clean` never auto-loads on natural language (manual-only safety policy) |
 | Behavior gates         | 7     | `behavior/`             | hard gates hold inside a scratch repo                                    |
-| **Default run**        | 57    |                         | `./scripts/eval.sh` discovers only `ycc/evals/`                          |
+| **Default run**        | 59    |                         | `./scripts/eval.sh` discovers only `ycc/evals/`                          |
 | Quarantined            | 0     | `ycc/evals-quarantine/` | empty; the 3 YAN-1114 cases were promoted to `trigger/` (YAN-1146)       |
 
-Authored total: 57 cases (31 should-trigger + 17 near-miss + 2 policy + 7 behavior),
+Authored total: 59 cases (33 should-trigger + 17 near-miss + 2 policy + 7 behavior),
 all in the default run.
 Baseline (Claude Code 2.1.299, `--runs 1`): 32/39 before the restructure; the 4
 policy cases and the 3 since-promoted YAN-1114 cases were the 7 failures. The full
