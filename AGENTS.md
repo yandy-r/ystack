@@ -100,9 +100,9 @@ See [Install Guides](docs/install/README.md) for install options and the
 - **Issues**: Use YAML form templates under `.github/ISSUE_TEMPLATE/` when present.
   Never create title-only or template-bypass issues. If CLI forms fail, mirror the
   form fields via tooling/API and apply the correct taxonomy labels.
-- **Pull requests**: Follow `.github/pull_request_template.md`, link the issue
-  (`Closes #…`), and label using `.github/labels.md` (`type:`, `area:`, `priority:`,
-  `status:`). Never invent ad-hoc labels.
+- **Pull requests**: Follow `.github/pull_request_template.md`, include an Evidence
+  section (see the PR template), link the issue (`Closes #…`), and label using
+  `.github/labels.md` (`type:`, `area:`, `priority:`, `status:`). Never invent ad-hoc labels.
 - **Commits**: Use Conventional Commits 1.0.0 (`feat|fix|docs|refactor|perf|test|build|ci|chore(scope): …`).
   Files under `docs/plans`, `docs/research`, or `docs/internal` must use `docs(internal): …`.
   Prefer `chore(…): …` for other non-user-facing churn.
