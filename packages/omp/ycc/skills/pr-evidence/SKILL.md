@@ -26,11 +26,16 @@ Evidence section inside that template. Invoke it explicitly as `/skill:pr-eviden
 ## Fast path
 
 1. Run the classifier (Phase 0). It takes seconds.
-2. `kind=none`: add the skip line to the body and create the PR.
+2. `kind=none`: record the skip reason and go to Phase 3, which picks the skip
+   line. A CI-only change gets the CI line, which needs a run of the changed
+   workflow; until one exists, write the blocker and update it after the PR's
+   checks run (Phase 4).
 3. `kind=behavior`: run the Phase 1 setup (it sets `EVIDENCE` and `MERGE_BASE`
    and adds the base worktree), capture inline (Phase 2b), and write the section.
    No subagent is needed.
-4. `ui` or `perf`: follow Phases 1 to 4.
+4. `ui` or `perf`: follow Phases 1 to 4. When the PR also changes behavior that
+   the screenshots or benchmarks don't show (for example a background job next
+   to a UI change), run Phase 2b for that behavior too.
 
 ## Hard rules
 
@@ -65,7 +70,9 @@ against the diff:
   dependency or build-flag changes on a hot path, or touched benchmarks.
 - **Behavior** (`behavior`) for every other change to code or config with a
   runtime effect: bug fixes, new endpoints and MCP tools, CLI changes, migrations,
-  refactors. A refactor's evidence is that the same tests pass on both sides.
+  refactors. Agent instructions count too (skill, agent, command and rule
+  Markdown, `AGENTS.md`, `CLAUDE.md`): their proof is an eval or a run that shows
+  the new instruction followed. A refactor's evidence is that the same tests pass on both sides.
 - **Skip** (`none`) for docs, CI, release, backport and dependency-bump PRs with
   no runtime effect. Also skip when the user said to.
 
@@ -155,8 +162,12 @@ git worktree remove --force "$EVIDENCE/base-src"
 
 Keep the rest of `$EVIDENCE` until the PR merges, for re-runs after review.
 
+If the Evidence section says a CI run is to follow, replace that line with the
+run link once the PR's run of the changed workflow finishes.
+
 ## Updating an open PR
 
 When later pushes change the UI, the measured code, or the behavior the
-evidence proves, re-run the affected kind and post the new evidence with
+evidence proves, or add behavior the evidence doesn't cover yet, re-run the
+affected kind and post the new evidence with
 `gh pr comment <n> --attach ...`, noting the commit it was captured at.

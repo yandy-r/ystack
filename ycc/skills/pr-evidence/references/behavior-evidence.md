@@ -15,9 +15,15 @@ trimmed output. Real runs only: never write output by hand.
 Use the first that fits the PR's claim:
 
 1. **Fails on base, passes on branch.** For a bug fix or new behavior with a test,
-   copy the branch version of every new or changed test file into the base
-   worktree, then run the same test on both sides, so both runs execute the same
-   assertions. This is the strongest proof.
+   copy the branch version of every new, changed or renamed test file into the
+   base worktree, then run the same test on both sides, so both runs execute the
+   same assertions. This is the strongest proof. Two limits:
+   - Copy test-only files. When tests live in the same file as the fix (for
+     example Rust `#[cfg(test)]` modules), copying would carry the fix into the
+     base: use a before/after run (2) instead.
+   - The base run must fail at the assertion that shows the old behavior. If it
+     fails earlier (an import or symbol the branch adds), it proves nothing: use
+     another proof.
 2. **Before/after run.** For a CLI, API, MCP tool, migration or script, run the
    same command or request on both sides and show what changed (exit code,
    response body, rows, printed output).
@@ -32,10 +38,11 @@ Targeted runs beat full-suite summaries. "task test passed" alone is not evidenc
 
 ```bash
 mkdir -p "$EVIDENCE/behavior"
-# same assertions on both sides: copy the branch's new or changed tests into base
-git diff --name-only --diff-filter=AM "$MERGE_BASE" HEAD -- <test paths> |
+# base worktree from Phase 1; if it is missing, create it before copying anything
+[[ -d "$EVIDENCE/base-src" ]] || git worktree add --detach "$EVIDENCE/base-src" "$MERGE_BASE"
+# same assertions on both sides: copy the branch's new, changed or renamed test files
+git diff --name-only --diff-filter=AMR "$MERGE_BASE" HEAD -- <test paths> |
   while IFS= read -r t; do mkdir -p "$EVIDENCE/base-src/$(dirname "$t")"; cp "$t" "$EVIDENCE/base-src/$t"; done
-# base side (worktree from Phase 1, or: git worktree add --detach "$EVIDENCE/base-src" "$MERGE_BASE")
 ( cd "$EVIDENCE/base-src" && <command> ) >"$EVIDENCE/behavior/base.txt" 2>&1; echo "exit=$?" >>"$EVIDENCE/behavior/base.txt"
 <command> >"$EVIDENCE/behavior/head.txt" 2>&1; echo "exit=$?" >>"$EVIDENCE/behavior/head.txt"
 ```

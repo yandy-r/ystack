@@ -82,6 +82,9 @@ TEST_RE='(^|/)(__tests__|tests?|e2e|spec|__snapshots__)/|\.(test|spec|stories|st
 NATIVE_RE='\.(swift|kt|dart|xaml)$'
 
 # Behavior: anything outside docs, CI config and lockfiles has a runtime effect.
+# Agent instructions (skills, agents, commands, rules, AGENTS.md, AGENTS.md) are
+# loaded at runtime, so their Markdown counts as behavior, not docs.
+AGENT_MD_RE='(^|/)(skills|agents|commands|rules)/.*\.md$|(^|/)(AGENTS|CLAUDE)\.md$'
 DOC_RE='\.(md|mdx|rst|adoc)$|(^|/)README[^/]*\.txt$|(^|/)(docs?|LICENSE[^/]*|CHANGELOG[^/]*)(/|$)'
 CI_RE='^\.github/|^\.gitlab-ci|^\.circleci/|^\.forgejo/|(^|/)(renovate|dependabot)\.(json|ya?ml)$'
 LOCK_RE='(^|/)(package-lock\.json|pnpm-lock\.yaml|yarn\.lock|bun\.lockb?|Cargo\.lock|go\.sum|poetry\.lock|uv\.lock|deno\.lock|Gemfile\.lock|composer\.lock)$'
@@ -90,7 +93,7 @@ code_files=0
 ui_files=0
 while IFS= read -r f; do
   [[ -n "$f" ]] || continue
-  if [[ ! "$f" =~ $DOC_RE && ! "$f" =~ $CI_RE && ! "$f" =~ $LOCK_RE ]]; then
+  if [[ "$f" =~ $AGENT_MD_RE ]] || [[ ! "$f" =~ $DOC_RE && ! "$f" =~ $CI_RE && ! "$f" =~ $LOCK_RE ]]; then
     code_files=$((code_files + 1))
   fi
   [[ "$f" =~ $TEST_RE ]] && continue

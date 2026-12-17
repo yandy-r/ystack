@@ -107,6 +107,12 @@ new_repo "$repo"
 commit_file "$repo" README.txt "docs: readme"
 out="$(classify "$repo")"
 expect_line "none: README.txt is docs" "kind=none" "$out"
+
+repo="$SCRATCH/skill-md"
+new_repo "$repo"
+commit_file "$repo" ycc/skills/demo/SKILL.md "feat(demo): new trigger"
+out="$(classify "$repo")"
+expect_line "behavior: skill Markdown is agent behavior" "kind=behavior" "$out"
 expect_line "none: 'perfect' is not a perf keyword" "perf=0" "$out"
 
 if (cd "$repo" && "$CLASSIFY" --base no-such-ref) >/dev/null 2>"$SCRATCH/err"; then
