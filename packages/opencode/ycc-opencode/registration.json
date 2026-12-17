@@ -119,6 +119,12 @@
       "autoinvoke": false
     },
     {
+      "id": "hound",
+      "name": "hound",
+      "description": "Hunts verified bugs in a repository and files or updates issues in Linear, Jira, GitHub, Forgejo, or GitLab. Read-only toward the code. Use when bug-hunting a project, auditing code for defects, or turning found bugs into tracker issues.",
+      "path": "skills/hound/SKILL.md"
+    },
+    {
       "id": "implement-plan",
       "name": "implement-plan",
       "description": "Executes parallel-plan.md with dependency-aware implementor batches. Use when implementing a planned feature, running parallel-plan tasks, or resuming a batched implementation.",
@@ -281,6 +287,12 @@
       "path": "skills/save-session/SKILL.md"
     },
     {
+      "id": "scout",
+      "name": "scout",
+      "description": "Scouts a repository for missing features, enhancements, and needed updates (outdated dependencies, deprecations, gaps), then files or updates tracker issues in Linear, Jira, GitHub, Forgejo, or GitLab. Read-only toward the code. Use when finding improvement opportunities for a project.",
+      "path": "skills/scout/SKILL.md"
+    },
+    {
       "id": "shared-context",
       "name": "shared-context",
       "description": "Creates verified shared.md research context through plan-workflow. Use when gathering codebase context, preparing shared context for parallel-plan, or researching without generating a plan.",
@@ -309,6 +321,12 @@
       "name": "visual-recap",
       "description": "Builds local-only visual recaps from Git diffs. Use when recapping a finished branch, visualizing a commit range, or reviewing working-tree changes visually.",
       "path": "skills/visual-recap/SKILL.md"
+    },
+    {
+      "id": "warden",
+      "name": "warden",
+      "description": "Audits a repository for security vulnerabilities, weak security code, and missing security practices, then files private advisories or issues in Linear, Jira, GitHub, Forgejo, or GitLab without public disclosure. Read-only toward the code. Use when security-auditing a project.",
+      "path": "skills/warden/SKILL.md"
     },
     {
       "id": "write-docs",
@@ -7001,6 +7019,11 @@
       "template": "Use the skill tool to load the `hooks-workflow` skill, then follow its instructions with these arguments:\n\n$ARGUMENTS"
     },
     {
+      "name": "ycc:hound",
+      "description": "Hunts verified bugs in a repository and files or updates issues in Linear, Jira, GitHub, Forgejo, or GitLab. Read-only toward the code. Use when bug-hunting a project, auditing code for defects, or turning found bugs into tracker issues.",
+      "template": "Use the skill tool to load the `hound` skill, then follow its instructions with these arguments:\n\n$ARGUMENTS"
+    },
+    {
       "name": "ycc:implement-plan",
       "description": "Executes parallel-plan.md with dependency-aware implementor batches. Use when implementing a planned feature, running parallel-plan tasks, or resuming a batched implementation.",
       "template": "Use the skill tool to load the `implement-plan` skill, then follow its instructions with these arguments:\n\n$ARGUMENTS"
@@ -7131,6 +7154,11 @@
       "template": "Use the skill tool to load the `save-session` skill, then follow its instructions with these arguments:\n\n$ARGUMENTS"
     },
     {
+      "name": "ycc:scout",
+      "description": "Scouts a repository for missing features, enhancements, and needed updates (outdated dependencies, deprecations, gaps), then files or updates tracker issues in Linear, Jira, GitHub, Forgejo, or GitLab. Read-only toward the code. Use when finding improvement opportunities for a project.",
+      "template": "Use the skill tool to load the `scout` skill, then follow its instructions with these arguments:\n\n$ARGUMENTS"
+    },
+    {
       "name": "ycc:shared-context",
       "description": "Creates verified shared.md research context through plan-workflow. Use when gathering codebase context, preparing shared context for parallel-plan, or researching without generating a plan.",
       "template": "Use the skill tool to load the `shared-context` skill, then follow its instructions with these arguments:\n\n$ARGUMENTS"
@@ -7154,6 +7182,11 @@
       "name": "ycc:visual-recap",
       "description": "Builds local-only visual recaps from Git diffs. Use when recapping a finished branch, visualizing a commit range, or reviewing working-tree changes visually.",
       "template": "Use the skill tool to load the `visual-recap` skill, then follow its instructions with these arguments:\n\n$ARGUMENTS"
+    },
+    {
+      "name": "ycc:warden",
+      "description": "Audits a repository for security vulnerabilities, weak security code, and missing security practices, then files private advisories or issues in Linear, Jira, GitHub, Forgejo, or GitLab without public disclosure. Read-only toward the code. Use when security-auditing a project.",
+      "template": "Use the skill tool to load the `warden` skill, then follow its instructions with these arguments:\n\n$ARGUMENTS"
     },
     {
       "name": "ycc:write-docs",

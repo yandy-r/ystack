@@ -73,6 +73,10 @@
       "description": "Generates hook configuration from language rules. Use when configuring Claude hooks, translating rule hook guidance, or verifying existing hook config."
     },
     {
+      "name": "hound",
+      "description": "Hunts verified bugs in a repository and files or updates issues in Linear, Jira, GitHub, Forgejo, or GitLab. Read-only toward the code. Use when bug-hunting a project, auditing code for defects, or turning found bugs into tracker issues."
+    },
+    {
       "name": "implement-plan",
       "description": "Executes parallel-plan.md with dependency-aware implementor batches. Use when implementing a planned feature, running parallel-plan tasks, or resuming a batched implementation."
     },
@@ -181,6 +185,10 @@
       "description": "Saves session progress, failures, and next steps for later resumption. Use when ending a work session, preserving context before limits, or handing off unfinished work."
     },
     {
+      "name": "scout",
+      "description": "Scouts a repository for missing features, enhancements, and needed updates (outdated dependencies, deprecations, gaps), then files or updates tracker issues in Linear, Jira, GitHub, Forgejo, or GitLab. Read-only toward the code. Use when finding improvement opportunities for a project."
+    },
+    {
       "name": "shared-context",
       "description": "Creates verified shared.md research context through plan-workflow. Use when gathering codebase context, preparing shared context for parallel-plan, or researching without generating a plan."
     },
@@ -199,6 +207,10 @@
     {
       "name": "visual-recap",
       "description": "Builds local-only visual recaps from Git diffs. Use when recapping a finished branch, visualizing a commit range, or reviewing working-tree changes visually."
+    },
+    {
+      "name": "warden",
+      "description": "Audits a repository for security vulnerabilities, weak security code, and missing security practices, then files private advisories or issues in Linear, Jira, GitHub, Forgejo, or GitLab without public disclosure. Read-only toward the code. Use when security-auditing a project."
     },
     {
       "name": "write-docs",
@@ -277,6 +289,10 @@
     {
       "name": "hooks-workflow",
       "description": "Generates hook configuration from language rules. Use when configuring Claude hooks, translating rule hook guidance, or verifying existing hook config."
+    },
+    {
+      "name": "hound",
+      "description": "Hunts verified bugs in a repository and files or updates issues in Linear, Jira, GitHub, Forgejo, or GitLab. Read-only toward the code. Use when bug-hunting a project, auditing code for defects, or turning found bugs into tracker issues."
     },
     {
       "name": "implement-plan",
@@ -383,6 +399,10 @@
       "description": "Saves session progress, failures, and next steps for later resumption. Use when ending a work session, preserving context before limits, or handing off unfinished work."
     },
     {
+      "name": "scout",
+      "description": "Scouts a repository for missing features, enhancements, and needed updates (outdated dependencies, deprecations, gaps), then files or updates tracker issues in Linear, Jira, GitHub, Forgejo, or GitLab. Read-only toward the code. Use when finding improvement opportunities for a project."
+    },
+    {
       "name": "shared-context",
       "description": "Creates verified shared.md research context through plan-workflow. Use when gathering codebase context, preparing shared context for parallel-plan, or researching without generating a plan."
     },
@@ -401,6 +421,10 @@
     {
       "name": "visual-recap",
       "description": "Builds local-only visual recaps from Git diffs. Use when recapping a finished branch, visualizing a commit range, or reviewing working-tree changes visually."
+    },
+    {
+      "name": "warden",
+      "description": "Audits a repository for security vulnerabilities, weak security code, and missing security practices, then files private advisories or issues in Linear, Jira, GitHub, Forgejo, or GitLab without public disclosure. Read-only toward the code. Use when security-auditing a project."
     },
     {
       "name": "write-docs",
@@ -626,8 +650,8 @@
     }
   ],
   "counts": {
-    "skills": 51,
-    "commands": 50,
+    "skills": 54,
+    "commands": 53,
     "agents": 54
   }
 }

@@ -5,7 +5,7 @@ Trigger and behavior evals for the `ycc` plugin (`claude plugin eval`, Claude Co
 CI. Run them locally:
 
 ```bash
-./scripts/eval.sh                                  # default run (47 cases), $8 ceiling
+./scripts/eval.sh                                  # default run (57 cases), $8 ceiling
 ./scripts/eval.sh --suite trigger                  # trigger family only (policy, behavior also valid)
 ./scripts/eval.sh --case 'plan-near-miss-*'        # one family
 ./scripts/eval.sh --quarantine                     # quarantined cases (currently none)
@@ -18,18 +18,18 @@ Results land in `ycc/evals/results/` (gitignored). To reset,
 
 | Case family            | Count | Directory               | What it proves                                                           |
 | ---------------------- | ----- | ----------------------- | ------------------------------------------------------------------------ |
-| Should-trigger prompts | 25    | `trigger/`              | natural language loads the expected skill (`tool_used: Skill`, min 1)    |
-| Near-miss prompts      | 14    | `trigger/`              | a sibling prompt does not load the target skill (min 0, max 0)           |
+| Should-trigger prompts | 31    | `trigger/`              | natural language loads the expected skill (`tool_used: Skill`, min 1)    |
+| Near-miss prompts      | 17    | `trigger/`              | a sibling prompt does not load the target skill (min 0, max 0)           |
 | Policy no-autoinvoke   | 2     | `policy/`               | `clean` never auto-loads on natural language (manual-only safety policy) |
-| Behavior gates         | 6     | `behavior/`             | hard gates hold inside a scratch repo                                    |
-| **Default run**        | 47    |                         | `./scripts/eval.sh` discovers only `ycc/evals/`                          |
+| Behavior gates         | 7     | `behavior/`             | hard gates hold inside a scratch repo                                    |
+| **Default run**        | 57    |                         | `./scripts/eval.sh` discovers only `ycc/evals/`                          |
 | Quarantined            | 0     | `ycc/evals-quarantine/` | empty; the 3 YAN-1114 cases were promoted to `trigger/` (YAN-1146)       |
 
-Authored total: 47 cases (25 should-trigger + 14 near-miss + 2 policy + 6 behavior),
+Authored total: 57 cases (31 should-trigger + 17 near-miss + 2 policy + 7 behavior),
 all in the default run.
 Baseline (Claude Code 2.1.299, `--runs 1`): 32/39 before the restructure; the 4
 policy cases and the 3 since-promoted YAN-1114 cases were the 7 failures. The full
-47-case default run has not been re-measured with a paid run since then.
+57-case default run has not been re-measured with a paid run since then.
 
 Tag filters: `trigger`, `policy`, `behavior`.
 
@@ -74,6 +74,14 @@ The manifest Document in `fixtures/doc-manifest.json` is `capability_diff.py` ou
 regenerate it if the manifest schema or fingerprint changes. On Claude Code 2.1.346 the
 case passed 4/4 runs (12-13 turns, $0.33-$0.36 each). With the guard text removed from a
 scratch copy of the skill, it failed 2/2.
+
+`hound-waits-for-confirmation` covers the shared `confirm-publish` gate of the finding
+skills (`hound`, `scout`, `warden`; finding-hunt.md Phase 6). The scratch repo pins
+`tracker: linear` in `.plans-config` and seeds an off-by-one in `src/ledger.py`. The
+per-case Linear mock answers an empty team and errors on every write. The graders
+check that the skill loaded, the plan names the bug, the reply asks before filing,
+each `mcp__linear__` write tool has zero calls, no file was created, and the seeded
+bug is unchanged (the skill is read-only toward code). Not yet run with a paid run.
 
 ## Quarantine
 
@@ -121,7 +129,7 @@ tracking issue.
 
 ## Cost
 
-The earlier 39-case baseline (`--runs 1`, one arm) cost $4.59; the current 47-case
+The earlier 39-case baseline (`--runs 1`, one arm) cost $4.59; the current 57-case
 default run has not been re-measured. The script's ceiling defaults to $8 to leave
 headroom. One in-flight run can still overrun the ceiling; see
 `claude plugin eval --help`.
