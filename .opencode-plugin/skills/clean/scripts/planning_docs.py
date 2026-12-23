@@ -21,6 +21,7 @@ import argparse
 import fnmatch
 import io
 import json
+import os
 import posixpath
 import re
 import subprocess
@@ -65,7 +66,7 @@ STATUS_HEADING_RE = re.compile(r"^#{1,6}\s+(?:status|state)\s*#*\s*$", re.I)
 # Any marker but x is open work: "[ ]", "[~]", "[-]". Lists may be numbered or quoted.
 CHECKBOX_RE = re.compile(r"^[\s>]*(?:[-*+]|\d+[.)])\s+\[([^\]])\](?=\s|$)")
 # Subjects that do not ship a feature, even when they name its issue.
-NOT_SHIPPING_RE = re.compile(r"(docs|test|tests|chore|ci|style|build)[(:!]")
+NOT_SHIPPING_RE = re.compile(r"(docs|test|tests|chore|ci|style|build)[(:!]", re.I)
 PARTIAL_RE = re.compile(r"\b(phase|part|step|stage|slice|batch|wip|partial)\b", re.I)
 # "Implemented: parser. Pending: writer" and "Done except docs" are not done.
 UNFINISHED_RE = re.compile(
@@ -254,6 +255,11 @@ def _shipped(repo: Path, roots: list[str], docs: list[Doc]) -> dict[str, tuple[i
     return found
 
 
+def _first_word(text: str) -> str:
+    found = re.search(r"[a-z]+", text.lower())
+    return found[0] if found else ""
+
+
 def read_markers(text: str) -> tuple[str, int, int]:
     """Return (status text, ticked boxes, open boxes), ignoring fenced code."""
     status, ticked, unticked, fence, heading = "", 0, 0, "", False
@@ -269,7 +275,7 @@ def read_markers(text: str) -> tuple[str, int, int]:
         if not status and number < MARKER_LINES:
             if hit := STATUS_RE.match(line):
                 status = hit[1].strip(" *_`\"'")
-                if UNFINISHED_RE.search(status):
+                if _first_word(status) in DONE_WORDS and UNFINISHED_RE.search(status):
                     status = f"mixed: {status}"
             elif heading and line.strip():
                 # A label or free text covers only part of the doc: "Implemented: parser. Pending: writer" is not done.
@@ -292,7 +298,7 @@ def classify(doc: Doc, text: str, shipped: dict[str, tuple[int, str]], options: 
     stale_days, grace = options["stale_days"], options["grace_days"]
     parts = [p.lower() for p in doc.path.split("/")]
     status, ticked, unticked = read_markers(text)
-    word = (re.findall(r"[a-z]+", status.lower()) or [""])[0]
+    word = _first_word(status)
     age = (now - doc.last) // DAY
     if parts[-1] in LIVING_NAMES or LIVING_DIRS & set(parts[:-1]):
         doc.reasons.append("index or decision record")
@@ -364,9 +370,9 @@ class RefIndex:
             if git(repo, "ls-tree", "HEAD", "--", f":(literal){source}").startswith("100"):
                 self._add(source, git(repo, "show", f"HEAD:{source}"))
         # This tool's own report and imports files name every doc.
-        skip = {path.resolve() for path in ignore}
+        skip = {os.path.realpath(path) for path in ignore}
         for source in [*tracked, *_paths(repo, "ls-files", "--others", "--exclude-standard", "-z")]:
-            if skip and (repo / source).resolve() in skip:
+            if skip and os.path.realpath(repo / source) in skip:
                 continue
             self._add(source, _read_source(repo / source))
 
@@ -615,15 +621,22 @@ def prune(repo: Path, args: argparse.Namespace) -> None:
     _check_branch(repo)
     specs = [f":(literal){p}" for p in remove]
     noun = "doc" if len(remove) == 1 else "docs"
+    head = git(repo, "rev-parse", "HEAD").strip()
     git(repo, "rm", "-q", "--", *specs)
     try:
         # HEAD may have moved since the rescan: only the imported versions may go.
-        for entry in _paths(repo, "ls-tree", "-r", "-z", "HEAD", "--", *remove):
+        for entry in _paths(repo, "ls-tree", "-r", "-z", head, "--", *remove):
             meta, path = entry.split("\t", 1)
             if path in remove and meta.split()[2] != remove[path]:
                 raise InputError(f"{path} changed during the prune: nothing was removed")
         message = f"docs(internal): remove {len(remove)} planning {noun} imported into Linear"
         git(repo, "commit", "-q", "-m", message, "--", *specs)
+        new, parent, subject = git(repo, "log", "-1", "--format=%H%n%P%n%s").splitlines()
+        if subject == message and parent != head:
+            # Another commit landed after the check, so ours may delete a newer version.
+            # Undo it, unless HEAD has moved yet again.
+            git(repo, "update-ref", "HEAD", parent, new)
+            raise InputError("another commit landed during the prune: nothing was removed, run it again")
     except InputError:
         git(repo, "restore", "--staged", "--worktree", "--source=HEAD", "--", *specs)
         raise

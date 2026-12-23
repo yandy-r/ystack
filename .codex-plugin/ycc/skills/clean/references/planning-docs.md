@@ -79,7 +79,7 @@ Then check, before the first Linear write:
 
 ## 3. Import
 
-Write `{}` to `$WORKDIR/imports.json` first. Work through `projects` in `report.json`, using the mapping the user confirmed:
+Write `{}` to `$WORKDIR/imports.json` first, unless a retry already has that file. Work through `projects` in `report.json`, using the mapping the user confirmed:
 
 1. **Project.** Find a Project named exactly `name` with the repository label. Reuse one
    that exists, but never change its state or archive it: people own it. Otherwise create it and append its
