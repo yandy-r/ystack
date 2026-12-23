@@ -122,9 +122,6 @@
     "code-researcher": {
       "model": "openai/gpt-5.6-sol"
     },
-    "feature-researcher": {
-      "model": "openai/gpt-5.6-sol"
-    },
     "prp-researcher": {
       "model": "openai/gpt-5.6-sol"
     },

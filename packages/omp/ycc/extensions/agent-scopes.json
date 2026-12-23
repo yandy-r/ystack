@@ -118,19 +118,6 @@
       "bash": null,
       "mcp": []
     },
-    "feature-researcher": {
-      "bash": null,
-      "mcp": [
-        {
-          "server": "context7",
-          "tool": "resolve-library-id"
-        },
-        {
-          "server": "context7",
-          "tool": "query-docs"
-        }
-      ]
-    },
     "feature-writer": {
       "bash": [
         "ls",

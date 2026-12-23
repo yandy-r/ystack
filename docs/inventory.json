@@ -509,10 +509,6 @@
       "description": "Create or update documentation for specific files, features, CLI commands, or other project components by analyzing code and writing proper docs."
     },
     {
-      "name": "feature-researcher",
-      "description": "Targeted codebase research for feature planning \u2014 analyzes existing implementations, identifies reusable patterns, assesses risks, and produces concise planning documents."
-    },
-    {
       "name": "feature-writer",
       "description": "Create and maintain user-facing feature documentation with clear guides, examples, and troubleshooting."
     },
@@ -656,6 +652,6 @@
   "counts": {
     "skills": 54,
     "commands": 54,
-    "agents": 54
+    "agents": 53
   }
 }

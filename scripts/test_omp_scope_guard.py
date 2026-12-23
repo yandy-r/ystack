@@ -230,7 +230,7 @@ class ScopeGuardTest(unittest.TestCase):
         self.assertIn("MCP resource reads", reasons[2])
 
     def test_mcp_declared_tools_allowed_others_blocked(self) -> None:
-        agent = "feature-researcher"
+        agent = "code-researcher"
         self.assert_allowed(
             [
                 {"toolName": name, "input": {}, "agent": sub(agent)}
