@@ -232,6 +232,8 @@ class PlanningDocsTest(unittest.TestCase):
             {
                 "docs/plans/a.md": "# A\n\n## Status\n\nAccepted\n",
                 "docs/plans/c.md": "## Status\n\n- Implemented: parser. Pending: writer\n",
+                "docs/plans/e.md": "## Status\n\n### Completed\n\nx\n",
+                "docs/plans/f.md": "## Status\n\n**Done:**\n",
                 "docs/plans/d.md": "## Status\n\n**Done.**\n",
                 "docs/plans/b.md": "# B\n\n```md\n```python\nStatus: living\n```\n",
             }
@@ -242,6 +244,8 @@ class PlanningDocsTest(unittest.TestCase):
                 "docs/plans/a.md": "keep",
                 "docs/plans/b.md": "stale",
                 "docs/plans/c.md": "stale",
+                "docs/plans/e.md": "stale",
+                "docs/plans/f.md": "stale",
                 "docs/plans/d.md": "completed",
             },
         )
@@ -256,7 +260,10 @@ class PlanningDocsTest(unittest.TestCase):
                 "docs/plans/_overview.md": "x\n",
                 "docs/plans/README.md": "[x](linked) [o](_overview.md)\n",
                 "NOTES.md": "_docs/plans/italic/plan.md_ @docs/plans/at/plan.md docs/research/deep/sub/\n",
-                "src/a.py": "# see auth-design.md\n",
+                "docs/plans/architecture.md": "x\n",
+                "docs/plans/roadmap.md": "x\n",
+                "README.md": "See roadmap.md.\n",
+                "src/a.py": "# see auth-design.md and architecture.md\n",
             }
         )
         self.assertEqual(set(self.verdicts().values()), {"keep"})

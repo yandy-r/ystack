@@ -73,9 +73,9 @@ ISSUE_KEY_RE = re.compile(r"(?<![A-Za-z0-9])([A-Za-z][A-Za-z0-9]{0,9})-(\d+)(?![
 DATE_DIR_RE = re.compile(r"\d{4}(-\d{2}){0,2}")
 DATE_PREFIX_RE = re.compile(r"^\d{4}-\d{2}-\d{2}-")
 PATH_TOKEN_RE = re.compile(r"[\w.%~@+/-]+")
-# Which bare file names count as references: "report.md" in a script is not a link to
-# one particular report.md, but "auth-design.md" is.
-MULTIWORD_NAME_RE = re.compile(r"[\d_-]")
+# Names every planning workflow writes: "report.md" in a script is not a link to
+# one particular report.md. Any other unique name in code or a README is a reference.
+GENERIC_NAMES = frozenset({"plan", "report", "shared", "spec", "prd", "objective", "research", "design", "notes"})
 DISTINCT_NAME_RE = re.compile(r"\d|-[^-]+-")
 
 
@@ -257,9 +257,10 @@ def read_markers(text: str) -> tuple[str, int, int]:
             if hit := STATUS_RE.match(line):
                 status = hit[1].strip(" *_`\"'")
             elif heading and line.strip():
-                # Free text: "Implemented: parser. Pending: writer" is not done.
+                # A label or free text covers only part of the doc: "Implemented: parser. Pending: writer" is not done.
                 status, heading = line.strip(" *_`\"'#->."), False
-                if " " in status and status.split()[0].lower().rstrip(":,;.") in DONE_WORDS:
+                lone = " " not in status and not status.endswith(":") and not line.lstrip().startswith("#")
+                if not lone and status.split()[:1] and status.split()[0].lower().rstrip(":,;.") in DONE_WORDS:
                     status = f"mixed: {status}"
             elif STATUS_HEADING_RE.match(line):
                 heading = True
@@ -372,8 +373,9 @@ class RefIndex:
         hits: set[str] = set()
         # Prose names files generically, so it needs a more distinctive name than code does.
         prose = source.lower().endswith(DOC_SUFFIXES) and posixpath.basename(source).lower() != "readme.md"
-        named = DISTINCT_NAME_RE if prose else MULTIWORD_NAME_RE
-        if token in self.names and named.search(_stem(token)):
+        stem = _stem(token)
+        named = DISTINCT_NAME_RE.search(stem) if prose else stem.lower() not in GENERIC_NAMES
+        if token in self.names and named:
             hits.add(self.names[token])
         # A package's own files write "docs/plans/a.md" for packages/x/docs/plans/a.md.
         if token.startswith("docs/"):
