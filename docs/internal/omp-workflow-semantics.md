@@ -2,7 +2,7 @@
 
 Target: ystack v6.1.0. How the generated `packages/omp/ycc` skills behave under oh-my-pi (OMP) in
 interactive, print/JSON and RPC modes. Verified on omp 18.12.3 (upstream `53a0377d`). Evidence and
-the pre-change audit: [feature spec](../research/yan-1170-omp-workflow-semantics/feature-spec.md).
+the pre-change audit: the YAN-1170 feature spec (deleted in YAN-3457; see git history).
 Contract: [ADR 0002](adr/0002-omp-runtime-contract.md). Capability verdicts:
 `ycc/skills/_shared/references/target-capability-matrix.md` (`SKILLS:omp`, `AGENTS:omp`,
 `WORKTREE:omp`).

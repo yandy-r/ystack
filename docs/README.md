@@ -2,8 +2,8 @@
 
 Hand-maintained documentation for the `ystack` repository. The
 top-level `README.md` covers user-facing plugin surfaces (skills, commands,
-agents) and links to focused guides here for install details, implementation
-plans, release notes, review artifacts, and ad-hoc recommendations.
+agents) and links to focused guides here for install details, release
+notes, review artifacts, and ad-hoc recommendations.
 
 The repository's canonical agent-runtime rules live in
 [`../AGENTS.md`](../AGENTS.md); [`../CLAUDE.md`](../CLAUDE.md) imports it and adds
@@ -17,9 +17,8 @@ Claude-only notes, and path-specific Claude rules live under
 | ---------------- | ------------------------------------------------------------------------------------------------ |
 | `install/`       | Runtime-specific install guides for Claude, Cursor, Codex, opencode, OMP, Antigravity, and Muse. |
 | `internal/`      | Architecture notes, native-package records, and spike dossiers.                                  |
-| `plans/`         | Multi-phase implementation plans — see below.                                                    |
 | `releases/`      | One file per tagged release, drafted by `ycc:bundle-release`.                                    |
-| `prps/`          | Product Requirements / Plans / Reviews — PRP-workflow artifacts.                                 |
+| `research/`      | Kept research notes (`ystack/`); executed plans and specs were deleted in YAN-3457.              |
 | `inventory.json` | **Generated.** Skill/command/agent manifest. Regenerate via `./scripts/sync.sh`.                 |
 
 ## Install Guides
@@ -39,16 +38,11 @@ live under [`install/`](install/):
 
 ## Plans
 
-Multi-phase implementation plans capture non-trivial changes that span
-multiple commits. Scope-creep, dependency order, and risk notes belong here,
-not in commit messages.
-
-- [`plans/2026-04-07-consolidate-plugins-to-ycc.md`](plans/2026-04-07-consolidate-plugins-to-ycc.md)
-  — the 2.0.0 collapse from 9 separate plugins into the unified `ycc`
-  bundle.
-
-New plans are named `YYYY-MM-DD-<kebab-case-summary>.md`. Commit them with
-`docs(internal): …` so they stay out of release notes.
+Executed plans and specs were deleted in YAN-3457; git history keeps them.
+In local mode, planning skills recreate `docs/plans/` on demand (see
+[Planning artifacts](#planning-artifacts) below). New local plans are named
+`YYYY-MM-DD-<kebab-case-summary>.md` and committed with `docs(internal): …`
+so they stay out of release notes.
 
 ## Releases
 
