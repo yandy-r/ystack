@@ -77,7 +77,6 @@
         "release-fix-applier": "openai/gpt-5.6-sol",
         "backport-conflict-resolver": "openai/gpt-5.6-sol",
         "code-researcher": "openai/gpt-5.6-sol",
-        "feature-researcher": "openai/gpt-5.6-sol",
         "prp-researcher": "openai/gpt-5.6-sol",
         "practices-researcher": "openai/gpt-5.6-sol",
         "codebase-advisor": "openai/gpt-5.6-sol",

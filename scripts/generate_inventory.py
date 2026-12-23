@@ -97,7 +97,6 @@ AGENT_CATEGORIES: list[tuple[str, list[str]]] = [
             "code-finder",
             "code-researcher",
             "codebase-advisor",
-            "feature-researcher",
             "library-docs-writer",
             "practices-researcher",
             "prp-researcher",
