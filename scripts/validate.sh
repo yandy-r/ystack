@@ -243,6 +243,8 @@ run_target() {
             "${REPO_ROOT}/scripts/test-review-worktree.sh" || fail "test-review-worktree.sh"
             echo "== validate: clean report generator =="
             "${REPO_ROOT}/scripts/test-clean-report.sh" || fail "test-clean-report.sh"
+            echo "== validate: planning docs scan and prune =="
+            python3 "${REPO_ROOT}/scripts/test_planning_docs.py" || fail "test_planning_docs.py"
             echo "== validate: grep -c fallback regressions =="
             "${REPO_ROOT}/scripts/test-grep-count-helpers.sh" || fail "test-grep-count-helpers.sh"
             echo "== validate: pipefail grep regressions =="

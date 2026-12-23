@@ -1,8 +1,9 @@
 ---
 name: clean
 description: Removes unnecessary project-directory files with approval. Use when deleting
-  build artifacts, finding unused files, or clearing temporary files.
-argument-hint: '[target-directory] [--dry-run] [--report-only] [--safe-mode]'
+  build artifacts, finding unused files, clearing temporary files, or moving old planning
+  docs into Linear.
+argument-hint: '[target-directory] [--dry-run] [--report-only] [--safe-mode] [--planning-docs]'
 disable-model-invocation: true
 ---
 
@@ -18,12 +19,13 @@ Parse `$ARGUMENTS` for:
 - **--dry-run**: Preview only, no changes
 - **--report-only**: Generate report without deletions
 - **--safe-mode**: Extra confirmation per category
+- **--planning-docs**: Import completed or stale planning docs into Linear, then remove them. Read `skill://clean/references/planning-docs.md` and follow it **instead of** Phases 0-5; its scan and prune steps use `skill://clean/scripts/planning_docs.py`
 
-**Questions:** class `confirm-destructive` (both deletion prompts); headless (no question tool or chat turn): behave as `--report-only`. See `skill://ycc-shared/references/question-policy.md`.
+**Questions:** class `confirm-destructive` (both deletion prompts and the `--planning-docs` import); headless (no question tool or chat turn): behave as `--report-only`. See `skill://ycc-shared/references/question-policy.md`.
 
 ### Scope and Git-only requests
 
-This skill cleans files present in the project directory only. It never audits or changes Git refs, history, or submodules, and `.git` metadata stays protected.
+This skill cleans files present in the project directory only. It never audits or changes Git refs, history, or submodules, and `.git` metadata stays protected. `--planning-docs` is the one mode that reads Git history and makes a commit.
 
 If the request concerns only Git resources, STOP before Phase 0 and deploy no agents. Route branches, worktrees, remotes, stashes, tags, PRs, or issues to `/skill:git-cleanup`; say history rewriting and submodule cleanup are out of scope for both skills.
 

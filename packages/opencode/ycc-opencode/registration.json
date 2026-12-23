@@ -34,7 +34,7 @@
     {
       "id": "clean",
       "name": "clean",
-      "description": "Removes unnecessary project-directory files with approval. Use when deleting build artifacts, finding unused files, or clearing temporary files.",
+      "description": "Removes unnecessary project-directory files with approval. Use when deleting build artifacts, finding unused files, clearing temporary files, or moving old planning docs into Linear.",
       "path": "skills/clean/SKILL.md",
       "autoinvoke": false
     },
@@ -6869,7 +6869,7 @@
     },
     {
       "name": "ycc:clean",
-      "description": "Removes unnecessary project-directory files with approval. Use when deleting build artifacts, finding unused files, or clearing temporary files.",
+      "description": "Removes unnecessary project-directory files with approval. Use when deleting build artifacts, finding unused files, clearing temporary files, or moving old planning docs into Linear.",
       "template": "Use the skill tool to load the `clean` skill, then follow its instructions with these arguments:\n\n$ARGUMENTS"
     },
     {

@@ -1,0 +1,5 @@
+# Read by ripgrep, so agent search tools built on it skip these. Git ignores this file's rules.
+# Planning docs go stale quickly; search them on purpose with `rg --no-ignore`.
+/docs/plans/
+/docs/prps/
+/docs/research/

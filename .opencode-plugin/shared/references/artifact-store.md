@@ -35,15 +35,15 @@ It sources `resolve-plans-dir.sh` from its own directory. Sourcing resolves from
 
 Planning artifacts default to Linear storage. Local mode keeps the existing local paths; see Store resolution for opting out.
 
-| Piece                                       | Issue    | State          |
-| ------------------------------------------- | -------- | -------------- |
-| `resolve-artifact-store.sh`                 | YAN-1153 | Shipped        |
-| This reference                              | YAN-1152 | Shipped        |
-| Planning skills and validators              | YAN-1154 | Migrated       |
-| Implementation skills and validators        | YAN-1155 | Migrated       |
-| Review and report skills                    | YAN-1156 | Migrated       |
-| Generators, capability matrix, `init`   | YAN-1157 | Shipped        |
-| Existing `docs/plans` and `docs/prps` trees | YAN-1158 | Leave in place |
+| Piece                                       | Issue    | State      |
+| ------------------------------------------- | -------- | ---------- |
+| `resolve-artifact-store.sh`                 | YAN-1153 | Shipped    |
+| This reference                              | YAN-1152 | Shipped    |
+| Planning skills and validators              | YAN-1154 | Migrated   |
+| Implementation skills and validators        | YAN-1155 | Migrated   |
+| Review and report skills                    | YAN-1156 | Migrated   |
+| Generators, capability matrix, `init`   | YAN-1157 | Shipped    |
+| Existing `docs/plans` and `docs/prps` trees | YAN-1158 | On request |
 
 ## Kinds
 
@@ -610,4 +610,4 @@ Never conclude "no plan" without querying Linear and asking the user. If Linear 
 - Split a document over about 100 KB into `<basename>-part-N.md`. Each part is its own Linear Document with its own title and identity frontmatter. When content shrinks, delete stale local part files and their Linear Documents.
 - Visual-plan writes `plan.mdx` (and any additional visual surfaces) under `.ycc/artifacts/<slug>/visual/` in linear mode. These files stay local-only and are not uploaded; visual-plan does not edit the source plan to reference them. Local mode keeps the existing `<plan-dir>/visual/` behavior.
 
-Migration of existing `docs/plans` and `docs/prps` trees is YAN-1158. Leave them in place.
+Leave existing `docs/plans` and `docs/prps` trees in place. Only `/clean --planning-docs` moves them into Linear, and only after the user confirms the repository.
