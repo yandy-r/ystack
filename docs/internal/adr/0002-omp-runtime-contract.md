@@ -8,8 +8,8 @@
   `ycc` package ships one extension, the agent scope guard; it is not a hook port.)
   Live probes showed that herdr ignores a ycc-sourced session report (`ycc:omp`) and that a ycc report
   under `herdr:omp` corrupts herdr's `seq` ordering. Decision 3, the `ycc-hooks` package row,
-  required adapter 5 and the YAN-1174 follow-up row below record this; the evidence is in the
-  [YAN-1174 feature spec](../../research/yan-1174-omp-hooks-extension/feature-spec.md).
+  required adapter 5 and the YAN-1174 follow-up row below record this; the evidence was in the
+  YAN-1174 feature spec (deleted in YAN-3457; see git history).
 - **Amendment (2026-10-21, YAN-1175):** rules, global instructions, settings, model roles and
   approvals on OMP. `ycc-rules` ships natively as 31 flat `ycc-<family>-<stem>.md` rules; OMP
   `globs` are advisory, so language rules are on-demand rulebook entries (**partial** parity).
@@ -17,8 +17,8 @@
   `modelRoles.{default,slow,task}` and `tools.approvalMode: write` into the user `config.yml`
   (`install.sh --settings`). Both are user scope only; project config and rules always win. The
   status line is **unsupported**. The package rows, required adapters 4 and 6 and the YAN-1175
-  follow-up row record this; the evidence is in the
-  [YAN-1175 feature spec](../../research/yan-1175-omp-rules-settings/feature-spec.md).
+  follow-up row record this; the evidence was in the
+  YAN-1175 feature spec (deleted in YAN-3457; see git history).
 - **Amendment (2026-10-22, YAN-1295, YAN-1296):** `ycc-rules` adds five `ycc-<family>-trigger`
   TTSR rules (family globs, `edit`/`write` scope, `interruptMode: never`) that attach a family's
   language rules after the first matching edit, so glob selection is no longer partial. `--settings`
@@ -119,7 +119,7 @@ the [spike, section 3](../spikes/omp-runtime-contract.md#3-component--verdict-ma
    (`herdr integration install omp`), so ycc generates no OMP reporter.
 6. Optional: `commands/` wrappers for `/ycc:<name>`. The status-line extension is dropped
    (YAN-1175: unsupported); a port is a follow-up in the
-   [YAN-1175 spec](../../research/yan-1175-omp-rules-settings/feature-spec.md#out-of-scope-follow-up-issues)
+   YAN-1175 spec (deleted in YAN-3457; see git history)
    and needs a scoped lift of the YAN-1174 code-surface guard.
 
 ## Consequences
