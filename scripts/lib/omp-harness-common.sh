@@ -1,6 +1,6 @@
 # shellcheck shell=bash
-# Shared helpers for the opt-in live harnesses (scripts/test-omp-*.sh and
-# scripts/test-pi-runtime-contract-spike.sh), sourced after `set -euo pipefail`. They keep the
+# Shared helpers for the opt-in live harnesses (scripts/test-omp-*.sh),
+# sourced after `set -euo pipefail`. They keep the
 # harnesses portable to macOS (YAN-1555) without changing Linux behaviour: GNU coreutils are
 # required and checked, the sandbox root is resolved (macOS /tmp is a symlink to /private/tmp),
 # `env -C` (GNU only) is replaced by a /bin/sh wrapper, and the sandbox PATH can carry
