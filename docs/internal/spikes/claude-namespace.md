@@ -3,7 +3,9 @@
 - **Date:** 2026-10-15
 - **Issue:** `YAN-1121`
 - **Target CLIs:** `@anthropic-ai/claude-code` floor `2.1.143` (`2.1.143 (Claude Code)`) and `latest` (`2.1.300 (Claude Code)`)
-- **Harness:** `scripts/test-claude-namespace-spike.sh` (removed in YAN-2600; recover with `git show ea293a236:<path>`) + [`scripts/claude_namespace_fake_api.py`](../../../scripts/claude_namespace_fake_api.py) + typed assertions in [`scripts/claude_namespace_checks.py`](../../../scripts/claude_namespace_checks.py)
+- **Harness:** `scripts/test-claude-namespace-spike.sh` (removed in YAN-2600; recover with `git show ea293a236:<path>`) + `scripts/claude_namespace_fake_api.py` (removed in YAN-3455; recover from git history) + typed assertions in `scripts/claude_namespace_checks.py` (removed in YAN-3455; recover from git history)
+
+> **Removed tooling.** The namespace harness and the hidden v7 split tooling described below were deleted in YAN-3455 until v7 is scheduled (see ADR 0001). This document stays as the historical record; recover the scripts from git history before v7 work starts.
 
 ## Executive Decisions (Post-6.0 `ycc-agents` Split)
 
@@ -50,7 +52,7 @@ Isolation controls enforced by the harness:
 
 > **Historical per-run values:** Each run generates a fresh random token `<PREFIX>` (`ns-c861a459d2` on `2.1.143`, `ns-91ecc955c9` on `2.1.300`) and 96-bit random payload markers (`PAYLOAD_A_*`, `PAYLOAD_B_*`, `PRELOAD_*`, `LOCAL_PRELOAD_*`) placed **only** in markdown bodies (never in frontmatter `description` fields or fake API responses). All paths are sanitized to `<LAB>` in transcripts.
 
-For the cross-plugin and preload scenarios (`config-cross`), [`scripts/claude_namespace_fake_api.py`](../../../scripts/claude_namespace_fake_api.py) asserts and writes `fixture-proof.json` (recorded after install and before inference):
+For the cross-plugin and preload scenarios (`config-cross`), `scripts/claude_namespace_fake_api.py` (removed in YAN-3455) asserts and writes `fixture-proof.json` (recorded after install and before inference):
 
 - `caller_has_agents: false` — `<LAB>/cross/p0/agents` is removed before marketplace registration. Any successful `worker` subagent execution **must** come from plugin B (`<LAB>/cross/p1/agents/`).
 - `worker_has_cross_preload: false` — `<LAB>/cross/p1/skills/cross-preload` does not exist. Any appearance of the `PRELOAD_*` marker in a plugin B subagent request **must** come from plugin A (`<LAB>/cross/p0/skills/cross-preload/SKILL.md`).
@@ -256,6 +258,8 @@ The mutated copy and its lab were deleted; the committed harness contains no fla
 ---
 
 ## 8. Production Prep (YAN-1142, hidden)
+
+> **Removed.** The v7 split builder, its `--check` validation in the `claude-native` target, and the live harness were deleted in YAN-3455. Recover them from git history before v7 work starts. The steps below describe the removed tooling.
 
 The v7 split is built on demand, never committed, from unchanged `ycc/` source:
 
