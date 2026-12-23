@@ -67,6 +67,11 @@ CHECKBOX_RE = re.compile(r"^[\s>]*(?:[-*+]|\d+[.)])\s+\[([^\]])\](?=\s|$)")
 # Subjects that do not ship a feature, even when they name its issue.
 NOT_SHIPPING_RE = re.compile(r"(docs|test|tests|chore|ci|style|build)[(:!]")
 PARTIAL_RE = re.compile(r"\b(phase|part|step|stage|slice|batch|wip|partial)\b", re.I)
+# "Implemented: parser. Pending: writer" and "Done except docs" are not done.
+UNFINISHED_RE = re.compile(
+    r"^\w+:|\b(pending|remain\w*|partial\w*|partly|mostly|todo|except|not|open|wip|blocked|awaiting|in progress)\b",
+    re.I,
+)
 DOC_SUFFIXES = (".md", ".mdx")
 LINK_RE = re.compile(r"\]\(<?([^)>#\s]+)")
 ISSUE_KEY_RE = re.compile(r"(?<![A-Za-z0-9])([A-Za-z][A-Za-z0-9]{0,9})-(\d+)(?![A-Za-z0-9])")
@@ -188,15 +193,23 @@ def _root_of(path: str, roots: list[str]) -> str:
 
 def _load_docs(repo: Path, roots: list[str]) -> list[Doc]:
     docs: list[Doc] = []
-    seen: dict[tuple[str, str], int] = {}
-    for entry in filter(None, git(repo, "ls-tree", "-r", "-l", "-z", "HEAD", "--", *roots).split("\0")):
+    entries = _paths(repo, "ls-tree", "-r", "-l", "-z", "HEAD", "--", *roots)
+    paths = [entry.split("\t", 1)[1] for entry in entries]
+    # Natural names first, so a suffix never takes the name of a real "plan-2.md".
+    natural = {name_doc(p, root) for p in paths if (root := _root_of(p, roots))}
+    used: set[tuple[str, str]] = set()
+    for entry in entries:
         meta, path = entry.split("\t", 1)
         mode, _type, sha, size = meta.split()
         if not (root := _root_of(path, roots)):
             continue  # --root named a file
         slug, kind = name_doc(path, root)
-        count = seen[slug, kind] = seen.get((slug, kind), 0) + 1
-        doc = Doc(path, sha, int(size) if size.isdigit() else 0, slug, kind if count == 1 else f"{kind}-{count}")
+        base, count = kind, 1
+        while (slug, kind) in used or (count > 1 and (slug, kind) in natural):
+            count += 1
+            kind = f"{base}-{count}"
+        used.add((slug, kind))
+        doc = Doc(path, sha, int(size) if size.isdigit() else 0, slug, kind)
         if mode not in {"100644", "100755"}:
             doc.reasons.append("not a regular file")
         docs.append(doc)
@@ -214,9 +227,9 @@ def _load_ages(repo: Path, roots: list[str], docs: dict[str, Doc]) -> None:
             doc.first = min(doc.first or stamp, stamp)
 
 
-def issue_keys(path: str) -> set[str]:
-    """Return tracker keys (upper-cased) named in a path, such as YAN-1158."""
-    return {f"{p.upper()}-{n}" for p, n in ISSUE_KEY_RE.findall(path) if p.upper() not in NOT_ISSUE_PREFIXES}
+def issue_keys(text: str) -> set[str]:
+    """Return tracker keys (upper-cased) named in a path or subject, such as YAN-1158."""
+    return {f"{p.upper()}-{n}" for p, n in ISSUE_KEY_RE.findall(text) if p.upper() not in NOT_ISSUE_PREFIXES}
 
 
 def _shipped(repo: Path, roots: list[str], docs: list[Doc]) -> dict[str, tuple[int, str]]:
@@ -228,7 +241,7 @@ def _shipped(repo: Path, roots: list[str], docs: list[Doc]) -> dict[str, tuple[i
         return found
     for line in filter(None, git(repo, "log", "--no-merges", "--format=%h%x09%ct%x09%s").split("\n")):
         sha, stamp, subject = line.split("\t", 2)
-        keys = {f"{p}-{n}" for p, n in ISSUE_KEY_RE.findall(subject)} & (wanted - closed)
+        keys = issue_keys(subject) & (wanted - closed)
         if not keys or NOT_SHIPPING_RE.match(subject) or PARTIAL_RE.search(subject):
             continue
         if subject.lower().startswith("revert"):
@@ -256,6 +269,8 @@ def read_markers(text: str) -> tuple[str, int, int]:
         if not status and number < MARKER_LINES:
             if hit := STATUS_RE.match(line):
                 status = hit[1].strip(" *_`\"'")
+                if UNFINISHED_RE.search(status):
+                    status = f"mixed: {status}"
             elif heading and line.strip():
                 # A label or free text covers only part of the doc: "Implemented: parser. Pending: writer" is not done.
                 status, heading = line.strip(" *_`\"'#->."), False
@@ -328,7 +343,7 @@ def _feature_dirs(path: str, roots: list[str]) -> list[str]:
 class RefIndex:
     """Resolves path mentions in the repository to the planning docs they name."""
 
-    def __init__(self, repo: Path, docs: list[Doc], roots: list[str]) -> None:
+    def __init__(self, repo: Path, docs: list[Doc], roots: list[str], ignore: Iterable[Path] = ()) -> None:
         self.roots = roots
         self.paths = {d.path for d in docs}
         self.dirs: dict[str, set[str]] = {}
@@ -348,7 +363,11 @@ class RefIndex:
         for source in _paths(repo, "diff", "--name-only", "--no-renames", "--diff-filter=a", "-z", "HEAD"):
             if git(repo, "ls-tree", "HEAD", "--", f":(literal){source}").startswith("100"):
                 self._add(source, git(repo, "show", f"HEAD:{source}"))
+        # This tool's own report and imports files name every doc.
+        skip = {path.resolve() for path in ignore}
         for source in [*tracked, *_paths(repo, "ls-files", "--others", "--exclude-standard", "-z")]:
+            if skip and (repo / source).resolve() in skip:
+                continue
             self._add(source, _read_source(repo / source))
 
     def _add(self, source: str, text: str) -> None:
@@ -413,7 +432,9 @@ def _matches(path: str, patterns: list[str]) -> bool:
     return any(fnmatch.fnmatchcase(path, p) or path.startswith(f"{p.rstrip('/')}/") for p in patterns)
 
 
-def scan(repo: Path, options: dict[str, Any], now: int) -> tuple[dict[str, Any], list[Doc], RefIndex]:
+def scan(
+    repo: Path, options: dict[str, Any], now: int, ignore: Iterable[Path] = ()
+) -> tuple[dict[str, Any], list[Doc], RefIndex]:
     """Classify all planning docs at HEAD. Read-only."""
     roots: list[str] = options["roots"]
     if git(repo, "rev-parse", "--is-shallow-repository").strip() == "true":
@@ -445,7 +466,7 @@ def scan(repo: Path, options: dict[str, Any], now: int) -> tuple[dict[str, Any],
             if doc.verdict == "review" and _matches(doc.path, options["include"]):
                 doc.verdict = "stale"
                 doc.reasons.append("chosen with --include")
-    index = RefIndex(repo, docs, roots)
+    index = RefIndex(repo, docs, roots, ignore)
     for path, source in index.held(d.path for d in docs if d.candidate).items():
         by_path[path].verdict = "keep"
         by_path[path].reasons.append(f"still referenced from {source}")
@@ -546,14 +567,15 @@ def _check_branch(repo: Path) -> None:
         raise InputError("the index has staged changes: commit or unstage them first")
 
 
-def plan_prune(repo: Path, report: dict[str, Any], imports: dict[str, Any], now: int) -> tuple[list[str], list[str]]:
-    """Return (paths to remove, notes on imported docs that stay). Read-only."""
+def plan_prune(repo: Path, report_file: Path, imports_file: Path, now: int) -> tuple[dict[str, str], list[str]]:
+    """Return ({path to remove: blob}, notes on imported docs that stay). Read-only."""
+    report, imports = _read_json(report_file), _read_json(imports_file)
     if report.get("schema") != SCHEMA or not isinstance(report.get("options"), dict):
         raise InputError("the report was not written by this version of `scan --format json`")
     if report["repo"] != repo_slug(repo):
         raise InputError(f"the report is for {report['repo']}, not {repo_slug(repo)}")
     # Rescan rather than trust the report: files may have changed since.
-    _, docs, index = scan(repo, report["options"], now)
+    _, docs, index = scan(repo, report["options"], now, (report_file, imports_file))
     by_path = {d.path: d for d in docs}
     remove, notes = [], []
     for path, record in sorted(imports.items()):
@@ -571,7 +593,7 @@ def plan_prune(repo: Path, report: dict[str, Any], imports: dict[str, Any], now:
     # Docs that were not imported survive, so their links count now.
     held = index.held(remove)
     notes += [f"{path}: still referenced from {source}" for path, source in held.items()]
-    return [p for p in remove if p not in held], notes
+    return {p: by_path[p].sha for p in remove if p not in held}, notes
 
 
 def prune(repo: Path, args: argparse.Namespace) -> None:
@@ -579,7 +601,7 @@ def prune(repo: Path, args: argparse.Namespace) -> None:
     slug = repo_slug(repo)
     if args.confirm is not None and args.confirm != slug:
         raise InputError(f"--confirm {args.confirm} does not match this repository ({slug})")
-    remove, notes = plan_prune(repo, _read_json(args.report), _read_json(args.imports), int(time.time()))
+    remove, notes = plan_prune(repo, args.report, args.imports, int(time.time()))
     for note in notes:
         print(f"kept    {note}")
     if args.confirm is None:
@@ -595,7 +617,13 @@ def prune(repo: Path, args: argparse.Namespace) -> None:
     noun = "doc" if len(remove) == 1 else "docs"
     git(repo, "rm", "-q", "--", *specs)
     try:
-        git(repo, "commit", "-q", "-m", f"docs(internal): remove {len(remove)} planning {noun} imported into Linear")
+        # HEAD may have moved since the rescan: only the imported versions may go.
+        for entry in _paths(repo, "ls-tree", "-r", "-z", "HEAD", "--", *remove):
+            meta, path = entry.split("\t", 1)
+            if path in remove and meta.split()[2] != remove[path]:
+                raise InputError(f"{path} changed during the prune: nothing was removed")
+        message = f"docs(internal): remove {len(remove)} planning {noun} imported into Linear"
+        git(repo, "commit", "-q", "-m", message, "--", *specs)
     except InputError:
         git(repo, "restore", "--staged", "--worktree", "--source=HEAD", "--", *specs)
         raise

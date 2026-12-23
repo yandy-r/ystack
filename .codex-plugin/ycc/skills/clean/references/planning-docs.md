@@ -79,19 +79,21 @@ Then check, before the first Linear write:
 
 ## 3. Import
 
-Work through `projects` in `report.json`, using the mapping the user confirmed:
+Write `{}` to `$WORKDIR/imports.json` first. Work through `projects` in `report.json`, using the mapping the user confirmed:
 
 1. **Project.** Find a Project named exactly `name` with the repository label. Reuse one
-   that exists, but never change its state or archive it: people own it. Otherwise create it. When
+   that exists, but never change its state or archive it: people own it. Otherwise create it and append its
+   id to `$WORKDIR/created-projects.txt`, so a retry knows this workflow made it. When
    `ARTIFACT_LINEAR_PROJECT` is set, put every Document in that Project instead, and skip step 5.
 2. **Documents.** One per path, titled `<slug> · <kind>` from the report's `docs` entry. The
-   body is the file content, unchanged. Split bodies over about 100 KB as in artifact-store.md > Size
+   body is the scanned version, unchanged: `git -C "<target>" show <sha>` with the `sha` from
+   the report, not the file on disk. Split bodies over about 100 KB as in artifact-store.md > Size
    and diagrams. Search for the title first. If a Document with that title exists and its
    body matches (step 3), reuse it. If it differs, skip the path and report it; never overwrite.
-3. **Check.** Read each Document back and compare it with the file: the same headings in
-   the same order, the same number of code blocks and tables, and the same closing text.
-   Linear may restyle Markdown (list markers, spacing); that is a match. Missing text is
-   not: fix the Document and check again, or leave the path unrecorded.
+3. **Check.** Read each Document back and compare all of its content, in order, with what
+   was uploaded: headings, paragraphs, list items, code blocks, and tables. Linear may
+   restyle Markdown (list markers, spacing); that is a match. Missing, reordered, or
+   reworded text is not: fix the Document and check again, or leave the path unrecorded.
 4. **Record** the path in `$WORKDIR/imports.json` right after its check, before the next
    write. For a split doc, record the first part, and only once every part is checked:
 
@@ -99,13 +101,14 @@ Work through `projects` in `report.json`, using the mapping the user confirmed:
    { "docs/plans/x/plan.md": { "document": "<id>", "sha": "<sha from report.json>" } }
    ```
 
-5. **Archive.** When `archive` is true, this run created the Project, and all its documents
+5. **Archive.** When `archive` is true, the Project's id is in `created-projects.txt`, and all its documents
    are recorded, set it to completed and archive it. If the Linear MCP has no archive
    tool, leave it completed and list it for the user to archive. Never delete a Project
    as a substitute. Projects with `archive: false` stay in backlog.
 
 On a failed Linear write, stop importing (class `failure-recovery`). Report what was
-recorded, and offer to prune only that.
+recorded, and offer to prune only that. A retry reuses the same `$WORKDIR`. Without it, list
+completed Projects from the earlier run for the user to archive by hand.
 
 ## 4. Prune
 

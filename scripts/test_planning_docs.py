@@ -7,6 +7,8 @@ import sys
 
 sys.dont_write_bytecode = True  # never leave __pycache__ inside the skill source tree
 
+import argparse  # noqa: E402
+import importlib.util  # noqa: E402
 import json  # noqa: E402
 import os  # noqa: E402
 import subprocess  # noqa: E402
@@ -15,6 +17,7 @@ import time  # noqa: E402
 import unittest  # noqa: E402
 from pathlib import Path  # noqa: E402
 from typing import Any  # noqa: E402
+from unittest import mock  # noqa: E402
 
 SCRIPT = Path(__file__).resolve().parent.parent / "ycc/skills/clean/scripts/planning_docs.py"
 OLD = 200  # days: past both the stale and the grace thresholds
@@ -272,6 +275,21 @@ class PlanningDocsTest(unittest.TestCase):
         self.commit({"packages/x/docs/plans/a.md": "x\n", "packages/x/src/a.py": "# see docs/plans/a.md\n"})
         self.assertEqual(self.verdicts("--root", "packages/x/docs/plans"), {"packages/x/docs/plans/a.md": "keep"})
 
+    def test_inline_mixed_status_is_not_done(self) -> None:
+        texts = ("Implemented: parser. Pending: writer", "Done except docs", "Shipped in #12")
+        self.commit({f"docs/plans/p{i}.md": f"Status: {t}\n" for i, t in enumerate(texts)}, days=30)
+        self.assertEqual(list(self.verdicts().values()), ["keep", "keep", "completed"])
+
+    def test_lowercase_revert_cancels_shipping(self) -> None:
+        self.commit({"docs/plans/YAN-7.md": "x\n"}, days=40)
+        self.commit({"src/a.py": "1\n"}, days=30, message="feat: build YAN-7")
+        self.commit({"src/a.py": "0\n"}, days=29, message="revert: undo yan-7")
+        self.assertEqual(self.verdicts(), {"docs/plans/YAN-7.md": "keep"})
+
+    def test_document_titles_are_unique(self) -> None:
+        self.commit({p: "x\n" for p in ("docs/plans/x/plan-2.md", "docs/plans/x/plan.md", "docs/prps/plans/x/plan.md")})
+        self.assertEqual([d["kind"] for d in self.scan()["docs"]], ["plan-2", "plan", "plan-3"])
+
     def test_uncommitted_references_count_on_both_sides(self) -> None:
         self.commit({**{f"docs/plans/{n}.md": "x\n" for n in "abc"}, "README.md": "docs/plans/a.md\n"})
         (self.repo / "README.md").write_text("docs/plans/b.md\n", encoding="utf-8")
@@ -334,6 +352,29 @@ class PlanningDocsTest(unittest.TestCase):
         self.git("add", "staged.txt")
         self.assertIn("staged changes", self.prune(path, "--confirm", "acme/app", ok=False))
         self.assertTrue((self.repo / "docs/plans/a.md").exists())
+
+    def test_prune_ignores_its_own_files_inside_the_repo(self) -> None:
+        self.commit({"docs/plans/a.md": "x\n"})
+        self.git("switch", "-q", "-c", "topic")
+        self.base = self.repo
+        self.assertIn("1 doc removed", self.prune(["docs/plans/a.md"], "--confirm", "acme/app"))
+
+    def test_prune_stops_when_a_doc_changes_midway(self) -> None:
+        self.commit({"docs/plans/a.md": "x\n"})
+        self.git("switch", "-q", "-c", "topic")
+        spec = importlib.util.spec_from_file_location("planning_docs", SCRIPT)
+        assert spec is not None and spec.loader is not None
+        tool = importlib.util.module_from_spec(spec)
+        sys.modules["planning_docs"] = tool
+        spec.loader.exec_module(tool)
+        args = argparse.Namespace(confirm="acme/app", report=Path("r"), imports=Path("i"))
+        with (
+            mock.patch.dict(os.environ, ENV, clear=True),
+            mock.patch.object(tool, "plan_prune", return_value=({"docs/plans/a.md": "0" * 40}, [])),
+            self.assertRaisesRegex(tool.InputError, "changed during the prune"),
+        ):
+            tool.prune(self.repo, args)
+        self.assertEqual(self.git("status", "--porcelain"), "")
 
     def test_prune_requires_a_document_id(self) -> None:
         self.commit({"docs/plans/a.md": "x\n"})
