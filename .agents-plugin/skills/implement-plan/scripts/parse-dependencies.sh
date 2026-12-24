@@ -76,8 +76,6 @@ in_wt_setup && /^\- \*\*Parent\*\*:/ {
   gsub(/\/$/, "", slug)
   n = split(slug, parts, "/")
   slug = parts[n]
-  # Strip leading "<repo>-" prefix: everything up to and including the first "-"
-  # The convention is <repo>-<feature>; we want just <feature>.
   # Use the last component directly as the slug — callers can derive repo separately.
   print "WT_PARENT_PATH=" parent_path
   print "WT_FEATURE_SLUG=" slug
