@@ -13,7 +13,6 @@ from generate_opencode_common import (
     SRC_SKILLS_DIR,
     apply_opencode_text_transforms,
     load_agent_aliases,
-    load_model_aliases,
     rewrite_plugin_paths,
 )
 from generate_opencode_dispatch import (
@@ -30,7 +29,6 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 class OpenCodeDispatchProjectionTestCase(unittest.TestCase):
     def test_core_commands_preserve_description_boundaries(self) -> None:
         aliases = load_agent_aliases()
-        model_aliases = load_model_aliases()
         commands = (
             "plan-workflow",
             "parallel-plan",
@@ -45,7 +43,6 @@ class OpenCodeDispatchProjectionTestCase(unittest.TestCase):
                     command,
                     source_path.read_text(encoding="utf-8"),
                     aliases,
-                    model_aliases,
                 )
                 self.assertEqual(
                     find_dispatch_residue(rendered, f"commands/{command}.md"),
@@ -406,12 +403,10 @@ Accept the choice → **Path A**, **Path B**, or **Path C**.
 
     def test_generated_commands_are_skill_dispatches(self) -> None:
         aliases = load_agent_aliases()
-        model_aliases = load_model_aliases()
         rendered = transform_command(
             "clean",
             (REPO_ROOT / "ycc" / "skills" / "clean" / "SKILL.md").read_text(encoding="utf-8"),
             aliases,
-            model_aliases,
         )
         self.assertIn("$ARGUMENTS", rendered)
         self.assertIn("clean", rendered)
@@ -424,12 +419,10 @@ Accept the choice → **Path A**, **Path B**, or **Path C**.
 
     def test_command_description_keeps_argument_hint(self) -> None:
         aliases = load_agent_aliases()
-        model_aliases = load_model_aliases()
         rendered = transform_command(
             "clean",
             (REPO_ROOT / "ycc" / "skills" / "clean" / "SKILL.md").read_text(encoding="utf-8"),
             aliases,
-            model_aliases,
         )
         self.assertNotIn("usage: none", rendered.lower())
 

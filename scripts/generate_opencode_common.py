@@ -16,7 +16,6 @@ Key porting facts (vs Claude Code):
 
 from __future__ import annotations
 
-import json
 import re
 from pathlib import Path
 from typing import Any
@@ -54,8 +53,6 @@ __all__ = [
     "SHELL_SUFFIXES",
     "REPOSITORY_LAYOUT_FILES",
     "VERBATIM_SKILL_FILES",
-    "MODEL_ALIASES_PATH",
-    "MODEL_ALIASES_LOCAL_PATH",
     "apply_opencode_text_transforms",
     "rewrite_plugin_paths",
     "compress_skill_description",
@@ -63,9 +60,6 @@ __all__ = [
     "fix_mcp_malformed_tokens",
     "load_agent_aliases",
     "normalize_agent_color",
-    "is_model_drop_sentinel",
-    "load_model_aliases",
-    "map_model",
     "parse_frontmatter",
     "strip_preamble_before_frontmatter",
     "translate_mcp_servers",
@@ -102,10 +96,6 @@ OPENCODE_AGENTS_MD_PATH = OPENCODE_PLUGIN_ROOT / "AGENTS.md"
 # variable, so any absolute path inside generated content rewrites to here.
 HOME_INSTALL_OPENCODE_ROOT = "~/.config/opencode"
 SHELL_SUFFIXES = frozenset({".sh", ".bash"})
-
-# Path to the committed model-alias table and the optional user override file.
-MODEL_ALIASES_PATH = REPO_ROOT / "scripts" / "opencode_model_aliases.json"
-MODEL_ALIASES_LOCAL_PATH = REPO_ROOT / "scripts" / "opencode_model_aliases.local.json"
 
 # opencode agent colors must be hex colors or one of its theme color tokens.
 # Claude agent metadata commonly uses simple color names; normalize those names
@@ -204,80 +194,6 @@ def load_agent_aliases() -> dict[str, str]:
 
 def map_namespaced_reference(name: str, aliases: dict[str, str]) -> str:
     return aliases.get(name, name)
-
-
-# ---------------------------------------------------------------------------
-# Model alias loader
-# ---------------------------------------------------------------------------
-
-
-def load_model_aliases() -> dict[str, str]:
-    """Load the committed model alias table and, if present, merge the
-    user-local override file on top. The ``$comment`` key is stripped.
-
-    Missing committed table is a hard error — the generator should never run
-    without it.
-    """
-    if not MODEL_ALIASES_PATH.is_file():
-        raise SystemExit(
-            f"opencode model alias file not found: {MODEL_ALIASES_PATH}. "
-            "Restore scripts/opencode_model_aliases.json before running the generator."
-        )
-
-    with MODEL_ALIASES_PATH.open("r", encoding="utf-8") as handle:
-        aliases = json.load(handle)
-    if not isinstance(aliases, dict):
-        raise SystemExit(f"{MODEL_ALIASES_PATH} must be a JSON object; got {type(aliases).__name__}.")
-
-    if MODEL_ALIASES_LOCAL_PATH.is_file():
-        try:
-            with MODEL_ALIASES_LOCAL_PATH.open("r", encoding="utf-8") as handle:
-                local = json.load(handle)
-        except json.JSONDecodeError as exc:
-            raise SystemExit(f"{MODEL_ALIASES_LOCAL_PATH} is not valid JSON: {exc}") from exc
-        if not isinstance(local, dict):
-            raise SystemExit(f"{MODEL_ALIASES_LOCAL_PATH} must be a JSON object; got {type(local).__name__}.")
-        aliases = {**aliases, **local}
-
-    aliases.pop("$comment", None)
-    # Only keep string->string entries; silently drop anything else rather than
-    # emitting invalid opencode frontmatter.
-    return {k: v for k, v in aliases.items() if isinstance(k, str) and isinstance(v, str)}
-
-
-# Claude Code shorthands that explicitly mean "use the invoking agent's model"
-# or "use the global default". opencode already implements that behavior when
-# the `model` field is absent, so these values drop cleanly without a warning.
-MODEL_DROP_SENTINELS: frozenset[str] = frozenset({"inherit", "default", ""})
-
-
-def map_model(value: str | None, aliases: dict[str, str]) -> str | None:
-    """Resolve a Claude-style model shorthand to an opencode ``provider/model``
-    identifier. Returns ``None`` if the value is missing, empty, or unmapped.
-
-    A ``None`` return signals the generator to drop the ``model`` frontmatter
-    key, causing opencode to fall back to the global default configured in
-    ``opencode.json``.
-    """
-    if not value:
-        return None
-    cleaned = value.strip()
-    if cleaned in MODEL_DROP_SENTINELS:
-        return None
-    # Pass-through for values that already look like opencode provider/model ids.
-    if "/" in cleaned:
-        return cleaned
-    return aliases.get(cleaned)
-
-
-def is_model_drop_sentinel(value: str | None) -> bool:
-    """Return True if ``value`` is a known placeholder that should be dropped
-    without warning (e.g. ``inherit``, ``default``). Used by the agents and
-    commands generators to silence expected-unmapped warnings.
-    """
-    if not value:
-        return True
-    return value.strip() in MODEL_DROP_SENTINELS
 
 
 # ---------------------------------------------------------------------------
