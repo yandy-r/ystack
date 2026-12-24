@@ -584,7 +584,7 @@ def plan_prune(repo: Path, report_file: Path, imports_file: Path, now: int) -> t
     """Return ({path to remove: blob}, notes on imported docs that stay). Read-only."""
     report, imports = _read_json(report_file), _read_json(imports_file)
     if report.get("schema") != SCHEMA or not isinstance(report.get("options"), dict):
-        raise InputError("the report was not written by this version of `scan --format json`")
+        raise InputError("the report was not written by this version of `scan --save`")
     if report["repo"] != repo_slug(repo):
         raise InputError(f"the report is for {report['repo']}, not {repo_slug(repo)}")
     # Rescan rather than trust the report: files may have changed since.
@@ -609,18 +609,21 @@ def plan_prune(repo: Path, report_file: Path, imports_file: Path, now: int) -> t
     return {p: by_path[p].sha for p in remove if p not in held}, notes
 
 
-def _undo_if_raced(repo: Path, head: str, message: str) -> str:
+def _undo_if_raced(repo: Path, head: str, remove: Iterable[str]) -> str:
     """Return the prune commit, or undo it when its parent is not the checked `head`.
 
     `git commit` runs the user's hooks but cannot be told which parent to expect, so
     the parent is checked afterwards. A raced commit may delete a newer version.
     """
-    log = git(repo, "log", "--format=%H%x09%P%x09%s", f"{head}..HEAD").split("\n")
-    rows = [line.split("\t", 2) for line in log if line]
-    ours, parent = next(((sha, up) for sha, up, subject in rows if subject == message), ("", ""))
+    # Found by what it deletes: a hook may edit the message, and no second commit can
+    # delete the same docs.
+    commits = git(repo, "rev-list", f"{head}..HEAD").split()
+    deleted = ("diff-tree", "--no-commit-id", "--name-only", "--diff-filter=D", "-r", "-z")
+    ours = next((sha for sha in commits if set(_paths(repo, *deleted, sha)) == set(remove)), "")
+    parent = git(repo, "rev-parse", f"{ours}^").strip() if ours else ""
     if parent == head:
         return ours
-    if not ours or rows[0][0] != ours:
+    if not ours or commits[0] != ours:
         raise InputError(
             f"other commits landed during the prune: review {ours or 'the branch'} and revert it if needed"
         )
@@ -658,7 +661,7 @@ def prune(repo: Path, args: argparse.Namespace) -> None:
                 raise InputError(f"{path} changed during the prune: nothing was removed")
         message = f"docs(internal): remove {len(remove)} planning {noun} imported into Linear"
         git(repo, "commit", "-q", "-m", message, "--", *specs)
-        commit = _undo_if_raced(repo, head, message)
+        commit = _undo_if_raced(repo, head, remove)
     except InputError:
         # After a race that could not be undone, HEAD no longer holds the docs.
         if left := _paths(repo, "ls-tree", "-r", "--name-only", "-z", "HEAD", "--", *remove):
@@ -695,9 +698,10 @@ def main(argv: list[str] | None = None) -> int:
     find.add_argument(
         "--include", action="append", default=[], metavar="GLOB", help="treat matching review docs as stale"
     )
+    find.add_argument("--save", type=Path, metavar="FILE", help="also write the same scan as JSON, for prune")
     find.add_argument("--format", choices=("markdown", "json"), default="markdown")
     cut = sub.add_parser("prune", help="remove imported docs; a dry run without --confirm")
-    cut.add_argument("--report", type=Path, required=True, help="output of scan --format json")
+    cut.add_argument("--report", type=Path, required=True, help="file written by scan --save")
     cut.add_argument("--imports", type=Path, required=True, help='{"<path>": {"document": "<id>", "sha": "<blob>"}}')
     cut.add_argument("--confirm", metavar="OWNER/REPO", help="the repository the user confirmed")
     for command in (find, cut):
@@ -720,6 +724,8 @@ def main(argv: list[str] | None = None) -> int:
             "include": args.include,
         }
         report, docs, _ = scan(repo, options, int(time.time()))
+        if args.save:
+            args.save.write_text(json.dumps(report, indent=2), encoding="utf-8")
         print(json.dumps(report, indent=2) if args.format == "json" else render(report, docs), end="")
     except (InputError, OSError) as exc:
         print(f"planning_docs: {exc}", file=sys.stderr)

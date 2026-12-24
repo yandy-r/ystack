@@ -220,7 +220,9 @@ class PlanningDocsTest(unittest.TestCase):
     def test_scan_changes_nothing(self) -> None:
         self.commit({"docs/plans/a.md": "x\n"})
         head = self.git("rev-parse", "HEAD")
-        self.assertIn("Nothing was changed", self.run_tool("scan"))
+        saved = self.base / "saved.json"
+        self.assertIn("Nothing was changed", self.run_tool("scan", "--save", str(saved)))
+        self.assertEqual(json.loads(saved.read_text(encoding="utf-8")), self.scan())
         self.assertEqual(self.git("rev-parse", "HEAD"), head)
         self.assertEqual(self.git("status", "--porcelain"), "")
 
@@ -450,6 +452,16 @@ class PlanningDocsTest(unittest.TestCase):
     def test_prune_accepts_a_commit_that_lands_after_it(self) -> None:
         self.race(before=False, after=True, error="")
         self.assertFalse((self.repo / "docs/plans/a.md").exists())
+
+    def test_prune_accepts_a_hook_that_edits_the_message(self) -> None:
+        self.commit({"docs/plans/a.md": "x\n"})
+        self.git("switch", "-q", "-c", "topic")
+        hook = self.repo / ".git/hooks/commit-msg"
+        hook.parent.mkdir(exist_ok=True)
+        hook.write_text('#!/bin/sh\necho "edited" > "$1"\n', encoding="utf-8")
+        hook.chmod(0o755)
+        self.assertIn("1 doc removed", self.prune(["docs/plans/a.md"], "--confirm", "acme/app"))
+        self.assertEqual(self.git("log", "-1", "--format=%s"), "edited\n")
 
     def test_prune_requires_a_document_id(self) -> None:
         self.commit({"docs/plans/a.md": "x\n"})

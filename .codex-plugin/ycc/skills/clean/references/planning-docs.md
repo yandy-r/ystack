@@ -26,11 +26,10 @@ Script: `../scripts/planning_docs.py`. It never calls Linear.
 
 1. Create a scratch directory outside the repository and record its literal path as
    `WORKDIR`: `mktemp -d "${TMPDIR:-/tmp}/ycc-planning-docs.XXXXXX"`.
-2. Run both, with the same options:
+2. Scan once, so the report the user confirms is the one that is imported:
 
    ```bash
-   "../scripts/planning_docs.py" scan --repo "<target>"
-   "../scripts/planning_docs.py" scan --repo "<target>" --format json > "$WORKDIR/report.json"
+   "../scripts/planning_docs.py" scan --repo "<target>" --save "$WORKDIR/report.json"
    ```
 
    Options: `--stale-days N` (90), `--grace-days N` (14), `--root DIR`, `--keep GLOB`,
@@ -108,7 +107,8 @@ Write `{}` to `$WORKDIR/imports.json` first, unless a retry already has that fil
    as a substitute. Projects with `archive: false` stay in backlog.
 
 On a failed Linear write, stop importing (class `failure-recovery`). Report what was
-recorded, and offer to prune only that. A retry reuses the same `$WORKDIR`. Without it, list
+recorded, and offer to prune only that. First repeat step 3 for every path recorded by an
+earlier run, and drop the entries that fail. A retry reuses the same `$WORKDIR`. Without it, list
 completed Projects from the earlier run for the user to archive by hand.
 
 ## 4. Prune
