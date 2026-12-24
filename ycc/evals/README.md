@@ -29,7 +29,7 @@ Authored total: 59 cases (33 should-trigger + 17 near-miss + 2 policy + 7 behavi
 all in the default run.
 Baseline (Claude Code 2.1.299, `--runs 1`): 32/39 before the restructure; the 4
 policy cases and the 3 since-promoted YAN-1114 cases were the 7 failures. The full
-57-case default run has not been re-measured with a paid run since then.
+59-case default run has not been re-measured with a paid run since then.
 
 Tag filters: `trigger`, `policy`, `behavior`.
 
@@ -129,7 +129,7 @@ tracking issue.
 
 ## Cost
 
-The earlier 39-case baseline (`--runs 1`, one arm) cost $4.59; the current 57-case
+The earlier 39-case baseline (`--runs 1`, one arm) cost $4.59; the current 59-case
 default run has not been re-measured. The script's ceiling defaults to $8 to leave
 headroom. One in-flight run can still overrun the ceiling; see
 `claude plugin eval --help`.

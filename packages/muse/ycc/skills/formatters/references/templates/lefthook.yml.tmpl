@@ -1,10 +1,9 @@
 # lefthook.yml — managed by ycc:formatters
 #
-# Stage ownership (when used with ycc:init --git):
-#   - ycc:formatters owns the `pre-commit` lint/format stage (this file).
-#   - ycc:init --git owns `pre-push` (test/validate) and `commit-msg` (commitlint).
-# If an init-emitted lefthook.yml already exists, apply-hooks.sh merges these
-# commands into its `pre-commit` block instead of overwriting.
+# Standalone template defines `pre-commit` (staged lint/format) and `pre-push`
+# (full lint). When an existing lefthook.yml is present (e.g. from ycc:init --git,
+# which owns `pre-push` and `commit-msg`), apply-hooks.sh merges only the
+# `pre-commit` commands into it instead of overwriting.
 
 pre-commit:
   parallel: true
