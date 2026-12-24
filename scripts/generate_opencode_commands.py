@@ -3,7 +3,7 @@
 
 Keep native commands for commands-only installs. Each command loads its skill
 via the skill tool and forwards $ARGUMENTS; workflow logic stays in SKILL.md.
-Descriptions and model mappings come from skill frontmatter. Argument hints stay
+Descriptions come from skill frontmatter. Argument hints stay
 in the source skill; opencode command frontmatter has no argument-hint field.
 """
 
@@ -20,10 +20,7 @@ from generate_opencode_common import (
     SRC_SKILLS_DIR,
     apply_opencode_text_transforms,
     dump_frontmatter,
-    is_model_drop_sentinel,
     load_agent_aliases,
-    load_model_aliases,
-    map_model,
     parse_frontmatter,
 )
 from generate_opencode_dispatch import project_opencode_dispatch_description
@@ -59,7 +56,6 @@ def transform_command(
     stem: str,
     raw: str,
     aliases: dict[str, str],
-    model_aliases: dict[str, str],
 ) -> str:
     frontmatter, _ = parse_frontmatter(raw)
 
@@ -80,31 +76,11 @@ def transform_command(
             file=sys.stderr,
         )
 
-    payload: dict[str, object] = {"description": transformed_description}
-
-    agent_value = frontmatter.get("agent")
-    if isinstance(agent_value, str) and agent_value.strip():
-        payload["agent"] = agent_value.strip()
-
-    raw_model = frontmatter.get("model")
-    model_value = map_model(raw_model, model_aliases)
-    if model_value:
-        payload["model"] = model_value
-    elif raw_model and not is_model_drop_sentinel(str(raw_model)):
-        print(
-            f"generate_opencode_commands: WARN unmapped model '{raw_model}' on {stem}.md — dropping model field",
-            file=sys.stderr,
-        )
-
-    subtask = frontmatter.get("subtask")
-    if isinstance(subtask, bool):
-        payload["subtask"] = subtask
-
     body = (
         f"\nUse the skill tool to load the `{stem}` skill, then follow its instructions "
         "with these arguments:\n\n$ARGUMENTS\n"
     )
-    return dump_frontmatter(payload) + body
+    return dump_frontmatter({"description": transformed_description}) + body
 
 
 def discover_skills(source: Path) -> list[Path]:
@@ -121,7 +97,6 @@ def discover_skills(source: Path) -> list[Path]:
 
 def write_all(dest: Path, dry_run: bool) -> set[Path]:
     aliases = load_agent_aliases()
-    model_aliases = load_model_aliases()
     written: set[Path] = set()
 
     for src in discover_skills(SRC_SKILLS_DIR):
@@ -130,7 +105,6 @@ def write_all(dest: Path, dry_run: bool) -> set[Path]:
             stem,
             src.read_text(encoding="utf-8"),
             aliases,
-            model_aliases,
         )
         target = dest / f"{stem}.md"
         written.add(target.relative_to(dest))

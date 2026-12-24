@@ -380,14 +380,13 @@ def commands_data() -> list[dict[str, Any]]:
     """
     import generate_opencode_commands as commands
     from generate_codex_common import parse_frontmatter
-    from generate_opencode_common import SRC_SKILLS_DIR, load_agent_aliases, load_model_aliases
+    from generate_opencode_common import SRC_SKILLS_DIR, load_agent_aliases
 
     aliases = load_agent_aliases()
-    model_aliases = load_model_aliases()
     data: list[dict[str, Any]] = []
     for src in commands.discover_skills(SRC_SKILLS_DIR):
         stem = src.parent.name
-        text = commands.transform_command(stem, src.read_text(encoding="utf-8"), aliases, model_aliases)
+        text = commands.transform_command(stem, src.read_text(encoding="utf-8"), aliases)
         frontmatter, body = parse_frontmatter(text)
         entry: dict[str, Any] = {
             "name": f"{COMMAND_NAMESPACE}:{stem}",

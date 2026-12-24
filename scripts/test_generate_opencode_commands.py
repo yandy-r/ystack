@@ -36,11 +36,13 @@ class SkillCommandsTest(unittest.TestCase):
             self.assertEqual(sorted(p.name for p in dest.iterdir()), ["model-hidden.md", "public.md"])
 
     def test_thin_dispatch_and_frontmatter(self) -> None:
-        raw = "---\ndescription: Example\nargument-hint: '[path] [--dry-run]'\nmodel: fast\n---\nDo not copy me\n"
-        rendered = commands.transform_command("example", raw, {}, {"fast": "provider/model"})
+        raw = (
+            "---\ndescription: Example\nargument-hint: '[path] [--dry-run]'\n"
+            "model: fast\nagent: example\nsubtask: true\n---\nDo not copy me\n"
+        )
+        rendered = commands.transform_command("example", raw, {})
         frontmatter, body = parse_frontmatter(rendered)
-        self.assertEqual(frontmatter["description"], "Example")
-        self.assertEqual(frontmatter["model"], "provider/model")
+        self.assertEqual(frontmatter, {"description": "Example"})
         self.assertIn("skill tool to load the `example` skill", body)
         self.assertIn("$ARGUMENTS", body)
         self.assertNotIn("/example", body)
@@ -49,7 +51,7 @@ class SkillCommandsTest(unittest.TestCase):
     def test_argument_hint_never_enters_description(self) -> None:
         long_hint = "[--flag-1] [--flag-2] " * 20
         raw = f"---\ndescription: Short description\nargument-hint: '{long_hint}'\n---\nBody"
-        rendered = commands.transform_command("example", raw, {}, {})
+        rendered = commands.transform_command("example", raw, {})
         frontmatter, _ = parse_frontmatter(rendered)
         self.assertEqual(frontmatter["description"], "Short description")
         self.assertNotIn("Usage:", rendered)
@@ -98,7 +100,7 @@ class SkillCommandsTest(unittest.TestCase):
     def test_absent_hint_has_no_usage(self) -> None:
         for hint in ("", "argument-hint: null\n"):
             raw = f"---\ndescription: Example\n{hint}---\n"
-            rendered = commands.transform_command("example", raw, {}, {})
+            rendered = commands.transform_command("example", raw, {})
             self.assertNotIn("Usage:", rendered)
 
 
