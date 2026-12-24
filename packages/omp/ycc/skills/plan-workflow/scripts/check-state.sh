@@ -19,32 +19,8 @@ set -uo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")" && pwd)"
 SHARED_DIR="${SCRIPT_DIR}/../../_shared/scripts"
 
-if [[ -f "${SHARED_DIR}/resolve-artifact-store.sh" ]]; then
-  # shellcheck source=../../_shared/scripts/resolve-artifact-store.sh
-  source "${SHARED_DIR}/resolve-artifact-store.sh"
-else
-  # Fallback if shared resolver not found - compute absolute repo root
-  echo "WARNING: resolve-artifact-store.sh not found, using default path" >&2
-
-  # Try to find repo root using git
-  if REPO_ROOT=$(git rev-parse --show-toplevel 2>/dev/null); then
-    PLANS_DIR="${REPO_ROOT}/docs/plans"
-  else
-    # If not in a git repo, prefer the runtime plugin root env var when available.
-    plugin_root_var="CLAUDE_PLUGIN""_ROOT"
-    plugin_root="$(printenv "$plugin_root_var" 2>/dev/null || true)"
-    if [[ -n "$plugin_root" ]]; then
-      REPO_ROOT="$(cd "${plugin_root}/.." && pwd)"
-    else
-      # Source-tree fallback from ycc/skills/plan-workflow/scripts.
-      REPO_ROOT="$(cd "${SCRIPT_DIR}/../../../.." && pwd)"
-    fi
-    PLANS_DIR="${REPO_ROOT}/docs/plans"
-  fi
-
-  # Export PLANS_ROOT for consistency with resolve-plans-dir.sh
-  export PLANS_ROOT="$REPO_ROOT"
-fi
+# shellcheck source=../../_shared/scripts/resolve-artifact-store.sh
+source "${SHARED_DIR}/resolve-artifact-store.sh" || exit 1
 
 # Optional explicit store override from the invoking skill.
 STORE_FLAG=""
@@ -105,13 +81,9 @@ if [[ -z "$FEATURE_NAME" ]]; then
 fi
 
 # The resolver prints its own reason (invalid store config or feature name).
-if [[ -f "${SHARED_DIR}/resolve-artifact-store.sh" ]]; then
-  # Default store: an existing local plan keeps local mode (artifact-store.md Inputs).
-  if [[ -z "$STORE_FLAG" ]]; then select_local_plan_store "$FEATURE_NAME" || exit 1; fi
-  PLAN_DIR="$(get_plans_feature_dir "$FEATURE_NAME")" || exit 1
-else
-  PLAN_DIR="${PLANS_DIR}/${FEATURE_NAME}"
-fi
+# Default store: an existing local plan keeps local mode (artifact-store.md Inputs).
+if [[ -z "$STORE_FLAG" ]]; then select_local_plan_store "$FEATURE_NAME" || exit 1; fi
+PLAN_DIR="$(get_plans_feature_dir "$FEATURE_NAME")" || exit 1
 
 echo "Checking state for: ${FEATURE_NAME}"
 echo "Directory: ${PLAN_DIR}"
