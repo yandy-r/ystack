@@ -89,7 +89,8 @@ Write `{}` to `$WORKDIR/imports.json` first, unless a retry already has that fil
    body is the scanned version, unchanged: `git -C "<target>" show <sha>` with the `sha` from
    the report, not the file on disk. Split bodies over about 100 KB as in artifact-store.md > Size
    and diagrams. Search for the title first. If a Document with that title exists and its
-   body matches (step 3), reuse it. If it differs, skip the path and report it; never overwrite.
+   body matches (step 3), reuse it. If it differs, skip the path, drop
+   any entry an earlier run left for it in `imports.json`, and report it; never overwrite.
 3. **Check.** Read each Document back and compare all of its content, in order, with what
    was uploaded: headings, paragraphs, list items, code blocks, and tables. Linear may
    restyle Markdown (list markers, spacing); that is a match. Missing, reordered, or

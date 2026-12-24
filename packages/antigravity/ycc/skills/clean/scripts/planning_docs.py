@@ -70,7 +70,8 @@ NOT_SHIPPING_RE = re.compile(r"(docs|test|tests|chore|ci|style|build)[(:!]", re.
 PARTIAL_RE = re.compile(r"\b(phase|part|step|stage|slice|batch|wip|partial)\b", re.I)
 # "Implemented: parser. Pending: writer" and "Done except docs" are not done.
 UNFINISHED_RE = re.compile(
-    r"^\w+:|\b(pending|remain\w*|partial\w*|partly|mostly|todo|except|not|open|wip|blocked|awaiting|in progress)\b",
+    r"^\w+:|^(?!100\s*%)\d+\s*(?:%|/|of\b)"
+    r"|\b(pending|remain\w*|partial\w*|partly|mostly|todo|except|not|open|wip|blocked|awaiting|in progress)\b",
     re.I,
 )
 DOC_SUFFIXES = (".md", ".mdx")
@@ -260,6 +261,14 @@ def _first_word(text: str) -> str:
     return found[0] if found else ""
 
 
+def _clean_status(text: str) -> str:
+    """Strip decoration such as "**" or an emoji, and flag a partly done status."""
+    status = re.sub(r"^\W+", "", text).rstrip(" *_`\"'.")
+    if _first_word(status) in DONE_WORDS and UNFINISHED_RE.search(status):
+        return f"mixed: {status}"
+    return status
+
+
 def read_markers(text: str) -> tuple[str, int, int]:
     """Return (status text, ticked boxes, open boxes), ignoring fenced code."""
     status, ticked, unticked, fence, heading = "", 0, 0, "", False
@@ -274,15 +283,13 @@ def read_markers(text: str) -> tuple[str, int, int]:
             continue
         if not status and number < MARKER_LINES:
             if hit := STATUS_RE.match(line):
-                status = hit[1].strip(" *_`\"'")
-                if _first_word(status) in DONE_WORDS and UNFINISHED_RE.search(status):
-                    status = f"mixed: {status}"
+                status = _clean_status(hit[1])
             elif heading and line.strip():
-                # A label or free text covers only part of the doc: "Implemented: parser. Pending: writer" is not done.
-                status, heading = line.strip(" *_`\"'#->."), False
-                lone = " " not in status and not status.endswith(":") and not line.lstrip().startswith("#")
-                if not lone and status.split()[:1] and status.split()[0].lower().rstrip(":,;.") in DONE_WORDS:
-                    status = f"mixed: {status}"
+                status, heading = _clean_status(line), False
+                # A subheading or free text covers only part of the doc.
+                if _first_word(status) in DONE_WORDS and (" " in status or line.lstrip().startswith("#")):
+                    whole = re.fullmatch(r"100\s*%\s+\w+", status)
+                    status = status if whole else f"mixed: {status}"
             elif STATUS_HEADING_RE.match(line):
                 heading = True
         if box := CHECKBOX_RE.match(line):
@@ -602,11 +609,32 @@ def plan_prune(repo: Path, report_file: Path, imports_file: Path, now: int) -> t
     return {p: by_path[p].sha for p in remove if p not in held}, notes
 
 
+def _undo_if_raced(repo: Path, head: str, message: str) -> str:
+    """Return the prune commit, or undo it when its parent is not the checked `head`.
+
+    `git commit` runs the user's hooks but cannot be told which parent to expect, so
+    the parent is checked afterwards. A raced commit may delete a newer version.
+    """
+    log = git(repo, "log", "--format=%H%x09%P%x09%s", f"{head}..HEAD").split("\n")
+    rows = [line.split("\t", 2) for line in log if line]
+    ours, parent = next(((sha, up) for sha, up, subject in rows if subject == message), ("", ""))
+    if parent == head:
+        return ours
+    if not ours or rows[0][0] != ours:
+        raise InputError(
+            f"other commits landed during the prune: review {ours or 'the branch'} and revert it if needed"
+        )
+    git(repo, "update-ref", "HEAD", parent, ours)  # Fails if HEAD has moved yet again.
+    raise InputError("another commit landed during the prune: nothing was removed, run it again")
+
+
 def prune(repo: Path, args: argparse.Namespace) -> None:
     """Print the removal plan and, with a matching --confirm, commit it."""
     slug = repo_slug(repo)
     if args.confirm is not None and args.confirm != slug:
         raise InputError(f"--confirm {args.confirm} does not match this repository ({slug})")
+    # Read before the scan, so any commit that lands during it is noticed below.
+    head = git(repo, "rev-parse", "HEAD").strip()
     remove, notes = plan_prune(repo, args.report, args.imports, int(time.time()))
     for note in notes:
         print(f"kept    {note}")
@@ -621,7 +649,6 @@ def prune(repo: Path, args: argparse.Namespace) -> None:
     _check_branch(repo)
     specs = [f":(literal){p}" for p in remove]
     noun = "doc" if len(remove) == 1 else "docs"
-    head = git(repo, "rev-parse", "HEAD").strip()
     git(repo, "rm", "-q", "--", *specs)
     try:
         # HEAD may have moved since the rescan: only the imported versions may go.
@@ -631,18 +658,15 @@ def prune(repo: Path, args: argparse.Namespace) -> None:
                 raise InputError(f"{path} changed during the prune: nothing was removed")
         message = f"docs(internal): remove {len(remove)} planning {noun} imported into Linear"
         git(repo, "commit", "-q", "-m", message, "--", *specs)
-        new, parent, subject = git(repo, "log", "-1", "--format=%H%n%P%n%s").splitlines()
-        if subject == message and parent != head:
-            # Another commit landed after the check, so ours may delete a newer version.
-            # Undo it, unless HEAD has moved yet again.
-            git(repo, "update-ref", "HEAD", parent, new)
-            raise InputError("another commit landed during the prune: nothing was removed, run it again")
+        commit = _undo_if_raced(repo, head, message)
     except InputError:
-        git(repo, "restore", "--staged", "--worktree", "--source=HEAD", "--", *specs)
+        # After a race that could not be undone, HEAD no longer holds the docs.
+        if left := _paths(repo, "ls-tree", "-r", "--name-only", "-z", "HEAD", "--", *remove):
+            git(repo, "restore", "--staged", "--worktree", "--source=HEAD", "--", *(f":(literal){p}" for p in left))
         raise
     for path in remove:
         print(f"removed {path}")
-    print(f"Committed {git(repo, 'rev-parse', '--short', 'HEAD').strip()}: {len(remove)} {noun} removed.")
+    print(f"Committed {commit[:8]}: {len(remove)} {noun} removed.")
 
 
 def _days(value: str) -> int:

@@ -290,6 +290,21 @@ class PlanningDocsTest(unittest.TestCase):
         self.assertEqual(list(self.verdicts().values()), ["keep", "keep", "completed", "keep"])
         self.assertEqual(self.verdicts("--stale-days", "1")["docs/plans/p3.md"], "keep")
 
+    def test_decorated_and_percentage_statuses(self) -> None:
+        cases = {
+            "50% complete": "keep",
+            "3/5 done": "keep",
+            "✅ Implemented: parser; writer outstanding": "keep",
+            "100% complete": "completed",
+            "✅ Shipped": "completed",
+        }
+        files = {}
+        for number, text in enumerate(cases):
+            files[f"docs/plans/a{number}.md"] = f"**Status:** {text}\n"
+            files[f"docs/plans/b{number}.md"] = f"## Status\n\n{text}\n"
+        self.commit(files, days=30)
+        self.assertEqual(list(self.verdicts().values()), [*cases.values(), *cases.values()])
+
     def test_lowercase_revert_cancels_shipping(self) -> None:
         self.commit({"docs/plans/YAN-7.md": "x\n"}, days=40)
         self.commit({"src/a.py": "1\n"}, days=30, message="feat: build YAN-7")
@@ -389,7 +404,8 @@ class PlanningDocsTest(unittest.TestCase):
             tool.prune(self.repo, args)
         self.assertEqual(self.git("status", "--porcelain"), "")
 
-    def test_prune_undoes_its_commit_when_another_lands_first(self) -> None:
+    def race(self, before: bool, after: bool, error: str) -> str:
+        """Prune a.md while other commits land around the prune commit; return the newer sha."""
         self.commit({"docs/plans/a.md": "x\n"})
         self.git("switch", "-q", "-c", "other")
         self.commit({"docs/plans/a.md": "newer\n"})
@@ -400,21 +416,40 @@ class PlanningDocsTest(unittest.TestCase):
         sha = self.git("rev-parse", "HEAD:docs/plans/a.md").strip()
 
         def racing(repo: Path, *args: str) -> str:
-            if args[0] == "commit":
+            if args[0] != "commit":
+                return str(real(repo, *args))
+            if before:
                 self.git("update-ref", "refs/heads/topic", newer)
-            return str(real(repo, *args))
+            out = str(real(repo, *args))
+            if after:
+                self.git("commit", "-q", "--allow-empty", "-m", "later")
+            return out
 
         args = argparse.Namespace(confirm="acme/app", report=Path("r"), imports=Path("i"))
         with (
             mock.patch.dict(os.environ, ENV, clear=True),
             mock.patch.object(tool, "plan_prune", return_value=({"docs/plans/a.md": sha}, [])),
             mock.patch.object(tool, "git", racing),
-            self.assertRaisesRegex(tool.InputError, "another commit landed"),
         ):
-            tool.prune(self.repo, args)
+            if error:
+                with self.assertRaisesRegex(tool.InputError, error):
+                    tool.prune(self.repo, args)
+            else:
+                tool.prune(self.repo, args)
+        return newer
+
+    def test_prune_undoes_its_commit_when_another_lands_first(self) -> None:
+        newer = self.race(before=True, after=False, error="another commit landed")
         self.assertEqual(self.git("rev-parse", "HEAD").strip(), newer)
         self.assertEqual((self.repo / "docs/plans/a.md").read_text(encoding="utf-8"), "newer\n")
         self.assertEqual(self.git("status", "--porcelain"), "")
+
+    def test_prune_reports_a_race_it_cannot_undo(self) -> None:
+        self.race(before=True, after=True, error="other commits landed during the prune: review [0-9a-f]{40}")
+
+    def test_prune_accepts_a_commit_that_lands_after_it(self) -> None:
+        self.race(before=False, after=True, error="")
+        self.assertFalse((self.repo / "docs/plans/a.md").exists())
 
     def test_prune_requires_a_document_id(self) -> None:
         self.commit({"docs/plans/a.md": "x\n"})
