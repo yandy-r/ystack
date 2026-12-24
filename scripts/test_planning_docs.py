@@ -341,6 +341,14 @@ class PlanningDocsTest(unittest.TestCase):
         self.repo = self.repo / "docs"
         self.assertIn("not a repository root", self.run_tool("scan", ok=False))
 
+    def test_saving_twice_inside_the_repo_is_stable(self) -> None:
+        self.commit({"docs/plans/a.md": "x\n"})
+        saved = self.repo / "report.json"
+        for _ in range(2):
+            self.run_tool("scan", "--save", str(saved))
+            verdicts = [d["verdict"] for d in json.loads(saved.read_text(encoding="utf-8"))["docs"]]
+            self.assertEqual(verdicts, ["stale"])
+
     def test_shallow_clone_is_refused(self) -> None:
         self.commit({"docs/plans/a.md": "x\n"})
         self.commit({"b": "x\n"})

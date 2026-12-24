@@ -723,7 +723,7 @@ def main(argv: list[str] | None = None) -> int:
             "keep": args.keep,
             "include": args.include,
         }
-        report, docs, _ = scan(repo, options, int(time.time()))
+        report, docs, _ = scan(repo, options, int(time.time()), [args.save] if args.save else [])
         if args.save:
             args.save.write_text(json.dumps(report, indent=2), encoding="utf-8")
         print(json.dumps(report, indent=2) if args.format == "json" else render(report, docs), end="")
