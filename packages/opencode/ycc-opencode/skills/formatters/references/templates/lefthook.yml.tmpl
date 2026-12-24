@@ -1,9 +1,10 @@
 # lefthook.yml — managed by formatters
 #
 # Standalone template defines `pre-commit` (staged lint/format) and `pre-push`
-# (full lint). When an existing lefthook.yml is present (e.g. from init --git,
-# which owns `pre-push` and `commit-msg`), apply-hooks.sh merges only the
-# `pre-commit` commands into it instead of overwriting.
+# (full lint). When an existing lefthook.yml is present without managed commands
+# (e.g. from init --git, which owns `pre-push` and `commit-msg`),
+# apply-hooks.sh merges only `pre-commit` commands (plus `parallel: true` if
+# unset) by default; `--force` overwrites the file with this template.
 
 pre-commit:
   parallel: true
