@@ -18,14 +18,6 @@
 # shellcheck disable=SC2034  # read by the agents sync/remove steps.
 AGENTS_PLUGIN_DIR="${SCRIPT_DIR}/.agents-plugin"
 
-# Bundle units 'base' mirrors plus the slice sizes. `ycc-shared` carries the
-# cross-skill scripts and references that ycc/skills/_shared/... is rewritten
-# to at generation time (~/.agents/ycc-shared/...). It MUST stay in this list:
-# scripts/validate-agents-install-coverage.sh parses this line and checks
-# every <dir> the bundle references is either listed here or explicitly
-# allowlisted.
-AGENTS_BUNDLE_UNITS=(skills ycc-shared)
-
 # agents_valid_steps — comma-separated steps agents accepts for --only.
 agents_valid_steps() { echo "base,skills"; }
 

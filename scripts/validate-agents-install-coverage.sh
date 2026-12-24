@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 # Verifies that every ~/.agents/<root>/... reference inside the
 # .agents-plugin/ bundle is either:
-#   (a) installable: <root> is in AGENTS_BUNDLE_UNITS
-#       (scripts/lib/install/targets/agents.sh) AND
+#   (a) installable: <root> is shipped by the agents skills slice AND
 #       the backing file exists under .agents-plugin/<root>/...
 #   (b) intentionally not bundle-shipped (a path the installer must never
 #       own, e.g. ~/.agents/plugins/ which Codex owns).
@@ -13,37 +12,29 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 BUNDLE_ROOT="${REPO_ROOT}/.agents-plugin"
-INSTALL_SCRIPT="${REPO_ROOT}/scripts/lib/install/targets/agents.sh"
 
 if [[ ! -d "${BUNDLE_ROOT}" ]]; then
     echo "validate-agents-install-coverage: ${BUNDLE_ROOT} not found" >&2
     exit 1
 fi
-if [[ ! -f "${INSTALL_SCRIPT}" ]]; then
-    echo "validate-agents-install-coverage: ${INSTALL_SCRIPT} not found" >&2
-    exit 1
-fi
 
 echo "== Install-coverage check (~/.agents/... references) =="
-python3 - "${BUNDLE_ROOT}" "${INSTALL_SCRIPT}" <<'PY'
+python3 - "${BUNDLE_ROOT}" "${SCRIPT_DIR}" <<'PY'
 import re
 import sys
 from pathlib import Path
 
 bundle_root = Path(sys.argv[1])
-install_script = Path(sys.argv[2])
+sys.path.insert(0, sys.argv[2])
+from install_slices import SPECS, shipped_entries
 
-# Single source of truth: AGENTS_BUNDLE_UNITS in the agents target lib.
-text = install_script.read_text(encoding="utf-8")
-match = re.search(r"^AGENTS_BUNDLE_UNITS=\(([a-z0-9- ]+)\)$", text, re.M)
-if not match:
-    print(
-        f"FAIL: could not find AGENTS_BUNDLE_UNITS=(...) in {install_script} — "
-        "validator cannot determine what the installer actually copies.",
-        file=sys.stderr,
-    )
-    sys.exit(1)
-MANAGED_UNITS = set(match.group(1).split())
+# A unit can mirror a directory under ~/.agents or ship selected entries
+# directly into ~/.agents (such as ycc-shared).
+managed_roots = {
+    (Path(unit.dest).relative_to(".agents") / name).parts[0]
+    for unit in SPECS["agents", "skills"]
+    for name in shipped_entries(unit)
+}
 
 # Roots intentionally NOT bundle-shipped by this target:
 ALLOWLIST_ROOTS = {
@@ -69,7 +60,7 @@ for path in sorted(bundle_root.rglob("*")):
         rest = m.group(2) or ""
         if root in ALLOWLIST_ROOTS:
             continue
-        if root not in MANAGED_UNITS:
+        if root not in managed_roots:
             unknown_roots.setdefault(root, str(path.relative_to(bundle_root)))
             continue
         rest_clean = rest.rstrip("/")
@@ -91,8 +82,8 @@ failed = False
 if unknown_roots:
     failed = True
     print(
-        "FAIL: bundle references roots that are neither in "
-        "AGENTS_BUNDLE_UNITS nor on the allowlist:",
+        "FAIL: bundle references roots that are neither shipped by "
+        "the agents skills slice nor on the allowlist:",
         file=sys.stderr,
     )
     for root, src in sorted(unknown_roots.items()):
@@ -102,8 +93,7 @@ if unknown_roots:
             file=sys.stderr,
         )
     print(
-        "  Fix: either add the dir to AGENTS_BUNDLE_UNITS in "
-        "scripts/lib/install/targets/agents.sh "
+        "  Fix: either update the agents skills slice in scripts/install_slices.py "
         "(if the target should ship it) or add it to ALLOWLIST_ROOTS in "
         "this validator (if it must stay untouched).",
         file=sys.stderr,
