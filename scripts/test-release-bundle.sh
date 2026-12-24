@@ -296,7 +296,6 @@ fi
 # === Case 4: optional marketplaces + package manifests ======================
 new_fixture multi
 write_source_fixture "5.0.0"
-wf "ycc/package.json" <<<'{"name": "ycc", "version": "5.0.0", "description": "npm package"}'
 wf "packages/ycc/.claude-plugin/plugin.json" <<<'{"name": "ycc", "version": "5.0.0"}'
 wf "packages/ycc/package.json" <<<'{"name": "@ycc/ycc", "version": "5.0.0"}'
 wf "packages/claude/ycc-rules/.claude-plugin/plugin.json" <<<'{"name": "ycc-rules", "version": "5.0.0"}'
@@ -336,7 +335,6 @@ GEN_HASHES="$(gen_hashes)"
 if run_bump "${FIX}" "5.1.0"; then
   assert_eq "multi: generated files preserved byte-identically by bump" "${GEN_HASHES}" "$(gen_hashes)"
   assert_eq "multi: source plugin bumped" "5.1.0" "$(jexpr "ycc/.claude-plugin/plugin.json" 'lambda d: d')"
-  assert_eq "multi: ycc/package.json bumped" "5.1.0" "$(jexpr "ycc/package.json" 'lambda d: d')"
   assert_eq "multi: packages/ycc plugin stays old (generated)" "5.0.0" "$(jexpr "packages/ycc/.claude-plugin/plugin.json" 'lambda d: d')"
   assert_eq "multi: packages/claude/ycc-rules stays old (generated)" "5.0.0" "$(jexpr "packages/claude/ycc-rules/.claude-plugin/plugin.json" 'lambda d: d')"
   assert_eq "multi: marketplace entry 2 bumped" "5.1.0" "$(jexpr ".claude-plugin/marketplace.json" 'lambda d: d["plugins"][2]')"
@@ -518,7 +516,6 @@ git -C "${FIX}" checkout -- README.md
 # === Case 8: emitted staging and rollback commands ==========================
 new_fixture staging
 write_source_fixture "1.0.0"
-wf "ycc/package.json" <<<'{"name": "ycc", "version": "1.0.0"}'
 wf "packages/ycc/package.json" <<<'{"name": "@ycc/ycc", "version": "1.0.0"}'
 wf ".codex-plugin/ycc/.codex-plugin/plugin.json" <<<'{"name": "ycc", "version": "1.0.0"}'
 wf "docs/inventory.json" <<<'{"skills": 1}'
@@ -532,7 +529,6 @@ assert_eq "docs: SKILL.md and checklist staging loops match" "${STAGE_LOOP}" "${
 run_bump "${FIX}" "1.1.0"
 rm "${FIX}/packages/ycc/package.json"
 (cd "${FIX}" && eval "${ROLLBACK_LOOP}")
-assert_eq "rollback: restores bumped ycc/package.json" "1.0.0" "$(jexpr "ycc/package.json" 'lambda d: d')"
 assert_eq "rollback: restores deleted generated package file" "1.0.0" "$(jexpr "packages/ycc/package.json" 'lambda d: d')"
 assert_eq "rollback: leaves clean git status" "" "$(git -C "${FIX}" status --porcelain)"
 run_bump "${FIX}" "1.1.0"
@@ -541,7 +537,6 @@ jset_all_versions ".codex-plugin/ycc/.codex-plugin/plugin.json" "1.1.0"
 wf "docs/releases/1.1.0.md" <<<'# v1.1.0'
 (cd "${FIX}" && eval "${STAGE_LOOP}")
 assert_eq "staging: leaves zero unstaged changes" "" "$(git -C "${FIX}" diff --name-only)"
-assert_contains "staging: stages ycc/package.json" "$(git -C "${FIX}" diff --cached --name-only)" "ycc/package.json"
 assert_contains "staging: stages generated packages/" "$(git -C "${FIX}" diff --cached --name-only)" "packages/ycc/package.json"
 # Generated runtime copies must keep the source manifest discovery tuples.
 for bundle in .opencode-plugin/skills packages/opencode/ycc-opencode/skills .codex-plugin/ycc/skills \

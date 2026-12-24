@@ -19,7 +19,6 @@ generator script.
 | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------- |
 | `ycc/.claude-plugin/plugin.json`                                                                                                                            | hand-edited | `bundle-release` `bump-version.sh`                                                                                  |
 | `.claude-plugin/marketplace.json`                                                                                                                           | hand-edited | `bundle-release` `bump-version.sh`                                                                                  |
-| `ycc/package.json`                                                                                                                                          | optional    | `bundle-release` `bump-version.sh` (only if it already has a `version` field)                                       |
 | `ycc/settings/packages.json`                                                                                                                                | hand-edited | package model read directly by release discovery; validated, never bumped                                           |
 | `packages/<package>` and `packages/<runtime>/<package>` manifests (`{.claude-plugin,.codex-plugin,.cursor-plugin,.omp-plugin}/plugin.json`, `package.json`) | regenerated | runtime package generators via `scripts/sync.sh`; included native manifests required, generated versions check-only |
 | `.agents/plugins/marketplace.json`                                                                                                                          | regenerated | `scripts/generate-codex-plugin.sh`                                                                                  |
@@ -60,8 +59,8 @@ Discovery rules are implemented in `bundle-release/scripts/release_versions.py`
 Every product version field must equal `ycc/.claude-plugin/plugin.json:"version"`:
 `.claude-plugin/marketplace.json` `metadata.version` (when present) and every
 non-excluded `plugins[]` entry's `version`, the required included native manifests,
-and the optional versioned manifests above. Only source manifests and versioned
-`ycc/package.json` are bumped directly; `packages/**` is generated check-only.
+and the optional versioned manifests above. Only source manifests are bumped
+directly; `packages/**` is generated check-only.
 Generated marketplaces and package manifests (`.agents/plugins/marketplace.json`,
 `.omp-plugin/marketplace.json`, `.cursor-plugin/**`, `.codex-plugin/**`, `packages/**`) are checked
 for parity too, refreshed only by

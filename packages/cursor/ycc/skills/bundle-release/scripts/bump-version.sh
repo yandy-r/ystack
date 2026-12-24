@@ -8,7 +8,6 @@
 #   - ycc/.claude-plugin/plugin.json (.version)
 #   - .claude-plugin/marketplace.json (.metadata.version and each
 #     .plugins[].version that exists)
-#   - versioned source package manifest (ycc/package.json)
 #
 # Reads ycc/settings/packages.json (directly, in release_versions.py) to learn the
 # required included native manifests; a missing or malformed model fails before any
@@ -62,7 +61,6 @@ Usage: bump-version.sh <new-version>
 Bump the product version across every hand-edited version surface in lockstep:
   - ycc/.claude-plugin/plugin.json (.version)
   - .claude-plugin/marketplace.json (.metadata.version and every .plugins[].version)
-  - ycc/package.json if it already carries a version
 Versionless entries stay versionless. ycc/mods is never touched. Generated
 bundles (packages/ including packages/omp/<pkg>/.omp-plugin/plugin.json,
 .agents/plugins/, .cursor-plugin/, .codex-plugin/, .opencode-plugin/, the

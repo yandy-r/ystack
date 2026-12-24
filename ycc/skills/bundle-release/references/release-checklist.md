@@ -60,7 +60,7 @@ Run: `ycc/skills/bundle-release/scripts/bump-version.sh <new-version>`
 
 - [ ] `ycc/.claude-plugin/plugin.json` — `version` field updated.
 - [ ] `.claude-plugin/marketplace.json` — `metadata.version` and every `plugins[].version` updated.
-- [ ] Versioned `ycc/package.json` updated; generated `packages/**` is check-only until regeneration.
+- [ ] Generated `packages/**` is check-only until regeneration.
 - [ ] A missing or malformed `ycc/settings/packages.json` model fails the bump before any writes; an included native manifest missing or versionless does the same.
 - [ ] Versionless marketplace entries and unmodeled optional manifests stay versionless; `ycc/mods` untouched.
 - [ ] Diff reviewed: only version values and JSON formatting normalization (2-space indent, trailing newline) changed; unrelated fields preserved.
@@ -128,7 +128,6 @@ The skill does NOT auto-commit. After reviewing all changes, run:
 
 ```
 for path in ycc/.claude-plugin/plugin.json .claude-plugin/marketplace.json \
-            ycc/package.json \
             packages .agents/plugins/marketplace.json .agents-plugin \
             .cursor-plugin .codex-plugin .opencode-plugin .omp-plugin docs/inventory.json \
             docs/releases/<new-version>.md; do
@@ -173,7 +172,6 @@ If anything fails after Phase 1:
 
    ```
    for path in ycc/.claude-plugin/plugin.json .claude-plugin/marketplace.json \
-               ycc/package.json \
                packages .agents/plugins/marketplace.json .agents-plugin \
                .cursor-plugin .codex-plugin .opencode-plugin .omp-plugin docs/inventory.json; do
      if git ls-files --error-unmatch -- "$path" >/dev/null 2>&1; then

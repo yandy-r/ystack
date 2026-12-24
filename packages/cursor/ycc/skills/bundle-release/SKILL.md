@@ -130,8 +130,8 @@ and on a refusal print the concern plus the rerun command.
 If `--dry-run` was passed, print the full release plan:
 
 - Current version and new version.
-- Source files that will be modified: `ycc/.claude-plugin/plugin.json`,
-  `.claude-plugin/marketplace.json`, and `ycc/package.json` when it carries a version.
+- Source files that will be modified: `ycc/.claude-plugin/plugin.json` and
+  `.claude-plugin/marketplace.json`.
   The package model is validated, not bumped; generated `packages/**` and runtime
   manifests are check-only (including the required opencode npm manifest).
 - Derived bundles that will be regenerated (`.cursor-plugin/`, `.codex-plugin/`, `.opencode-plugin/`,
@@ -169,7 +169,6 @@ If it fails, surface the following rollback command and STOP:
 
 ```
 for path in ycc/.claude-plugin/plugin.json .claude-plugin/marketplace.json \
-            ycc/package.json \
             packages .agents/plugins/marketplace.json .agents-plugin \
             .cursor-plugin .codex-plugin .opencode-plugin .omp-plugin docs/inventory.json; do
   if git ls-files --error-unmatch -- "$path" >/dev/null 2>&1; then
@@ -219,7 +218,6 @@ Release prepared. No commits have been made — review the diff, then run:
 (
 set -e
 for path in ycc/.claude-plugin/plugin.json .claude-plugin/marketplace.json \
-            ycc/package.json \
             packages .agents/plugins/marketplace.json .agents-plugin \
             .cursor-plugin .codex-plugin .opencode-plugin .omp-plugin docs/inventory.json \
             docs/releases/<new-version>.md; do
