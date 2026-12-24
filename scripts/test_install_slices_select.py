@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Per-entry selection (``list`` / ``--entries``) for install_slices.py."""
+"""Per-entry selection and install coverage for install_slices.py."""
 
 from __future__ import annotations
 
@@ -8,12 +8,47 @@ import io
 import json
 import os
 import shutil
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
 
 import install_slices
+
+
+class InstallCoverageTest(unittest.TestCase):
+    def test_shared_reference_requires_a_shipped_entry(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            bundle = root / ".agents-plugin"
+            (bundle / "skills/demo").mkdir(parents=True)
+            (bundle / "skills/demo/SKILL.md").write_text("~/.agents/ycc-shared/helper.sh", encoding="utf-8")
+            (bundle / "ycc-shared").mkdir()
+            (bundle / "ycc-shared/helper.sh").touch()
+
+            scripts = root / "scripts"
+            scripts.mkdir()
+            source = Path(__file__).resolve().parent
+            validator = scripts / "validate-agents-install-coverage.sh"
+            for name in (validator.name, "install_slices.py", "slice_deps.py", "slice_selection.py"):
+                shutil.copy(source / name, scripts)
+
+            # Change only the slice filter, keeping the backing file and reference intact.
+            spec = scripts / "install_slices.py"
+            with spec.open("a", encoding="utf-8") as f:
+                f.write(
+                    "\nfrom dataclasses import replace\n"
+                    'skills, shared = SPECS["agents", "skills"]\n'
+                    'SPECS["agents", "skills"] = (skills, replace(shared, only=("unshipped",)))\n'
+                )
+            result = subprocess.run([validator], capture_output=True, text=True)
+            self.assertEqual(result.returncode, 1, result.stderr)
+            self.assertIn("~/.agents/ycc-shared/", result.stderr)
+
+            shutil.copy(source / spec.name, spec)
+            result = subprocess.run([validator], capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
 
 
 class SelectionTest(unittest.TestCase):
