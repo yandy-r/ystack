@@ -82,6 +82,10 @@ MCP. `/ycc:init --artifact-store` writes a committed root `.plans-config`
 gitignore rule. In linear mode, skills cache under `.ycc/artifacts/<slug>/` and
 save documents to Linear.
 
+`/ycc:clean --planning-docs` moves planning docs committed before that default into
+Linear and removes them. It starts with a dry run and asks per repository. The root
+`.ignore` file keeps the planning directories out of ripgrep-based agent search.
+
 `ycc:implement-plan` and `ycc:prp-implement` read that cache in linear mode and
 move the parent tracking issue and task issues through `started` and
 `completed` as batches run. `ycc:orchestrate` does that only when its input is

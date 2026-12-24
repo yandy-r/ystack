@@ -144,7 +144,7 @@ validate_scope_owned_targets() {
 
         # Docs and repo meta that no validator reads.
         docs/* | CONTRIBUTING.md | RELEASING.md | LICENSE | .github/*) ;;
-        .gitignore | .gitmessage | .graphifyignore | commitlint.config.cjs) ;;
+        .gitignore | .ignore | .gitmessage | .graphifyignore | commitlint.config.cjs) ;;
         .markdownlint.json | .markdownlintignore | mise.toml) ;;
         package-lock.json) ;;
 
@@ -175,6 +175,7 @@ validate_scope_owned_targets() {
         scripts/test-artifact-store-pointer.sh | scripts/validate-artifact-store.sh) echo "inventory" ;;
         scripts/test-collect-linear-keys.sh | scripts/test-implement-plan-scripts.sh | scripts/test-pr-evidence.sh) echo "inventory" ;;
         scripts/test-clean-report.sh | scripts/test-grep-count-helpers.sh | scripts/test-pipefail-grep-helpers.sh) echo "inventory" ;;
+        scripts/test_planning_docs.py) echo "inventory types" ;;
         scripts/validate-mods.sh) echo "mods" ;;
         scripts/validate-practices.sh | scripts/validate_practices.py) echo "practices" ;;
         .claude/rules/*) echo "practices" ;;
