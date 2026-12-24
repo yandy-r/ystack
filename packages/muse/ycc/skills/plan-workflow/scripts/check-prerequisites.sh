@@ -93,10 +93,8 @@ if [[ -d "$RESEARCH_DIR" ]]; then
   if [[ $OTHER_FILES -gt 0 ]]; then
     echo "  Found: $OTHER_FILES research file(s)"
   fi
-  OTHER_FILES=$(find "$PLAN_DIR" -maxdepth 1 -name "*.md" ! -name "shared.md" ! -name "requirements.md" ! -name "parallel-plan.md" 2>/dev/null | wc -l | tr -d ' ')
-else
-  OTHER_FILES=$(find "$PLAN_DIR" -maxdepth 1 -name "*.md" ! -name "shared.md" ! -name "requirements.md" ! -name "parallel-plan.md" 2>/dev/null | wc -l | tr -d ' ')
 fi
+OTHER_FILES=$(find "$PLAN_DIR" -maxdepth 1 -name "*.md" ! -name "shared.md" ! -name "requirements.md" ! -name "parallel-plan.md" 2>/dev/null | wc -l | tr -d ' ')
 if [[ $OTHER_FILES -gt 0 ]]; then
   echo "  Found: $OTHER_FILES additional context file(s)"
 fi
