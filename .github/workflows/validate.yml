@@ -83,7 +83,9 @@ jobs:
             test-artifact-store-pointer \
             test-artifact-body \
             test-collect-linear-keys \
-            test-implement-plan-scripts; do
+            test-implement-plan-scripts \
+            test-worktree-roots \
+            test-review-worktree; do
             echo "::group::${suite}"
             /bin/bash "scripts/${suite}.sh" || failed+=("${suite}")
             echo "::endgroup::"

@@ -159,15 +159,8 @@ setup_parent() {
   echo "$parent_path"
 }
 
-parse_parent_args() {
-  local -n out_repo="$1"
-  local -n out_slug="$2"
-  local -n out_base_ref="$3"
-  shift 3
-
-  out_repo=""
-  out_slug=""
-  out_base_ref=""
+run_parent_mode() {
+  local repo="" slug="" base_ref=""
 
   while [[ $# -gt 0 ]]; do
     case "$1" in
@@ -177,11 +170,11 @@ parse_parent_args() {
           usage
           exit 1
         fi
-        out_base_ref="$2"
+        base_ref="$2"
         shift 2
         ;;
       --base-ref=*)
-        out_base_ref="${1#--base-ref=}"
+        base_ref="${1#--base-ref=}"
         shift
         ;;
       --)
@@ -194,10 +187,10 @@ parse_parent_args() {
         exit 1
         ;;
       *)
-        if [[ -z "$out_repo" ]]; then
-          out_repo="$1"
-        elif [[ -z "$out_slug" ]]; then
-          out_slug="$1"
+        if [[ -z "$repo" ]]; then
+          repo="$1"
+        elif [[ -z "$slug" ]]; then
+          slug="$1"
         else
           _error "'parent' mode takes at most 2 positional arguments: <repo-name> <feature-slug>"
           usage
@@ -207,18 +200,13 @@ parse_parent_args() {
         ;;
     esac
   done
-  : "$out_base_ref"
-}
 
-run_parent_mode() {
-  local p_repo p_slug p_base_ref
-  parse_parent_args p_repo p_slug p_base_ref "$@"
-  if [[ -z "$p_repo" || -z "$p_slug" ]]; then
+  if [[ -z "$repo" || -z "$slug" ]]; then
     _error "'parent' mode requires <repo-name> and <feature-slug>"
     usage
     exit 1
   fi
-  setup_parent "$p_repo" "$p_slug" "$p_base_ref"
+  setup_parent "$repo" "$slug" "$base_ref"
 }
 
 # ---------------------------------------------------------------------------
