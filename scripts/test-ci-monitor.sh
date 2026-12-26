@@ -5,6 +5,7 @@ set -euo pipefail
 monitor="$(cd "$(dirname "$0")/.." && pwd)/ycc/skills/_shared/scripts/ci-monitor.sh"
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
+while IFS= read -r git_var; do unset "$git_var"; done < <(git rev-parse --local-env-vars)
 cd "$tmp"
 git init -q
 git remote add origin https://github.com/example/project.git
