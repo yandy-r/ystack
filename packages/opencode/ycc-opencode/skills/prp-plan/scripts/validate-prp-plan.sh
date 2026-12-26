@@ -314,7 +314,7 @@ if grep -q "^## Batches" <<< "$CONTENT"; then
   fi
 
   # Check batch table has entries
-  BATCH_TABLE_ROWS=$(echo "$CONTENT" | sed -n '/^## Batches/,/^## /p' | grep -E "^\|[[:space:]]*B[0-9]+" | wc -l | tr -d ' ')
+  BATCH_TABLE_ROWS=$(echo "$CONTENT" | sed -n '/^## Batches/,/^## /p' | grep -E "^\|[[:space:]]*B[0-9]+" | wc -l | tr -d ' ' || true)
   if [[ $BATCH_TABLE_ROWS -gt 0 ]]; then
     success "Batch table has $BATCH_TABLE_ROWS batch(es)"
   else
