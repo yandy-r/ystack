@@ -105,7 +105,7 @@ To wire lint into CI, run `formatters --ci` (installs both `lint.yml` and `lint-
 ### Pre-commit hook (optional)
 
 {{#IF_HOOKS_INSTALLED}}
-A pre-commit hook is installed. It runs `./scripts/style.sh lint --modified --fix` before every commit. To bypass once: `git commit --no-verify`.
+A pre-commit hook is installed. It runs `./scripts/style.sh lint --staged --fix` and `./scripts/style.sh format --staged` before each commit. Husky re-stages whole files, including any unstaged edits in those files. To bypass once: `git commit --no-verify`.
 {{/IF_HOOKS_INSTALLED}}
 {{#IF_HOOKS_NOT_INSTALLED}}
 Run `formatters --hooks` to wire a pre-commit hook that formats and lints only the files you've staged.
