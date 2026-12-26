@@ -393,10 +393,18 @@ main() {
   # Determine outcome: query final check status
   # -------------------------------------------------------------------------
 
-  local failed_count
-  failed_count="$(gh run list --branch "$branch" \
-    --json databaseId,conclusion,workflowName,headSha \
-    --jq '[.[] | select(.conclusion=="failure")] | length' 2>/dev/null || printf '0')"
+  # Resolve the head after watching. Use one snapshot for both the green
+  # decision and the handoff so older branch failures cannot enter either.
+  local head_sha failing_json
+  head_sha="$(gh pr view "$pr" --json headRefOid --jq '.headRefOid' 2>/dev/null || true)"
+  if [[ -z "$head_sha" || "$head_sha" == "null" ]]; then
+    printf 'ci-monitor.sh: Cannot resolve head for PR #%s.\n' "$pr" >&2
+    printf 'RESULT=pr-not-found\n'
+    exit 2
+  fi
+  failing_json="$(gh run list --branch "$branch" --commit "$head_sha" \
+    --json databaseId,conclusion,workflowName \
+    --jq '[.[] | select(.conclusion=="failure")] | .[0] // empty' 2>/dev/null || true)"
 
   local ts iteration
   ts="$(now_utc)"
@@ -406,7 +414,7 @@ main() {
   # Step 7: All-green
   # -------------------------------------------------------------------------
 
-  if [[ "$failed_count" -eq 0 && "$watch_result" -eq 0 ]]; then
+  if [[ -z "$failing_json" && "$watch_result" -eq 0 ]]; then
     log_jsonl "$log_file" "$ts" "$iteration" "$subject" "0" "" "success" "" "green" "$push_count" ""
     printf 'RESULT=green\n'
     exit 0
@@ -417,11 +425,6 @@ main() {
   # -------------------------------------------------------------------------
 
   # 8a: Identify first failing run
-  local failing_json
-  failing_json="$(gh run list --branch "$branch" \
-    --json databaseId,conclusion,workflowName,headSha \
-    --jq '[.[] | select(.conclusion=="failure")] | .[0]' 2>/dev/null || printf '{}')"
-
   local run_id workflow_name
   run_id="$(printf '%s\n' "$failing_json" | grep -o '"databaseId":[0-9]*' | grep -o '[0-9]*' | head -n1 || printf '0')"
   workflow_name="$(printf '%s\n' "$failing_json" | grep -o '"workflowName":"[^"]*"' | sed 's/"workflowName":"//;s/"//' | head -n1 || printf 'unknown')"
@@ -462,45 +465,35 @@ main() {
   category="$(classify_failure "$log_content")"
 
   # 8f: Non-fixable handling
-  local is_fixable="false"
-  case "$category" in
-    lint|format|type-check|unit-test|build)
-      is_fixable="true"
-      ;;
-    flake-suspected)
-      # Count prior rerun attempts for this signature
-      local rerun_count
-      rerun_count="$(grep "\"action\":\"rerun\"" "$log_file" 2>/dev/null | grep -c "\"signature\":\"${sig}\"" 2>/dev/null || true)"
-      rerun_count="${rerun_count:-0}"
-      if [[ "$rerun_count" -eq 0 ]]; then
-        # One retry attempt; caller must wait for rerun to settle then re-invoke.
-        log_jsonl "$log_file" "$ts" "$iteration" "$subject" "$run_id" "$workflow_name" "failure" "$category" "rerun" "$push_count" "$sig"
-        gh run rerun --failed "$run_id" >/dev/null 2>&1 || true
-        printf 'ci-monitor.sh: Flaky failure suspected; retried run %s.\n' "$run_id" >&2
-        printf 'RESULT=rerun-pending\n'
-        printf 'REASON=flake-suspected (rerun triggered; sleep 30s then re-invoke)\n'
-        printf 'RUN_ID=%s\n' "$run_id"
-        printf 'WORKFLOW=%s\n' "$workflow_name"
-        printf 'CATEGORY=%s\n' "$category"
-        printf 'SIGNATURE=%s\n' "$sig"
-        rm -f "$tmpfile"
-        exit 21
-      else
-        # Already retried once; escalate
-        log_jsonl "$log_file" "$ts" "$iteration" "$subject" "$run_id" "$workflow_name" "failure" "$category" "bail-nonfixable" "$push_count" "$sig"
-        printf 'RESULT=bail-nonfixable\n'
-        printf 'REASON=flake-suspected (already retried; manual investigation required)\n'
-        rm -f "$tmpfile"
-        exit 11
-      fi
-      ;;
-    *)
-      # integration-test, infra, secret-missing, unknown
-      is_fixable="false"
-      ;;
-  esac
+  if [[ "$category" == "flake-suspected" ]]; then
+    # Count prior rerun attempts for this signature
+    local rerun_count
+    rerun_count="$(grep "\"action\":\"rerun\"" "$log_file" 2>/dev/null | grep -c "\"signature\":\"${sig}\"" 2>/dev/null || true)"
+    rerun_count="${rerun_count:-0}"
+    if [[ "$rerun_count" -eq 0 ]]; then
+      # One retry attempt; caller must wait for rerun to settle then re-invoke.
+      log_jsonl "$log_file" "$ts" "$iteration" "$subject" "$run_id" "$workflow_name" "failure" "$category" "rerun" "$push_count" "$sig"
+      gh run rerun --failed "$run_id" >/dev/null 2>&1 || true
+      printf 'ci-monitor.sh: Flaky failure suspected; retried run %s.\n' "$run_id" >&2
+      printf 'RESULT=rerun-pending\n'
+      printf 'REASON=flake-suspected (rerun triggered; sleep 30s then re-invoke)\n'
+      printf 'RUN_ID=%s\n' "$run_id"
+      printf 'WORKFLOW=%s\n' "$workflow_name"
+      printf 'CATEGORY=%s\n' "$category"
+      printf 'SIGNATURE=%s\n' "$sig"
+      rm -f "$tmpfile"
+      exit 21
+    else
+      # Already retried once; escalate
+      log_jsonl "$log_file" "$ts" "$iteration" "$subject" "$run_id" "$workflow_name" "failure" "$category" "bail-nonfixable" "$push_count" "$sig"
+      printf 'RESULT=bail-nonfixable\n'
+      printf 'REASON=flake-suspected (already retried; manual investigation required)\n'
+      rm -f "$tmpfile"
+      exit 11
+    fi
+  fi
 
-  if [[ "$is_fixable" == "false" ]]; then
+  if ! is_fixable_category "$category"; then
     log_jsonl "$log_file" "$ts" "$iteration" "$subject" "$run_id" "$workflow_name" "failure" "$category" "bail-nonfixable" "$push_count" "$sig"
     printf 'RESULT=bail-nonfixable\n'
     printf 'REASON=%s\n' "$category"
