@@ -121,7 +121,6 @@ declare -a PROTECTED_FILES=(
 
 # Security-sensitive patterns
 declare -a SECURITY_PATTERNS=(
-    "*.key"
     "*.pem"
     "*.p12"
     "*.pfx"
@@ -136,8 +135,30 @@ echo "=========================================="
 echo "Safety Check 1: Protected Directories"
 echo "=========================================="
 
-# Extract file paths from report (simplified - looks for markdown file path patterns)
-FLAGGED_FILES=$(grep -E '^\|.*\|.*\|.*\|' "$REPORT_PATH" | grep -v '^|---' | grep -v '^| File Path' | cut -d'|' -f2 | tr -d ' ' | grep -v '^$' || true)
+# Agent findings are nested inside the generated report. Category titles
+# also use ###, and the Quick Stats table contains counts rather than paths.
+FLAGGED_FILES=$(awk -F '|' '
+  /^##[[:space:]]/ {
+    findings = /^## Findings( by Category)?[[:space:]]*$/
+    categories = /^## Findings by Category[[:space:]]*$/
+    stats = 0
+    next
+  }
+  /^### Quick Stats[[:space:]]*$/ && !findings { stats = 1 }
+  findings && /^###[[:space:]]+/ {
+    sub(/^###[[:space:]]+/, "")
+    sub(/[[:space:]]+$/, "")
+    if (categories && $0 ~ /^(Code Files|Binaries|Assets|Documentation|Config|Docker)$/) next
+    if (/^`.*`$/) $0 = substr($0, 2, length($0) - 2)
+    print
+    next
+  }
+  # Older reports list paths in the first column.
+  !stats && /^\|/ && NF >= 4 {
+    gsub(/^[[:space:]]+|[[:space:]]+$/, "", $2)
+    if ($2 != "" && $2 != "File Path" && $2 !~ /^:?-+:?$/) print $2
+  }
+' "$REPORT_PATH")
 # FLAGGED_FILES is matched with here-strings, not `echo | grep -q`: under
 # pipefail an early-exiting reader SIGPIPEs the echo writer and a present
 # entry reads as missing (YAN-1587).
@@ -258,7 +279,7 @@ echo "=========================================="
 echo "Safety Check 5: File Count Reasonableness"
 echo "=========================================="
 
-file_count=$(echo "$FLAGGED_FILES" | grep -v '^$' | wc -l)
+file_count=$(awk 'NF { count++ } END { print count+0 }' <<<"$FLAGGED_FILES")
 
 if [[ $file_count -gt 1000 ]]; then
     log_violation "Excessive file count: $file_count files (threshold: 1000)"
@@ -275,6 +296,11 @@ echo "Safety Check 6: Security-Sensitive Files"
 echo "=========================================="
 
 security_issues=0
+
+if grep -qE '\.key$' <<<"$FLAGGED_FILES"; then
+    log_violation "Key file found in removal list: *.key"
+    ((security_issues+=1))
+fi
 
 for pattern in "${SECURITY_PATTERNS[@]}"; do
     # Convert glob pattern to grep pattern
