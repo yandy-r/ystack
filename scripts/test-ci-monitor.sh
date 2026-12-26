@@ -19,10 +19,12 @@ case "$1 $2" in
   "pr view")
     case "$*" in
       *statusCheckRollup*) echo 1 ;;
-      *headRefOid*) echo "${HEAD_OID-abc123}" ;;
+      *headRefOid*) cat head.sha ;;
       *) echo OPEN ;;
     esac ;;
-  "pr checks") exit "$WATCH_RC" ;;
+  "pr checks")
+    if [[ -n "${PUSH_SHA:-}" ]]; then echo "$PUSH_SHA" > head.sha; fi
+    exit "$WATCH_RC" ;;
   "run list")
     [[ "$*" == *"--branch topic"* ]] || exit 1
     commit=""
@@ -44,6 +46,7 @@ chmod +x gh
 
 check_monitor() {
   local rc=0 output excerpt
+  echo "${HEAD_OID-abc123}" > head.sha
   WATCH_RC="$1" "$monitor" --pr 7 --branch topic --base main --max-pushes 3 \
     --max-same-failure 2 --timeout-min 10 --log-file "$tmp/$2.jsonl" > result || rc=$?
   output="$(cat result)"
@@ -62,6 +65,8 @@ JSON
 check_monitor 0 0 green
 check_monitor 1 11 bail-nonfixable
 HEAD_OID="" check_monitor 0 2 pr-not-found
+PUSH_SHA=def456 check_monitor 0 11 bail-nonfixable
+grep -q "PR head changed" result
 sed 's/"success"/"failure"/' runs.json > mixed.json
 mv mixed.json runs.json
 check_monitor 1 20 handoff

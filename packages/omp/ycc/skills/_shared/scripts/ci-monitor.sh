@@ -106,9 +106,9 @@ default_branch() {
 # PR state
 # ---------------------------------------------------------------------------
 
-pr_state() {
+pr_head_sha() {
   local pr="$1"
-  gh pr view "$pr" --json number,headRefName,state --jq '.state' 2>/dev/null || printf ''
+  gh pr view "$pr" --json headRefOid --jq '.headRefOid // empty' 2>/dev/null || printf ''
 }
 
 # ---------------------------------------------------------------------------
@@ -317,9 +317,9 @@ main() {
   # Step 2: PR existence check
   # -------------------------------------------------------------------------
 
-  local state
-  state="$(pr_state "$pr")"
-  if [[ -z "$state" ]]; then
+  local watched_sha
+  watched_sha="$(pr_head_sha "$pr")"
+  if [[ -z "$watched_sha" ]]; then
     printf 'ci-monitor.sh: PR #%s not found.\n' "$pr" >&2
     printf 'RESULT=pr-not-found\n'
     exit 2
@@ -393,22 +393,26 @@ main() {
   # Determine outcome: query final check status
   # -------------------------------------------------------------------------
 
-  # Resolve the head after watching. Use one snapshot for both the green
-  # decision and the handoff so older branch failures cannot enter either.
-  local head_sha failing_json
-  head_sha="$(gh pr view "$pr" --json headRefOid --jq '.headRefOid' 2>/dev/null || true)"
-  if [[ -z "$head_sha" || "$head_sha" == "null" ]]; then
+  # Never combine a watch result with runs from a different commit.
+  local head_sha failing_json ts iteration
+  ts="$(now_utc)"
+  iteration="$(( $(log_line_count "$log_file") + 1 ))"
+  head_sha="$(pr_head_sha "$pr")"
+  if [[ -z "$head_sha" ]]; then
     printf 'ci-monitor.sh: Cannot resolve head for PR #%s.\n' "$pr" >&2
     printf 'RESULT=pr-not-found\n'
     exit 2
   fi
+  if [[ "$head_sha" != "$watched_sha" ]]; then
+    log_jsonl "$log_file" "$ts" "$iteration" "$subject" "0" "" "" "unknown" "bail-nonfixable" "$push_count" ""
+    printf 'RESULT=bail-nonfixable\n'
+    printf 'REASON=PR head changed while watching checks. Re-run the monitor for the new commit.\n'
+    exit 11
+  fi
+
   failing_json="$(gh run list --branch "$branch" --commit "$head_sha" \
     --json databaseId,conclusion,workflowName \
     --jq '[.[] | select(.conclusion=="failure")] | .[0] // empty' 2>/dev/null || true)"
-
-  local ts iteration
-  ts="$(now_utc)"
-  iteration="$(( $(log_line_count "$log_file") + 1 ))"
 
   # -------------------------------------------------------------------------
   # Step 7: All-green
