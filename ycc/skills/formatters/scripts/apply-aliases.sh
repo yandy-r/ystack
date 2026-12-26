@@ -145,6 +145,56 @@ apply_package_json() {
     info "updated $pkg (backup at ${pkg}.bak)"
 }
 
+# Scan literal project names without executing either task runner. On --force,
+# the caller has already removed the previous managed block.
+append_missing_aliases() {
+    local file="$1" tpl="$2" snippet
+    snippet="$(awk -v runner="$strategy" '
+        FILENAME == ARGV[1] {
+            if (/^\t|^[[:space:]]*#/) next
+            if (runner == "justfile" && /^ /) next
+            sub(/^[ ]+/, "")
+            if (runner == "makefile") {
+                $0 = pending $0
+                pending = ""
+                if (sub(/\\$/, " ")) { pending = $0; next }
+                if (!match($0, /^[^#:=]+:/) || substr($0, RLENGTH) ~ /^:+=/) next
+                $0 = substr($0, 1, RLENGTH - 1)
+                for (i = 1; i <= NF; i++) owned[$i] = 1
+            } else if (/^alias[[:space:]]+[^:]+:=/) {
+                sub(/^alias[[:space:]]+/, "")
+                sub(/[[:space:]:].*/, "")
+                owned[$0] = 1
+            } else if (/^@?[a-zA-Z_][a-zA-Z0-9_-]*([[:space:]]+[^:]*)?:/ && !/^[^:]*:=/) {
+                sub(/^@/, "")
+                sub(/[[:space:]:].*/, "")
+                owned[$0] = 1
+            }
+            next
+        }
+        /^\.PHONY:/ || continued {
+            continued = /\\$/
+            for (i = 1; i <= NF; i++)
+                if ($i != ".PHONY:" && $i != "\\" && !($i in owned)) phony = phony " " $i
+            if (!continued && phony != "") block = block ".PHONY:" phony ORS
+            next
+        }
+        /^[a-zA-Z0-9_-]+:/ {
+            omit = (substr($1, 1, length($1) - 1) in owned)
+            if (!omit) added++
+        }
+        /^# --- end / { omit = 0 }
+        !omit { block = block $0 ORS }
+        END { if (added) printf "%s", block }
+    ' "$file" "$tpl")"
+    if [[ -n "$snippet" ]]; then
+        printf '\n%s\n' "$snippet" >> "$file"
+        info "appended managed block to $file"
+    else
+        info "all aliases already defined in $file; skipping"
+    fi
+}
+
 # ---------------------------------------------------------------------------
 # Strategy: makefile
 # ---------------------------------------------------------------------------
@@ -183,9 +233,7 @@ apply_makefile() {
     fi
 
     if [[ -f "$mk" ]]; then
-        printf '\n' >> "$mk"
-        cat "$tpl" >> "$mk"
-        info "appended managed block to $mk"
+        append_missing_aliases "$mk" "$tpl"
     else
         cp "$tpl" "$mk"
         info "created $mk"
@@ -228,9 +276,7 @@ apply_justfile() {
     fi
 
     if [[ -f "$jf" ]]; then
-        printf '\n' >> "$jf"
-        cat "$tpl" >> "$jf"
-        info "appended managed block to $jf"
+        append_missing_aliases "$jf" "$tpl"
     else
         cp "$tpl" "$jf"
         info "created $jf"
