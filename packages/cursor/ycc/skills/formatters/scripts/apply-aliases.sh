@@ -150,11 +150,46 @@ apply_package_json() {
 append_missing_aliases() {
     local file="$1" tpl="$2" snippet
     snippet="$(awk -v runner="$strategy" '
+        function recipe_name(line) {
+            if (line !~ /^@?[a-zA-Z_][a-zA-Z0-9_-]*([[:space:]]+[^:]*)?:/ || line ~ /^[^:]*:=/) return ""
+            sub(/^@/, "", line)
+            sub(/[[:space:]:].*/, "", line)
+            return line
+        }
+        # Track Just literals across assignment lines, including triple quotes.
+        function scan_strings(line,    i, c) {
+            for (i = 1; i <= length(line); i++) {
+                c = substr(line, i, 1)
+                if (delimiter != "") {
+                    if (c == "\\" && substr(delimiter, 1, 1) == "\"") i++
+                    else if (substr(line, i, length(delimiter)) == delimiter) {
+                        i += length(delimiter) - 1
+                        delimiter = ""
+                    }
+                } else if (c == "#") break
+                else if (c == "\"" || c == "\047" || c == "`") {
+                    delimiter = c
+                    if (substr(line, i, 3) == (c c c)) {
+                        delimiter = c c c
+                        i += 2
+                    }
+                }
+            }
+        }
         FILENAME == ARGV[1] {
+            if (runner == "justfile" && (delimiter != "" || /^[^[:space:]#][^:]*:=/ && !/^alias[[:space:]]/)) {
+                scan_strings($0)
+                next
+            }
             if (/^\t|^[[:space:]]*#/) next
             if (runner == "justfile" && /^ /) next
             sub(/^[ ]+/, "")
             if (runner == "makefile") {
+                if (/^((override|export|private)[[:space:]]+)*define[[:space:]]+/) { depth++; next }
+                if (depth) {
+                    if (/^endef([[:space:]#]|$)/) depth--
+                    next
+                }
                 $0 = pending $0
                 pending = ""
                 if (sub(/\\$/, " ")) { pending = $0; next }
@@ -165,11 +200,7 @@ append_missing_aliases() {
                 sub(/^alias[[:space:]]+/, "")
                 sub(/[[:space:]:].*/, "")
                 owned[$0] = 1
-            } else if (/^@?[a-zA-Z_][a-zA-Z0-9_-]*([[:space:]]+[^:]*)?:/ && !/^[^:]*:=/) {
-                sub(/^@/, "")
-                sub(/[[:space:]:].*/, "")
-                owned[$0] = 1
-            }
+            } else if ((name = recipe_name($0)) != "") owned[name] = 1
             next
         }
         /^\.PHONY:/ || continued {
@@ -179,8 +210,8 @@ append_missing_aliases() {
             if (!continued && phony != "") block = block ".PHONY:" phony ORS
             next
         }
-        /^[a-zA-Z0-9_-]+:/ {
-            omit = (substr($1, 1, length($1) - 1) in owned)
+        (name = recipe_name($0)) != "" {
+            omit = (name in owned)
             if (!omit) added++
         }
         /^# --- end / { omit = 0 }
