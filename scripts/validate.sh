@@ -249,6 +249,8 @@ run_target() {
             "${REPO_ROOT}/scripts/test-grep-count-helpers.sh" || fail "test-grep-count-helpers.sh"
             echo "== validate: pipefail grep regressions =="
             "${REPO_ROOT}/scripts/test-pipefail-grep-helpers.sh" || fail "test-pipefail-grep-helpers.sh"
+			echo "== validate: compatibility audit hook detection =="
+			"${REPO_ROOT}/scripts/test-audit-target-features.sh" || fail "test-audit-target-features.sh"
             echo "== validate: PR CI monitor head filtering =="
             "${REPO_ROOT}/scripts/test-ci-monitor.sh" || fail "test-ci-monitor.sh"
             echo "== validate: helper root discovery =="
