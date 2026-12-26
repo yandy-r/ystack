@@ -116,5 +116,29 @@ for bad in 'bogus r p' 'hound "" p' 'hound r'; do
   if eval "\"\$FP\" $bad" >/dev/null 2>&1; then fail "fingerprint accepted: $bad"; else pass "fingerprint rejects: $bad"; fi
 done
 
+# 11. issue-tracker.md contract for Gitea/Forgejo (`tea`) re-reads and closed-without-reason
+ISSUE_TRACKER_DOC="${SCRIPT_DIR}/../ycc/skills/_shared/references/issue-tracker.md"
+if grep -qF -- '--limit 1000' "$ISSUE_TRACKER_DOC"; then
+  fail 'issue-tracker.md still uses --limit 1000 for tea issues list'
+else
+  pass 'issue-tracker.md drops --limit 1000 for tea issues list'
+fi
+list_row="$(grep -E '^\| List[[:space:]]+\|' "$ISSUE_TRACKER_DOC" || true)"
+search_row="$(grep -E '^\| Search[[:space:]]+\|' "$ISSUE_TRACKER_DOC" || true)"
+for pair in "List:${list_row}" "Search:${search_row}"; do
+  name="${pair%%:*}"
+  row="${pair#*:}"
+  if grep -qF -- '--fields index,state,title,body --output json --page' <<<"$row"; then
+    pass "issue-tracker.md ${name} row requests tea JSON body fields and --page"
+  else
+    fail "issue-tracker.md ${name} row missing tea --fields/--output json/--page"
+  fi
+done
+if grep -qiE 'no close reason.*declined|declined.*no close reason' "$ISSUE_TRACKER_DOC"; then
+  pass 'issue-tracker.md treats closed issues with no close reason as declined'
+else
+  fail 'issue-tracker.md missing closed-with-no-reason -> declined rule'
+fi
+
 printf '\n%d passed, %d failed\n' "$PASS" "$FAIL"
 [[ "$FAIL" == 0 ]]
