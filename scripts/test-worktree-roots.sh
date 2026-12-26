@@ -17,6 +17,7 @@ set -euo pipefail
 SELF="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/$(basename "${BASH_SOURCE[0]}")"
 REPO_ROOT="$(cd "$(dirname "$SELF")/.." && pwd)"
 SCRATCH="$(mktemp -d "${TMPDIR:-/tmp}/ycc-worktree-roots.XXXXXX")"
+SCRATCH="$(cd "$SCRATCH" && pwd -P)"
 trap 'rm -rf "$SCRATCH"' EXIT
 
 # Git hooks (pre-push runs validate.sh) export GIT_DIR and friends; left set,
@@ -51,19 +52,18 @@ assert_eq() {
   if [[ "$expected" == "$actual" ]]; then pass "$label"; else fail "$label: expected '$expected' got '$actual'"; fi
 }
 
-# bundle-name -> shared scripts dir
-declare -A BUNDLES=(
-  [claude]="${REPO_ROOT}/ycc/skills/_shared/scripts"
-  [codex]="${REPO_ROOT}/.codex-plugin/ycc/shared/scripts"
-  [cursor]="${REPO_ROOT}/packages/cursor/ycc/skills/_shared/scripts"
-  [opencode]="${REPO_ROOT}/.opencode-plugin/shared/scripts"
-  [omp]="${REPO_ROOT}/packages/omp/ycc/skills/_shared/scripts"
-  [agents]="${REPO_ROOT}/.agents-plugin/ycc-shared/scripts"
-  [antigravity]="${REPO_ROOT}/packages/antigravity/ycc/ycc-shared/scripts"
-  [muse]="${REPO_ROOT}/packages/muse/ycc/ycc-shared/scripts"
-)
-# bundle-name -> expected default root dir name
-declare -A EXPECTED=([claude]=.claude [codex]=.codex [cursor]=.cursor [opencode]=.opencode [omp]=.omp [agents]=.agents [antigravity]=.antigravity [muse]=.muse)
+# Bash 3.2 has no associative arrays.
+bundle_scripts() {
+  case "$1" in
+    claude) echo "$REPO_ROOT/ycc/skills/_shared/scripts" ;;
+    codex) echo "$REPO_ROOT/.codex-plugin/ycc/shared/scripts" ;;
+    cursor|omp) echo "$REPO_ROOT/packages/$1/ycc/skills/_shared/scripts" ;;
+    opencode) echo "$REPO_ROOT/.opencode-plugin/shared/scripts" ;;
+    agents) echo "$REPO_ROOT/.agents-plugin/ycc-shared/scripts" ;;
+    antigravity|muse) echo "$REPO_ROOT/packages/$1/ycc/ycc-shared/scripts" ;;
+    *) return 1 ;;
+  esac
+}
 
 CLEAN_ENV=(env -u YCC_WORKTREE_ROOT -u OPENCODE -u OMPCODE -u CLAUDECODE -u CODEX_THREAD_ID -u CURSOR_AGENT)
 
@@ -77,15 +77,15 @@ make_repo() {
 default_root() { # <bundle> <repo> [extra env assignments...]
   local bundle="$1" repo="$2"
   shift 2
-  (cd "$repo" && "${CLEAN_ENV[@]}" "$@" bash -c 'source "$1"; ycc_worktree_root' _ "${BUNDLES[$bundle]}/worktree-paths.sh")
+  (cd "$repo" && "${CLEAN_ENV[@]}" "$@" bash -c 'source "$1"; ycc_worktree_root' _ "$(bundle_scripts "$bundle")/worktree-paths.sh")
 }
 
 for bundle in claude codex cursor opencode omp agents antigravity muse; do
-  [[ -f "${BUNDLES[$bundle]}/worktree-paths.sh" ]] || { fail "$bundle: worktree-paths.sh missing"; continue; }
+  [[ -f "$(bundle_scripts "$bundle")/worktree-paths.sh" ]] || { fail "$bundle: worktree-paths.sh missing"; continue; }
   repo="${SCRATCH}/repo-${bundle}"
   make_repo "$repo"
   canon="$(cd "$repo" && pwd -P)"
-  assert_eq "$bundle default root" "${canon}/${EXPECTED[$bundle]}/worktrees" "$(default_root "$bundle" "$repo")"
+  assert_eq "$bundle default root" "${canon}/.${bundle}/worktrees" "$(default_root "$bundle" "$repo")"
 done
 
 # Agents bundle: runtime selection with .agents fallback.
@@ -108,21 +108,21 @@ assert_eq "agents: CURSOR_AGENT+CLAUDECODE -> .agents" "${canon}/.agents/worktre
 
 # Non-agents bundles must NOT be influenced by runtime markers.
 for bundle in claude codex cursor opencode omp antigravity muse; do
-  [[ -f "${BUNDLES[$bundle]}/worktree-paths.sh" ]] || continue
+  [[ -f "$(bundle_scripts "$bundle")/worktree-paths.sh" ]] || continue
   repo="${SCRATCH}/repo-${bundle}"
   canon="$(cd "$repo" && pwd -P)"
-  assert_eq "$bundle ignores runtime markers" "${canon}/${EXPECTED[$bundle]}/worktrees" "$(default_root "$bundle" "$repo" OPENCODE=1 OMPCODE=1 CLAUDECODE=1 CURSOR_AGENT=1)"
+  assert_eq "$bundle ignores runtime markers" "${canon}/.${bundle}/worktrees" "$(default_root "$bundle" "$repo" OPENCODE=1 OMPCODE=1 CLAUDECODE=1 CURSOR_AGENT=1)"
 done
 
 # setup-worktree.sh / list-worktrees.sh / override / spaces / idempotency.
 for bundle in claude codex cursor opencode omp agents antigravity muse; do
-  scripts="${BUNDLES[$bundle]}"
+  scripts="$(bundle_scripts "$bundle")"
   [[ -f "${scripts}/setup-worktree.sh" ]] || { fail "$bundle: setup-worktree.sh missing"; continue; }
   repo="${SCRATCH}/with space/repo-${bundle}"
   make_repo "$repo"
   canon="$(cd "$repo" && pwd -P)"
   name="$(basename "$repo")"
-  expected_path="${canon}/${EXPECTED[$bundle]}/worktrees/${name}-feat-one"
+  expected_path="${canon}/.${bundle}/worktrees/${name}-feat-one"
 
   got="$(cd "$repo" && "${CLEAN_ENV[@]}" bash "${scripts}/setup-worktree.sh" parent "$name" feat-one 2>/dev/null)"
   assert_eq "$bundle setup parent path (spaces)" "$expected_path" "$got"
@@ -132,7 +132,7 @@ for bundle in claude codex cursor opencode omp agents antigravity muse; do
   assert_eq "$bundle setup idempotent" "$expected_path" "$again"
 
   listed="$(cd "$repo" && "${CLEAN_ENV[@]}" bash "${scripts}/list-worktrees.sh" "$name" feat-one)"
-  grep -qF "${EXPECTED[$bundle]}/worktrees/${name}-feat-one" <<<"$listed" \
+  grep -qF ".${bundle}/worktrees/${name}-feat-one" <<<"$listed" \
     && pass "$bundle list-worktrees sees root" || fail "$bundle list-worktrees missing root: $listed"
 
   # A shared slug prefix must never offer cleanup of another feature.
@@ -306,7 +306,7 @@ if [[ -z "${YCC_WT_ROOTS_SELFTEST:-}" ]]; then
       if [[ -d "$path" ]]; then
         printf 'd %s\n' "${path#"$1"/}"
       else
-        printf 'f %s %s\n' "${path#"$1"/}" "$(sha256sum "$path" | cut -d' ' -f1)"
+        printf 'f %s %s\n' "${path#"$1"/}" "$(shasum -a 256 "$path" | cut -d' ' -f1)"
       fi
     done
   }
