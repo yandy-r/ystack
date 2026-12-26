@@ -51,13 +51,13 @@ with the Linux `omp` build. A WSL install belongs to the WSL `omp`; a Windows
 
 ## Package IDs
 
-| Package id      | Ships                                                                               | Installed by default |
-| --------------- | ----------------------------------------------------------------------------------- | -------------------- |
-| `ycc@ycc`       | 50 skills, `/ycc:<skill>` commands, 55 task agents, the agent scope guard extension | yes                  |
-| `ycc-mcp@ycc`   | MCP servers as `ycc-mcp:<server>`                                                   | yes                  |
-| `ycc-rules@ycc` | 31 `ycc-<family>-<stem>` rules and 5 `ycc-<family>-trigger` rules                   | yes                  |
-| `ycc-hooks`     | Excluded on OMP: ycc ships no OMP hooks                                             | no                   |
-| `ycc-all`       | Excluded on OMP: OMP does not read plugin dependencies                              | no                   |
+| Package id      | Ships                                                                             | Installed by default |
+| --------------- | --------------------------------------------------------------------------------- | -------------------- |
+| `ycc@ycc`       | ycc skills, `/ycc:<skill>` commands, task agents, the agent scope guard extension | yes                  |
+| `ycc-mcp@ycc`   | MCP servers as `ycc-mcp:<server>`                                                 | yes                  |
+| `ycc-rules@ycc` | 31 `ycc-<family>-<stem>` rules and 5 `ycc-<family>-trigger` rules                 | yes                  |
+| `ycc-hooks`     | Excluded on OMP: ycc ships no OMP hooks                                           | no                   |
+| `ycc-all`       | Excluded on OMP: OMP does not read plugin dependencies                            | no                   |
 
 The three packages share one lockstep version (`omp plugin list` shows it).
 `@ycc` names the marketplace: the repository catalog, or the export
