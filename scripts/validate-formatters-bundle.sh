@@ -64,6 +64,22 @@ if git -C "$tmp_root" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
   exit 1
 fi
 
+# An existing Python project must not stop the remaining setup phases.
+python_dir="${tmp_root}/python-existing"
+mkdir -p "$python_dir"
+printf '[project]\nname = "example"\n' > "$tmp_root/original.toml"
+cp "$tmp_root/original.toml" "$python_dir/pyproject.toml"
+status=0
+output="$("$STYLE_SCRIPT" init --copy --python --yes --target "$python_dir" 2>&1)" || status=$?
+assert_eq "$status" 0 "init with existing pyproject.toml"
+cmp "$tmp_root/original.toml" "$python_dir/pyproject.toml"
+for expected in "Skipped: 1" "Failed: 0" "Merge the Ruff/Black settings from scripts/templates/python-pyproject.toml manually."; do
+  [[ "$output" == *"$expected"* ]] || {
+    echo "Missing '$expected' in Python init output: $output" >&2
+    exit 1
+  }
+done
+
 # Run the installed Husky hook through Git with an unrelated tracked edit.
 (
   git init -q "$tmp_root/husky"

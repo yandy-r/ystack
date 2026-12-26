@@ -438,9 +438,9 @@ init_python_config() {
   local dest="${TARGET_DIR}/pyproject.toml"
 
   if [[ -e "${dest}" ]]; then
-    error "Refusing to overwrite existing Python project file: ${dest}"
-    error "Merge the Ruff/Black settings from scripts/templates/python-pyproject.toml manually."
-    ((failed++)) || true
+    warn "Skipping existing Python project file: ${dest}"
+    warn "Merge the Ruff/Black settings from scripts/templates/python-pyproject.toml manually."
+    ((skipped++)) || true
     return
   fi
 
