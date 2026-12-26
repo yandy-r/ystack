@@ -64,6 +64,47 @@ if git -C "$tmp_root" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
   exit 1
 fi
 
+# Run the installed Husky hook through Git with an unrelated tracked edit.
+(
+  git init -q "$tmp_root/husky"
+  cd "$tmp_root/husky"
+  git config user.name "Formatter test"
+  git config user.email "formatter@example.invalid"
+  git config commit.gpgsign false
+  git config core.hooksPath .husky
+  printf 'base\n' > unrelated
+  git add unrelated
+  git commit -qm base
+
+  mkdir -p .husky/_ scripts
+  touch .husky/_/husky.sh
+  printf 'has_git=true\nhas_husky=true\n' > profile
+  "${BUNDLE_ROOT}/../apply-hooks.sh" --target . --profile-file profile >/dev/null
+  cat > scripts/style.sh <<'EOF'
+#!/bin/sh
+echo "$*" >> calls
+echo "$1" >> "$fixture_path"
+EOF
+  chmod +x scripts/style.sh
+  echo draft > unrelated
+  export fixture_path
+  for fixture_path in selected 'staged [1]'; do
+    : > calls
+    echo staged > "$fixture_path"
+    git add -- "$fixture_path"
+    git commit -qm formatted
+    assert_eq "$(git show HEAD:unrelated)" base "Husky committed unrelated changes"
+    assert_eq "$(cat unrelated)" draft "Husky changed unrelated worktree content"
+    assert_eq "$(git show "HEAD:$fixture_path")" $'staged\nlint\nformat' "Husky staged fixes"
+    assert_eq "$(cat calls)" $'lint --staged --fix\nformat --staged' "Husky scope"
+  done
+
+  : > calls
+  git rm -q selected
+  git commit -qm deletion
+  assert_eq "$(cat calls)" "" "Husky ran fixers for a deletion-only commit"
+)
+
 # A formatter failure must survive the driver's "run_*_format || exit_code=1".
 (
   git init -q "$tmp_root/scoped"

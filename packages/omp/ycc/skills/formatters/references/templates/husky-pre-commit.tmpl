@@ -6,8 +6,13 @@
 
 set -e
 
-./scripts/style.sh lint --modified --fix
-./scripts/style.sh format --modified
+# Snapshot the staged paths before either fixer runs. Exclude deletions.
+staged=$(mktemp)
+trap 'rm -f "$staged"' EXIT
+git diff --cached --name-only --diff-filter=ACMR -z > "$staged"
+[ -s "$staged" ] || exit 0
 
-# Re-stage any files the fixer touched.
-git diff --name-only --diff-filter=ACMR | xargs -r git add
+./scripts/style.sh lint --staged --fix
+./scripts/style.sh format --staged
+
+git --literal-pathspecs add --pathspec-from-file="$staged" --pathspec-file-nul
