@@ -209,7 +209,7 @@ EOF
   --web
 ```
 
-Draft: same command with `--draft` added before `--web`. `--web` opens the PR in the browser for final review.
+For a regular PR, review and submit the form that `--web` opens in the browser. For a draft, replace `--web` with `--draft` to create the PR directly.
 
 ## Step 29: Results
 
