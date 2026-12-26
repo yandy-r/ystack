@@ -109,6 +109,10 @@ run "$t"
 assert_eq "all-empty: exit 0" "0" "$RC"
 assert_contains "all-empty: total is 0" "Total files identified: 0" "$OUT"
 assert_contains "all-empty: success banner" "Report generated successfully" "$OUT"
+RC=0
+OUT="$("${REPO_ROOT}/ycc/skills/clean/scripts/validate-safety.sh" "${t}/.cleanup-analysis/cleanup-report.md")" || RC=$?
+assert_eq "all-empty: safety passes" 0 "$RC"
+assert_contains "all-empty: no paths" "File count reasonable: 0 files" "$OUT"
 
 # --- 3. populated categories sum --------------------------------------------
 t="$(new_target populated)"
@@ -180,6 +184,29 @@ assert_eq "usage: missing target dir exits 1" "1" "$RC"
 mkdir -p "${SCRATCH}/no-findings"
 run "${SCRATCH}/no-findings"
 assert_eq "usage: missing findings dir exits 1" "1" "$RC"
+
+# --- 9. validate generated findings, excluding category and summary headings (YAN-3605) ---
+validate_findings() {
+  local target
+  target="$(new_target "$1")"
+  printf '# Code\nGenerated today\nTarget directory\n\n## Findings\n### %s\n\n## Summary\n### README.md\n' "$2" \
+    >"${target}/.cleanup-analysis/findings/code-files.md"
+  run "$target"
+  assert_eq "$1: report generated" 0 "$RC"
+  RC=0
+  OUT="$("${REPO_ROOT}/ycc/skills/clean/scripts/validate-safety.sh" "${target}/.cleanup-analysis/cleanup-report.md")" || RC=$?
+}
+
+validate_findings protected $'package.json\n### node_modules/x/y.js\n### certs/server.key'
+assert_eq "protected: rejected" 1 "$RC"
+assert_contains "protected: manifest" "Protected file found in removal list: package.json" "$OUT"
+assert_contains "protected: dependency" "Protected directory found in removal list: node_modules" "$OUT"
+assert_contains "protected: key" "VIOLATION: Key file" "$OUT"
+validate_findings key 'certs/server.key'
+assert_eq "key alone: rejected" 1 "$RC"
+validate_findings safe 'old files/monkey.tmp'
+assert_eq "safe: accepted" 0 "$RC"
+assert_contains "safe: only the finding counted" "File count reasonable: 1 files" "$OUT"
 
 if [[ "$FAILED" -ne 0 ]]; then
   echo "test-clean-report.sh: FAILED" >&2
