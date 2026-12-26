@@ -198,7 +198,7 @@ fi
 # Check Executive Summary length
 echo ""
 echo "Checking content quality..."
-exec_summary=$(echo "$CONTENT" | sed -n '/^## Executive Summary/,/^## /p' | head -n -1 | tail -n +2)
+exec_summary=$(echo "$CONTENT" | sed -n '/^## Executive Summary/,/^## /p' | sed '$ { /^## /d; }' | tail -n +2)
 word_count=$(echo "$exec_summary" | wc -w | tr -d ' ')
 
 if [[ $word_count -lt 50 ]]; then

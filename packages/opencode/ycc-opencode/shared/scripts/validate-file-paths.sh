@@ -52,7 +52,7 @@ source "${SCRIPT_DIR}/artifact-body.sh"
 _extract_section() {
   local file="$1"
   local section="$2"
-  artifact_text "$file" | sed -n "/^## ${section}/,/^## /p" | head -n -1
+  artifact_text "$file" | sed -n "/^## ${section}/,/^## /p" | sed '$ { /^## /d; }'
 }
 
 # Extract paths from a markdown table (backtick-quoted first column)
