@@ -355,7 +355,7 @@ loop watches the release-event workflow run for the published tag, not a PR.
 
 | Aspect                 | PR mode (`ci-monitor.sh`)             | Release mode (`release-ci-monitor.sh`)                                                                                                 |
 | ---------------------- | ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| Resource watched       | `gh pr checks <pr>` on PR head branch | `gh run list --event=release --workflow <name>` filtered to tag, or `refs/tags/<tag>`                                                  |
+| Resource watched       | `gh pr checks <pr>` on PR head branch | `gh run list --event=release --workflow <name>` filtered to tag, or `--branch <tag>` for tag pushes                                    |
 | Required args          | `--pr`, `--branch`, `--base`          | `--tag`                                                                                                                                |
 | Auto-detected args     | (none)                                | `--workflow` from `.github/workflows/*release*.yml`; `--repo` from `gh repo view`                                                      |
 | Re-cut on `handoff`    | `git push` to PR head branch          | Preferred branch-ref dispatch with exact run ID/SHA; destructive re-cut only with explicit `--ci-recut=destructive` and original gates |

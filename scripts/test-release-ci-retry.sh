@@ -34,7 +34,12 @@ case "$1 $2" in
     elif [[ "$*" == *jobs* ]]; then echo build
     else echo "${GH_CONCLUSION:-success}"; fi ;;
   "run watch") exit "${GH_WATCH_RC:-0}" ;;
-  "run list") echo '[{"databaseId":777,"headBranch":"v1.0.0","workflowName":"Release"}]' ;;
+  "run list")
+    if [[ "$GH_EVENT" == push && "$*" == *"--event release"* ]]; then
+      echo '[]'
+      exit 0
+    fi
+    echo '[{"databaseId":777,"headBranch":"v1.0.0","workflowName":"Release"}]' ;;
   "run rerun") ;;
   "api repos/example/repo/actions/runs/${GH_RUN_ID}") printf '%s\t%s\n' "$GH_RUN_ID" "$GH_PATH" ;;
   *) exit 1 ;;
@@ -129,6 +134,14 @@ exact "metadata fetch fails"  2 "REASON=retry-correlation-mismatch" no
 reset_env
 run_case "tag mode green" 0 "RESULT=green" yes -- --tag v1.0.0 --workflow release.yml --repo example/repo
 if grep -q 'run list' "$GH_CALLS"; then ok "tag mode uses run list"; else ko "tag mode uses run list"; fi
+
+reset_env; export GH_EVENT=push
+run_case "tag push fallback green" 0 "RESULT=green" yes -- --tag v1.0.0 --workflow release.yml --repo example/repo
+if grep -Fq -- ' --branch v1.0.0 ' "$GH_CALLS"; then
+  ok "tag push lookup uses the bare tag"
+else
+  ko "tag push lookup uses the bare tag" "$(cat "$GH_CALLS")"
+fi
 
 # --- caps and classification reused in exact mode ---
 reset_env; export GH_WATCH_RC=1 GH_CONCLUSION=failure GH_LOG="eslint error in src/a.js"
