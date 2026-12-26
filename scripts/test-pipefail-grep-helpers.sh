@@ -232,6 +232,21 @@ else
     fail "validate-file-paths (smoke): CREATE/EDIT handling broke (rc=$RC, out=$OUT)"
 fi
 
+# The final section has no following heading to discard (YAN-3616).
+cat >"${VFP_DIR}/final.md" <<'EOF'
+## Files to Change
+| File | Action |
+|---|---|
+| `src/existing.ts` | EDIT |
+| `src/missing.ts` | EDIT |
+EOF
+run_capture vfp-final -- bash -c "cd '$VFP_DIR' && PLANS_ROOT='$VFP_DIR' '$VFP_NEW' final.md"
+if [[ "$RC" -eq 1 && "$OUT" == *'src/missing.ts'* && "$OUT" == *'VALID=1 INVALID=1 SKIPPED=0'* ]]; then
+    pass "validate-file-paths: missing final row fails validation"
+else
+    fail "validate-file-paths: missing final row overlooked (rc=$RC, out=$OUT)"
+fi
+
 # --- 4. git-workflow validate-commit.sh ---------------------------------------
 # BREAKING CHANGE footer early in the body, filler after: the old
 # `echo "$COMMIT_MSG" | grep -qE 'BREAKING CHANGE:'` SIGPIPEs, and the old

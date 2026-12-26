@@ -174,7 +174,7 @@ echo ""
 echo "Checking file paths..."
 
 # Extract the Relevant Files section
-FILES_SECTION=$(echo "$CONTENT" | sed -n '/^## Relevant Files/,/^## /p' | head -n -1)
+FILES_SECTION=$(echo "$CONTENT" | sed -n '/^## Relevant Files/,/^## /p' | sed '$ { /^## /d; }')
 
 # Extract paths from list items - handle absolute, relative, with/without backticks
 FILE_PATHS=$(echo "$FILES_SECTION" | grep -E "^- " | sed -E 's/^- `?([^`:]+)`?[:]?.*/\1/' | sed 's/[[:space:]]*$//')
