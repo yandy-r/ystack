@@ -310,11 +310,27 @@ done < <(echo "$PARSE_RESULT" | grep -v "^AS_OF:")
 # Feature detection helpers
 # ---------------------------------------------------------------------------
 
-# Check if a file references hook events (case-insensitive)
+# Match JSON or YAML event keys with an inline or block hook list.
 file_uses_hook() {
   local file="$1"
   local event="$2"   # PreToolUse | PostToolUse | Stop
-  grep -qiE "$event" "$file" 2>/dev/null
+  local key="(\"$event\"|'$event'|$event)"
+  awk -v key="$key" -v event="$event" '
+    BEGIN {
+      prefix = "(^|[,{])[[:space:]]*"
+      value = "[[:space:]]*:[[:space:]]*([[]|#|$)"
+      entry = prefix key value
+      continuation = "^" value
+      quoted = prefix "\"" event "\"[[:space:]]*$"
+    }
+    /^[[:space:]]*$/ { next }
+    {
+      # A quoted JSON key can be separated from its colon by newlines.
+      if ($0 ~ entry || (pending && $0 ~ continuation)) { found = 1; exit }
+      pending = ($0 ~ quoted)
+    }
+    END { exit !found }
+  ' "$file" 2>/dev/null
 }
 
 # Check if a file references MCP configuration
