@@ -167,11 +167,10 @@ list_runs_for_tag() {
     fi
   fi
 
-  # Strategy 2: fall back to branch=refs/tags/<tag> for workflows triggered by
-  # `push: tags: v*`.
+  # For tag pushes, gh reports the bare tag as headBranch.
   runs="$(gh run list "${repo_arg[@]}" \
     --workflow "$workflow" \
-    --branch "refs/tags/$tag" \
+    --branch "$tag" \
     --limit 5 \
     --json databaseId,headBranch,conclusion,status,workflowName,createdAt \
     2>/dev/null || true)"
