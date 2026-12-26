@@ -296,7 +296,7 @@ if [ "$MODE" = "analyze" ]; then
     echo "To create PR:"
     if [ "$PROVIDER" = "github" ]; then
         echo "  Regular: gh pr create --base $BASE_BRANCH --web"
-        echo "  Draft:   gh pr create --base $BASE_BRANCH --draft --web"
+        echo "  Draft:   gh pr create --base $BASE_BRANCH --draft"
     else
         echo "  Regular: tea pull create --head $CURRENT_BRANCH --base $BASE_BRANCH"
         echo "  (Forgejo/Gitea: 'tea' has no --draft or --web; open the PR in the web UI to mark it draft)"
@@ -395,7 +395,7 @@ PR_DESCRIPTION="## Summary
 
 # Add commits to changes section
 while IFS= read -r line; do
-    PR_DESCRIPTION="${PR_DESCRIPTION}${line}\n"
+    PR_DESCRIPTION+="${line}"$'\n'
 done < <(git log --format="- %s" --no-merges "$MERGE_BASE..HEAD")
 
 PR_DESCRIPTION="${PR_DESCRIPTION}
@@ -407,7 +407,7 @@ if [ "$DOC_FILES" -gt 0 ]; then
     PR_DESCRIPTION="${PR_DESCRIPTION}### Updated
 "
     while IFS= read -r file; do
-        PR_DESCRIPTION="${PR_DESCRIPTION}- ${file}\n"
+        PR_DESCRIPTION+="- ${file}"$'\n'
     done < <(git diff --name-only "$MERGE_BASE..HEAD" | grep -E '(\.md$|^docs/)')
 else
     PR_DESCRIPTION="${PR_DESCRIPTION}- No documentation changes
@@ -450,8 +450,7 @@ if [ "$PROVIDER" = "github" ]; then
             --title "$PR_TITLE" \
             --body "$PR_DESCRIPTION" \
             --base "$BASE_BRANCH" \
-            --draft \
-            --web
+            --draft
         rc=$?
         set -e
 
@@ -477,7 +476,7 @@ if [ "$PROVIDER" = "github" ]; then
 
         if [ $rc -eq 0 ]; then
             echo ""
-            echo -e "${GREEN}✓ PR created successfully${NC}"
+            echo -e "${GREEN}✓ PR form opened in the browser. Review and submit it there.${NC}"
         else
             echo ""
             echo -e "${RED}✗ Failed to create PR${NC}"

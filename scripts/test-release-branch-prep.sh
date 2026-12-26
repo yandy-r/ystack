@@ -857,11 +857,25 @@ test_create_pr() {
 
   repo="$(mkrepo)"
   git -C "$repo" checkout -q -b feat/x
-  commit_file "$repo" x.txt "x" "feat: x"
+  commit_file "$repo" a.md "a" "feat: x"
+  commit_file "$repo" b.md "b" "docs: explain x"
   git -C "$repo" push -q origin feat/x
+  run_create_pr "$repo" --analyze
+  assert_eq "$(sed -n 's/^ *Draft: */Draft: /p' <<<"$CREATE_OUT")" "Draft: gh pr create --base main --draft" "create-pr: draft hint omits --web"
+
   run_create_pr "$repo" --create
+  assert_eq "$(grep -Ex -- '--(web|draft)' "$GH_LOG")" "--web" "create-pr: regular PR opens the browser"
+  assert_contains "$CREATE_OUT" "submit" "create-pr: regular PR still needs submission"
   assert_exit "$CREATE_RC" 0 "create-pr: no RELEASING.md creates the PR"
   assert_eq "$(gh_create_base)" "main" "create-pr: no RELEASING.md targets the forge default branch"
+
+  : >"$GH_LOG"
+  : >"${GH_LOG}.body"
+  run_create_pr "$repo" --create --draft
+  assert_exit "$CREATE_RC" 0 "create-pr: draft succeeds"
+  assert_eq "$(grep -Ex -- '--(web|draft)' "$GH_LOG")" "--draft" "create-pr: draft uses only --draft"
+  assert_contains "$(<"${GH_LOG}.body")" $'- docs: explain x\n- feat: x\n\n## Documentation' "create-pr: separate commit bullets"
+  assert_contains "$(<"${GH_LOG}.body")" $'- a.md\n- b.md\n\n## Testing' "create-pr: separate documentation bullets"
 
   git -C "$repo" push -q origin main:refs/heads/develop
   git -C "$repo" fetch -q origin
