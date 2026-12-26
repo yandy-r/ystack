@@ -361,6 +361,11 @@ run_ts_lint() {
   local -a ts_suffixes=()
   mapfile -t ts_suffixes < <(ts_owned_suffixes)
 
+  local -a biome_args=(ci)
+  if (( fix )); then
+    biome_args=(check --fix)
+  fi
+
   if [[ -n "$git_scope" ]]; then
     local -a ts_biome_files=()
     local -a ts_typecheck_files=()
@@ -375,12 +380,7 @@ run_ts_lint() {
       echo "=== TypeScript/JavaScript: biome ==="
       local -a ts_relative_biome_files=()
       mapfile -t ts_relative_biome_files < <(relativize_paths "$TS_PROJECT_DIR" "${ts_biome_files[@]}")
-
-      if (( fix )); then
-        run_biome "$TS_PROJECT_DIR" check --fix "${ts_relative_biome_files[@]}" || exit_code=1
-      else
-        run_biome "$TS_PROJECT_DIR" ci "${ts_relative_biome_files[@]}" || exit_code=1
-      fi
+      run_biome "$TS_PROJECT_DIR" "${biome_args[@]}" "${ts_relative_biome_files[@]}" || exit_code=1
     fi
 
     if (( ${#ts_typecheck_files[@]} > 0 )); then
@@ -404,7 +404,7 @@ run_ts_lint() {
     echo "=== TypeScript/JavaScript: biome ==="
     local -a ts_relative_biome_files=()
     mapfile -t ts_relative_biome_files < <(relativize_paths "$TS_PROJECT_DIR" "${ts_biome_files[@]}")
-    run_biome "$TS_PROJECT_DIR" ci "${ts_relative_biome_files[@]}" || exit_code=1
+    run_biome "$TS_PROJECT_DIR" "${biome_args[@]}" "${ts_relative_biome_files[@]}" || exit_code=1
   fi
 
   if compgen -G "$TS_PROJECT_DIR/tsconfig*.json" >/dev/null; then

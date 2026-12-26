@@ -79,13 +79,25 @@ fi
 #!/usr/bin/env bash
 set -euo pipefail
 step="${0##*/}"
-if [[ "$step" == biome ]]; then step="biome-$1"; fi
+if [[ "$step" == biome ]]; then
+  echo "$*" > biome-args
+  step="biome-$1"
+fi
 if [[ "$step" == "$FAIL_STEP" ]]; then
   echo "failed $step"
   exit 2
 fi
 EOF
     chmod +x "node_modules/.bin/$tool"
+  done
+
+  for scope in "" --staged; do
+    files="example.ts"
+    if [[ -z "$scope" ]]; then files="package.json example.ts"; fi
+    FAIL_STEP=none "$STYLE_SCRIPT" lint --ts ${scope:+"$scope"} >/dev/null
+    assert_eq "$(<biome-args)" "ci $files" "lint --ts $scope"
+    FAIL_STEP=none "$STYLE_SCRIPT" lint --fix --ts ${scope:+"$scope"} >/dev/null
+    assert_eq "$(<biome-args)" "check --fix $files" "lint --fix --ts $scope"
   done
 
   tracks=(--python --rust --ts --go)
