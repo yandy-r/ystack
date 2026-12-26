@@ -243,6 +243,20 @@ else
   printf '%s\n' "$out_prp"
 fi
 
+# A zero-row batch table must reach the diagnostic and summary under pipefail.
+printf '\n## Batches\n' >>"$prp_fm"
+out_prp="$(bash "$VAL_PRP" "$prp_fm" 2>&1)"
+rc_prp=$?
+if [[ $rc_prp -eq 1 ]] &&
+  grep -q "Batches section missing batch table entries" <<<"$out_prp" &&
+  grep -q "^Validation Summary" <<<"$out_prp" &&
+  grep -q "^  Batch table rows: 0$" <<<"$out_prp"; then
+  ok "prp-plan reports missing batch rows and summarizes errors"
+else
+  bad "prp-plan reports missing batch rows and summarizes errors (rc=$rc_prp)"
+  printf '%s\n' "$out_prp"
+fi
+
 # --- research files under research/ pass validate-research-artifacts ---
 VAL_RESEARCH="${SCRIPT_DIR}/validate-research-artifacts.sh"
 featdir="${TMP}/feat-sub"
