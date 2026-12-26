@@ -132,7 +132,7 @@ if file_exists "package.json"; then
     has_package_json=true
     if   file_exists "pnpm-lock.yaml";  then package_manager="pnpm"
     elif file_exists "yarn.lock";       then package_manager="yarn"
-    elif file_exists "bun.lockb";       then package_manager="bun"
+    elif file_exists "bun.lock" || file_exists "bun.lockb"; then package_manager="bun"
     elif file_exists "package-lock.json"; then package_manager="npm"
     else                                     package_manager="npm"
     fi

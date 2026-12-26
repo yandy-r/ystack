@@ -54,6 +54,43 @@ render() {
 wf_all="$(render all true)"
 wf_none="$(render none false)"
 
+# Exercise the real profiler and both consumers of its package_manager field.
+for lock in package-lock.json pnpm-lock.yaml yarn.lock bun.lock bun.lockb; do
+  target="${SCRATCH}/project-$lock"
+  mkdir -p "$target"
+  printf '{}\n' >"$target/package.json"
+  touch "$target/index.ts" "$target/$lock"
+  "${APPLY_CI%/*}/profile-style.sh" "$target" >"$target/profile"
+  "$APPLY_CI" --target "$target" --profile-file "$target/profile" >/dev/null
+  python3 - "$target/.github/workflows" "$lock" <<'PYTEST'
+import sys
+from pathlib import Path
+import yaml
+
+root, lock = sys.argv[1:]
+manager = lock.split(".")[0].split("-")[0]
+if manager == "package":
+    manager = "npm"
+for workflow, job in [("lint", "lint-ts"), ("lint-autofix", "format")]:
+    steps = yaml.safe_load((Path(root) / f"{workflow}.yml").read_text())["jobs"][job]["steps"]
+    node = next(i for i, step in enumerate(steps) if step.get("uses", "").startswith("actions/setup-node@"))
+    cache = steps[node]["with"].get("cache")
+    assert cache == (None if manager == "bun" else manager), (workflow, lock, cache)
+    runs = "\n".join(step.get("run", "") for step in steps[node + 1:])
+    if manager in ("pnpm", "yarn"):
+        assert any("corepack" in step.get("run", "") for step in steps[:node])
+    if manager == "bun":
+        assert any(step.get("uses", "").startswith("oven-sh/setup-bun@") for step in steps)
+    if manager == "npm":
+        assert "npm ci --no-audit --no-fund" in runs
+    else:
+        assert "npm ci" not in runs and f"{manager} install --frozen-lockfile" in runs
+        if manager == "yarn":
+            assert "yarn install --immutable" in runs
+PYTEST
+  pass "both workflows install from $lock"
+done
+
 # --- Structural contract (parsed YAML). ---
 check_structure() {
   python3 - "$1" "$2" "$SCRIPT_DIR" <<'PY'

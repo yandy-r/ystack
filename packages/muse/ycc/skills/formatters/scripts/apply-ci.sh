@@ -107,8 +107,37 @@ flags = {
 
 docs_prettier_glob = "**/*.{md,mdx,yaml,yml}" if flags["IF_TS"] else "**/*.{md,mdx,json,jsonc,yaml,yml}"
 
+# setup-node queries the manager while restoring its cache. Put Corepack's
+# shims on PATH first, including on runners without bundled Corepack.
+manager = profile.get("package_manager")
+setup = ""
+cache = "cache: npm"
+install = "npm ci --no-audit --no-fund"
+if manager in ("pnpm", "yarn"):
+    setup = """      - name: Prepare Corepack
+        run: |
+          npm install --prefix "$RUNNER_TEMP/corepack" corepack
+          echo "$RUNNER_TEMP/corepack/node_modules/.bin" >> "$GITHUB_PATH"
+"""
+    cache = f"cache: {manager}"
+    install = "pnpm install --frozen-lockfile"
+    if manager == "yarn":
+        install = """|
+          if [[ "$(yarn --version)" == 1.* ]]; then
+            yarn install --frozen-lockfile
+          else
+            yarn install --immutable
+          fi"""
+elif manager == "bun":
+    setup = "      - uses: oven-sh/setup-bun@v2\n"
+    cache = "package-manager-cache: false"
+    install = "bun install --frozen-lockfile"
+
 pat = re.compile(r"\{\{#(\w+)\}\}(.*?)\{\{/\1\}\}", re.DOTALL)
 out = pat.sub(lambda m: m.group(2) if flags.get(m.group(1), False) else "", tpl)
+out = out.replace("{{PACKAGE_MANAGER_SETUP}}", setup)
+out = out.replace("{{PACKAGE_MANAGER_CACHE}}", cache)
+out = out.replace("{{PACKAGE_MANAGER_INSTALL}}", install)
 out = out.replace("{{DEFAULT_BRANCH}}", default_branch)
 out = out.replace("{{DOCS_PRETTIER_GLOB}}", docs_prettier_glob)
 out = re.sub(r"\n{3,}", "\n\n", out)
