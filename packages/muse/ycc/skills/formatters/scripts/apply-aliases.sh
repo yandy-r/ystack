@@ -145,6 +145,87 @@ apply_package_json() {
     info "updated $pkg (backup at ${pkg}.bak)"
 }
 
+# Scan literal project names without executing either task runner. On --force,
+# the caller has already removed the previous managed block.
+append_missing_aliases() {
+    local file="$1" tpl="$2" snippet
+    snippet="$(awk -v runner="$strategy" '
+        function recipe_name(line) {
+            if (line !~ /^@?[a-zA-Z_][a-zA-Z0-9_-]*([[:space:]]+[^:]*)?:/ || line ~ /^[^:]*:=/) return ""
+            sub(/^@/, "", line)
+            sub(/[[:space:]:].*/, "", line)
+            return line
+        }
+        # Track Just literals across assignment lines, including triple quotes.
+        function scan_strings(line,    i, c) {
+            for (i = 1; i <= length(line); i++) {
+                c = substr(line, i, 1)
+                if (delimiter != "") {
+                    if (c == "\\" && substr(delimiter, 1, 1) == "\"") i++
+                    else if (substr(line, i, length(delimiter)) == delimiter) {
+                        i += length(delimiter) - 1
+                        delimiter = ""
+                    }
+                } else if (c == "#") break
+                else if (c == "\"" || c == "\047" || c == "`") {
+                    delimiter = c
+                    if (substr(line, i, 3) == (c c c)) {
+                        delimiter = c c c
+                        i += 2
+                    }
+                }
+            }
+        }
+        FILENAME == ARGV[1] {
+            if (runner == "justfile" && (delimiter != "" || /^[^[:space:]#][^:]*:=/ && !/^alias[[:space:]]/)) {
+                scan_strings($0)
+                next
+            }
+            if (/^\t|^[[:space:]]*#/) next
+            if (runner == "justfile" && /^ /) next
+            sub(/^[ ]+/, "")
+            if (runner == "makefile") {
+                if (/^((override|export|private)[[:space:]]+)*define[[:space:]]+/) { depth++; next }
+                if (depth) {
+                    if (/^endef([[:space:]#]|$)/) depth--
+                    next
+                }
+                $0 = pending $0
+                pending = ""
+                if (sub(/\\$/, " ")) { pending = $0; next }
+                if (!match($0, /^[^#:=]+:/) || substr($0, RLENGTH) ~ /^:+=/) next
+                $0 = substr($0, 1, RLENGTH - 1)
+                for (i = 1; i <= NF; i++) owned[$i] = 1
+            } else if (/^alias[[:space:]]+[^:]+:=/) {
+                sub(/^alias[[:space:]]+/, "")
+                sub(/[[:space:]:].*/, "")
+                owned[$0] = 1
+            } else if ((name = recipe_name($0)) != "") owned[name] = 1
+            next
+        }
+        /^\.PHONY:/ || continued {
+            continued = /\\$/
+            for (i = 1; i <= NF; i++)
+                if ($i != ".PHONY:" && $i != "\\" && !($i in owned)) phony = phony " " $i
+            if (!continued && phony != "") block = block ".PHONY:" phony ORS
+            next
+        }
+        (name = recipe_name($0)) != "" {
+            omit = (name in owned)
+            if (!omit) added++
+        }
+        /^# --- end / { omit = 0 }
+        !omit { block = block $0 ORS }
+        END { if (added) printf "%s", block }
+    ' "$file" "$tpl")"
+    if [[ -n "$snippet" ]]; then
+        printf '\n%s\n' "$snippet" >> "$file"
+        info "appended managed block to $file"
+    else
+        info "all aliases already defined in $file; skipping"
+    fi
+}
+
 # ---------------------------------------------------------------------------
 # Strategy: makefile
 # ---------------------------------------------------------------------------
@@ -183,9 +264,7 @@ apply_makefile() {
     fi
 
     if [[ -f "$mk" ]]; then
-        printf '\n' >> "$mk"
-        cat "$tpl" >> "$mk"
-        info "appended managed block to $mk"
+        append_missing_aliases "$mk" "$tpl"
     else
         cp "$tpl" "$mk"
         info "created $mk"
@@ -228,9 +307,7 @@ apply_justfile() {
     fi
 
     if [[ -f "$jf" ]]; then
-        printf '\n' >> "$jf"
-        cat "$tpl" >> "$jf"
-        info "appended managed block to $jf"
+        append_missing_aliases "$jf" "$tpl"
     else
         cp "$tpl" "$jf"
         info "created $jf"

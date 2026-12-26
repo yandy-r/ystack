@@ -64,6 +64,53 @@ if git -C "$tmp_root" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
   exit 1
 fi
 
+# Managed aliases must leave project recipes and their phony status alone.
+aliases="${REPO_ROOT}/ycc/skills/formatters/scripts/apply-aliases.sh"
+for runner in Makefile justfile; do
+  project="$tmp_root/$runner-project"
+  mkdir "$project"
+  file="$project/$runner"
+  if [[ "$runner" == Makefile ]]; then
+    printf 'define HELP\nlint-staged: check sources\nendef\n' > "$file"
+    printf 'lint:\n\t@echo project\ncheck format :\n\t@echo project\n' >> "$file"
+  else
+    printf "help := '''\nlint-staged:\n'''\n" > "$file"
+    printf 'lint:\n    echo project\n\nformat path="src":\n    echo {{path}}\n\nalias format-staged := lint\n' >> "$file"
+  fi
+  printf '\n# lint-staged:\nlint-fix:\n\t@echo custom\n' >> "$file"
+  cp "$file" "$project/original"
+  "$aliases" --target "$project" --dry-run >/dev/null
+  cmp "$file" "$project/original"
+  "$aliases" --target "$project" >/dev/null
+  for pass in initial refresh; do
+    if [[ "$pass" == refresh ]]; then
+      "$aliases" --target "$project" --force >/dev/null
+    fi
+    head -n "$(wc -l < "$project/original")" "$file" | cmp - "$project/original"
+    managed="$(sed -n '/^# --- ycc:formatters/,$p' "$file")"
+    assert_eq "$(grep -Ec '^(lint|format|lint-fix):' <<<"$managed" || true)" 0 "$runner conflicts ($pass)"
+    assert_eq "$(grep -c '^lint-staged:' <<<"$managed")" 1 "$runner missing alias ($pass)"
+    assert_eq "$(grep -c '^lint-fix-modified:' <<<"$managed")" 1 "$runner prefix ($pass)"
+    if [[ "$runner" == justfile ]]; then
+      assert_eq "$(grep -c '^format-staged:' <<<"$managed" || true)" 0 "Just alias"
+    else
+      phony="$(sed -n '/^\.PHONY:/,/^$/p' "$file")"
+      assert_eq "$(grep -Eoc '(^| )(lint|format|lint-fix)( |$)' <<<"$phony" || true)" 0 "project phony names"
+      grep -q 'format-modified' <<<"$phony"
+    fi
+  done
+  # Custom templates can use spaced Make headers or Just parameters.
+  cp "$project/original" "$file"
+  if [[ "$runner" == Makefile ]]; then
+    printf 'format :\n\t@echo duplicate\nformat-modified :\n\t@echo missing\n' > "$project/makefile-snippet.mk.tmpl"
+  else
+    printf 'format path="src":\n    echo duplicate\nformat-modified path="src":\n    echo missing\n' > "$project/justfile-snippet.just.tmpl"
+  fi
+  "$aliases" --target "$project" --template-dir "$project" >/dev/null
+  assert_eq "$(grep -c duplicate "$file" || true)" 0 "$runner custom conflict"
+  assert_eq "$(grep -c missing "$file")" 1 "$runner custom alias"
+done
+
 # An existing Python project must not stop the remaining setup phases.
 python_dir="${tmp_root}/python-existing"
 mkdir -p "$python_dir"
