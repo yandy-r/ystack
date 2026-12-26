@@ -174,7 +174,7 @@ validate_scope_owned_targets() {
         scripts/test-helper-root-discovery.sh | scripts/test-artifact-store.sh | scripts/test-artifact-body.sh) echo "inventory" ;;
         scripts/test-artifact-store-pointer.sh | scripts/validate-artifact-store.sh) echo "inventory" ;;
         scripts/test-collect-linear-keys.sh | scripts/test-implement-plan-scripts.sh | scripts/test-pr-evidence.sh) echo "inventory" ;;
-        scripts/test-clean-report.sh | scripts/test-grep-count-helpers.sh | scripts/test-pipefail-grep-helpers.sh) echo "inventory" ;;
+        scripts/test-clean-report.sh | scripts/test-grep-count-helpers.sh | scripts/test-pipefail-grep-helpers.sh | scripts/test-ci-monitor.sh) echo "inventory" ;;
         scripts/test_planning_docs.py) echo "inventory types" ;;
         scripts/validate-mods.sh) echo "mods" ;;
         scripts/validate-practices.sh | scripts/validate_practices.py) echo "practices" ;;
