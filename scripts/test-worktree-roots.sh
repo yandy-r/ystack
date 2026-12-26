@@ -135,6 +135,25 @@ for bundle in claude codex cursor opencode omp agents antigravity muse; do
   grep -qF "${EXPECTED[$bundle]}/worktrees/${name}-feat-one" <<<"$listed" \
     && pass "$bundle list-worktrees sees root" || fail "$bundle list-worktrees missing root: $listed"
 
+  # A shared slug prefix must never offer cleanup of another feature.
+  listed="$(cd "$repo" && "${CLEAN_ENV[@]}" bash "${scripts}/list-worktrees.sh" "$name" feat)"
+  assert_eq "$bundle prefix alone" "No active worktrees for ${name}-feat." "$listed"
+
+  git -C "$repo" worktree add -q --detach "${expected_path}-extra"
+  listed="$(cd "$repo" && "${CLEAN_ENV[@]}" bash "${scripts}/list-worktrees.sh" "$name" feat-one)"
+  assert_eq "$bundle exact cleanup" "$(printf 'git worktree remove %q' "$expected_path")" \
+    "$(grep '^git worktree remove ' <<<"$listed" || true)"
+  if grep -Eq 'feat-one-extra|[|] Status *[|]' <<<"$listed"; then
+    fail "$bundle unexpected sibling or status column: $listed"
+  else
+    pass "$bundle only the requested feature and no status column"
+  fi
+
+  assert_eq "$bundle exact row" "| $expected_path | feat/feat-one |" "$(sed -n '3p' <<<"$listed")"
+
+  listed="$(cd "$repo" && "${CLEAN_ENV[@]}" bash "${scripts}/list-worktrees.sh" "$name" feat-one-extra)"
+  assert_eq "$bundle detached row" "| ${expected_path}-extra | detached |" "$(sed -n '3p' <<<"$listed")"
+
   # Absolute override
   override="${SCRATCH}/override root/${bundle}"
   got="$(cd "$repo" && env -u OPENCODE -u OMPCODE -u CLAUDECODE -u CODEX_THREAD_ID -u CURSOR_AGENT YCC_WORKTREE_ROOT="$override" bash "${scripts}/setup-worktree.sh" parent "$name" feat-two 2>/dev/null)"
