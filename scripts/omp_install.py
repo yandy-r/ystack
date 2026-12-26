@@ -572,7 +572,7 @@ def load_state() -> dict[str, Any]:
     state.setdefault("export", None)
     state.setdefault("export_inventory", {})
     profiles = state.setdefault("profiles", {})
-    # Retired with the legacy-install cleanup (YAN-2599); older records may still carry it.
+    # Records written by older installers can carry this unused key; drop it so it is not saved back.
     state.pop("migrate_pending", None)
     residue = state.setdefault("project_residue", {})
     if not isinstance(profiles, dict) or not isinstance(state["export_inventory"], dict):
