@@ -151,14 +151,18 @@ label list did not match. Search APIs are rate-limited (GitHub: 30 a minute): on
 `403` or `429`, wait for the reset (`gh api rate_limit`) and retry. A failed search is
 never read as "no match". Then classify each finding:
 
-| Match                             | Action                                                                                     |
-| --------------------------------- | ------------------------------------------------------------------------------------------ |
-| none                              | **create**                                                                                 |
-| open, evidence unchanged          | **unchanged**: no write                                                                    |
-| open, evidence changed            | **update**: replace the body's evidence section and add a `Still present @ <sha>` comment  |
-| closed as completed / done        | **regressed?**: if the finding is still present, create a new issue that links the old one |
-| closed as not planned / cancelled | **declined**: never recreate; list it in the summary                                       |
-| a security advisory (any state)   | **unchanged**: advisories are edited by people only                                        |
+| Match                                                      | Action                                                                                     |
+| ---------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| none                                                       | **create**                                                                                 |
+| open, evidence unchanged                                   | **unchanged**: no write                                                                    |
+| open, evidence changed                                     | **update**: replace the body's evidence section and add a `Still present @ <sha>` comment  |
+| closed as completed / done                                 | **regressed?**: if the finding is still present, create a new issue that links the old one |
+| closed as not planned / cancelled, or with no close reason | **declined**: never recreate; list it in the summary                                       |
+| a security advisory (any state)                            | **unchanged**: advisories are edited by people only                                        |
+
+Trackers that record no close reason (Gitea, Forgejo, GitLab) — or any closed issue
+with no close reason — are treated as **declined**, so a declined finding is never
+re-filed.
 
 "Evidence changed" means the locations, severity, or reproduction differ from the
 stored body. People own title, assignee, priority, state, and labels after creation;
@@ -171,19 +175,21 @@ Use MCP tools when connected and the CLI otherwise. Security advisories have no 
 tool: warden always uses `gh api` for them. Pass bodies through a file or a
 quoted heredoc, never through an interpolated shell string.
 
-| Operation | Linear MCP                                         | Jira (MCP / `acli`)                                                                                           | GitHub (MCP / `gh`)                                                                                                                              | Forgejo/Gitea (`tea`)                                          | GitLab (`glab`)                                                       |
-| --------- | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------- | --------------------------------------------------------------------- |
-| List      | `list_issues` (label, all states, follow `cursor`) | JQL `project = KEY AND labels = ycc-<lens>` / `acli jira workitem search --jql … --json --paginate`           | `gh api --paginate "repos/<owner>/<repo>/issues?labels=ycc-<lens>&state=all&per_page=100"` (skip items with `pull_request`; read `state_reason`) | `tea issues list --labels ycc-<lens> --state all --limit 1000` | `glab issue list --label ycc-<lens> --all --per-page 100` (all pages) |
-| Search    | `list_issues` with `query: <hex>`                  | JQL `project = KEY AND text ~ "<hex>"`                                                                        | `gh api "search/issues?q=repo:<owner>/<repo>+<hex>+in:body"`                                                                                     | `tea issues list --keyword <hex> --state all`                  | `glab issue list --search <hex> --all`                                |
-| Create    | `save_issue` (no id)                               | create tool / `acli jira workitem create --project KEY --type Bug --summary … --description-file … --label …` | `issue_write` / `gh issue create --title --body-file --label`                                                                                    | `tea issues create --title --description`                      | `glab issue create --title --description --label`                     |
-| Update    | `save_issue` with id, `description`                | edit tool / `acli jira workitem edit --key … --description-file … --yes`                                      | `issue_write` (update) / `gh issue edit <n> --body-file`                                                                                         | `tea issues edit <n> --description`                            | `glab issue update <n> --description`                                 |
-| Comment   | `save_comment`                                     | comment tool / `acli jira workitem comment create --key … --body-file …`                                      | `add_issue_comment` / `gh issue comment <n> --body-file`                                                                                         | `tea comment <n>`                                              | `glab issue note <n> --message`                                       |
+| Operation | Linear MCP                                         | Jira (MCP / `acli`)                                                                                           | GitHub (MCP / `gh`)                                                                                                                              | Forgejo/Gitea (`tea`)                                                                                                                             | GitLab (`glab`)                                                       |
+| --------- | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| List      | `list_issues` (label, all states, follow `cursor`) | JQL `project = KEY AND labels = ycc-<lens>` / `acli jira workitem search --jql … --json --paginate`           | `gh api --paginate "repos/<owner>/<repo>/issues?labels=ycc-<lens>&state=all&per_page=100"` (skip items with `pull_request`; read `state_reason`) | `tea issues list --labels ycc-<lens> --state all --fields index,state,title,body --output json --page <n>` (increment `--page` from 1 until `[]`) | `glab issue list --label ycc-<lens> --all --per-page 100` (all pages) |
+| Search    | `list_issues` with `query: <hex>`                  | JQL `project = KEY AND text ~ "<hex>"`                                                                        | `gh api "search/issues?q=repo:<owner>/<repo>+<hex>+in:body"`                                                                                     | `tea issues list --keyword <hex> --state all --fields index,state,title,body --output json --page <n>` (increment `--page` from 1 until `[]`)     | `glab issue list --search <hex> --all`                                |
+| Create    | `save_issue` (no id)                               | create tool / `acli jira workitem create --project KEY --type Bug --summary … --description-file … --label …` | `issue_write` / `gh issue create --title --body-file --label`                                                                                    | `tea issues create --title --description`                                                                                                         | `glab issue create --title --description --label`                     |
+| Update    | `save_issue` with id, `description`                | edit tool / `acli jira workitem edit --key … --description-file … --yes`                                      | `issue_write` (update) / `gh issue edit <n> --body-file`                                                                                         | `tea issues edit <n> --description`                                                                                                               | `glab issue update <n> --description`                                 |
+| Comment   | `save_comment`                                     | comment tool / `acli jira workitem comment create --key … --body-file …`                                      | `add_issue_comment` / `gh issue comment <n> --body-file`                                                                                         | `tea comment <n>`                                                                                                                                 | `glab issue note <n> --message`                                       |
 
 Jira issue types: hound uses `Bug`, scout uses `Story` (or `Task` when the project has no
 Story type), warden uses `Bug` with the security label. Check the project's types
 before the first create. Linear: create on `TRACKER_LINEAR_TEAM`, in
 `TRACKER_LINEAR_PROJECT` when set, with the provenance label added through `labels`
-on create and `addLabels` on update.
+on create and `addLabels` on update. Forgejo/Gitea: `tea`'s `--limit` sets page size and
+servers cap it, so step `--page` from `1` until `[]` and request `body` explicitly via
+`--fields index,state,title,body --output json` (default fields omit `body`).
 
 ## Private routing
 
