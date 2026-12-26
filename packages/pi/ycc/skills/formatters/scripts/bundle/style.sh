@@ -666,7 +666,7 @@ run_rust_format() {
     echo "=== Rust: rustfmt ==="
     local -a rust_relative_files=()
     mapfile -t rust_relative_files < <(relativize_paths "$RUST_PROJECT_DIR" "${rust_files[@]}")
-    (cd "$RUST_PROJECT_DIR" && cargo fmt --all -- "${rust_relative_files[@]}")
+    (cd "$RUST_PROJECT_DIR" && cargo fmt --all -- "${rust_relative_files[@]}") || return 1
     return 0
   fi
 
@@ -700,8 +700,8 @@ run_ts_format() {
     echo "=== TypeScript/JavaScript: biome ==="
     local -a ts_relative_files=()
     mapfile -t ts_relative_files < <(relativize_paths "$TS_PROJECT_DIR" "${ts_files[@]}")
-    run_biome "$TS_PROJECT_DIR" format --write "${ts_relative_files[@]}"
-    run_biome "$TS_PROJECT_DIR" check --fix "${ts_relative_files[@]}"
+    run_biome "$TS_PROJECT_DIR" format --write "${ts_relative_files[@]}" || return 1
+    run_biome "$TS_PROJECT_DIR" check --fix "${ts_relative_files[@]}" || return 1
     return 0
   fi
 
@@ -800,7 +800,7 @@ run_python_format() {
     echo "=== Python: black ==="
     local -a python_relative_files=()
     mapfile -t python_relative_files < <(relativize_paths "$PYTHON_PROJECT_DIR" "${python_files[@]}")
-    (cd "$PYTHON_PROJECT_DIR" && black "${python_relative_files[@]}")
+    (cd "$PYTHON_PROJECT_DIR" && black "${python_relative_files[@]}") || return 1
     return 0
   fi
 
@@ -846,10 +846,10 @@ run_go_format() {
   echo "=== Go: gofmt ==="
   local -a go_relative_files=()
   mapfile -t go_relative_files < <(relativize_paths "$GO_PROJECT_DIR" "${go_files[@]}")
-  (cd "$GO_PROJECT_DIR" && gofmt -w "${go_relative_files[@]}")
+  (cd "$GO_PROJECT_DIR" && gofmt -w "${go_relative_files[@]}") || return 1
 
   echo "=== Go: goimports ==="
-  (cd "$GO_PROJECT_DIR" && goimports -w "${go_relative_files[@]}")
+  (cd "$GO_PROJECT_DIR" && goimports -w "${go_relative_files[@]}") || return 1
 }
 
 style_usage() {

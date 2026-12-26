@@ -64,6 +64,45 @@ if git -C "$tmp_root" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
   exit 1
 fi
 
+# A formatter failure must survive the driver's "run_*_format || exit_code=1".
+(
+  git init -q "$tmp_root/scoped"
+  cd "$tmp_root/scoped"
+  unset PROJECT_ROOT PYTHON_PROJECT_DIR GO_PROJECT_DIR TS_PROJECT_DIR RUST_PROJECT_DIR
+  touch example.{py,rs,ts,go} Cargo.toml
+  echo '{}' > package.json
+  git add example.*
+  mkdir -p node_modules/.bin
+  export PATH="$PWD/node_modules/.bin:$PATH"
+  for tool in black cargo biome gofmt goimports; do
+    cat > "node_modules/.bin/$tool" <<'EOF'
+#!/usr/bin/env bash
+set -euo pipefail
+step="${0##*/}"
+if [[ "$step" == biome ]]; then step="biome-$1"; fi
+if [[ "$step" == "$FAIL_STEP" ]]; then
+  echo "failed $step"
+  exit 2
+fi
+EOF
+    chmod +x "node_modules/.bin/$tool"
+  done
+
+  tracks=(--python --rust --ts --go)
+  output="$(FAIL_STEP=none "$STYLE_SCRIPT" format --modified "${tracks[@]}")"
+  assert_eq "${output##*$'\n'}" "All formatting complete." "successful modified format"
+
+  for step in black cargo biome-format biome-check gofmt goimports; do
+    status=0
+    output="$(FAIL_STEP="$step" "$STYLE_SCRIPT" format --staged "${tracks[@]}")" || status=$?
+    assert_eq "$status" 1 "staged format with failing $step"
+    [[ "$output" == *"failed $step"* && "$output" != *"All formatting complete."* ]] || {
+      echo "Unexpected output for failing $step: $output" >&2
+      exit 1
+    }
+  done
+)
+
 ts_auto_dir="${tmp_root}/ts-auto"
 mkdir -p "${ts_auto_dir}/src"
 cat > "${ts_auto_dir}/package.json" <<'EOF'
