@@ -61,7 +61,7 @@ omp_settings_scope_note() { echo "ycc never writes project .omp/config.yml: proj
 omp_settings_global_dest() { echo "<agentDir>/config.yml"; }
 
 # omp_supports_repo_mode — the upstream repo carries an OMP catalog only while a
-# package row is listed in ycc/settings/packages.json (listed since YAN-1180).
+# package row is listed in ycc/settings/packages.json.
 omp_supports_repo_mode() {
     python3 "${OMP_INSTALL_HELPER}" listed >/dev/null 2>&1
 }

@@ -222,7 +222,7 @@ else
 fi
 assert_not_contains "$(omp_log "${home}")" "omp plugin install" "excluded package installs nothing"
 
-# --mode repo registers the upstream repository catalog (listed since YAN-1180). The fake
+# --mode repo registers the upstream repository catalog. The fake
 # omp "clones" any git source from FAKE_OMP_REPO_CATALOG: a copy of this checkout's catalog
 # and packages, so a missing or unlisted root catalog fails the clone.
 home="$(new_home)"
@@ -603,7 +603,7 @@ print(f"npm=[{npm}] marketplace=[{market}]")'
 }
 
 # A legacy 'omp plugin link' of this checkout's packages/omp/ycc (old live-iteration route).
-# The installer no longer retires it (YAN-2599): the native install refuses it with the
+# The installer does not retire it: the native install refuses it with the
 # command that removes it, and installs once the user has removed it.
 home="$(new_home)"
 fake_omp_in() {

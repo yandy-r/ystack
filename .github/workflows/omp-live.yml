@@ -1,4 +1,4 @@
-# Live OMP acceptance (YAN-1552, YAN-1555) — a slow, honest gate beside
+# Live OMP acceptance — a slow, honest gate beside
 # validate.yml, which stays runnable without omp and keeps PR-gating on its own.
 #
 # This workflow downloads a pinned omp release binary from
@@ -16,25 +16,10 @@
 # against runner-image drift (OS, Homebrew, Python, bubblewrap, AppArmor).
 # Bumping or adding an omp version means adding its checksums below. All
 # triggers exercise the full matrix.
-# omp 19.x joined the matrix with YAN-3389: the coexistence, scripted-sessions and
-# runtime-contract-spike harnesses branch on the omp 19 behaviour changes.
 #
-# Harnesses run here (see docs/internal/omp-acceptance.md):
-#   scripts/test-omp-native-packages.sh
-#   scripts/test-omp-install-lifecycle.sh
-#   scripts/test-omp-coexistence.sh
-#   scripts/test-omp-rules-settings.sh
-#   scripts/test-omp-scripted-sessions.sh
-#   scripts/test-omp-runtime-contract-spike.sh
+# Harnesses run here, and why any is left out: docs/internal/omp-acceptance.md.
 #
-# Left out, with the reason recorded:
-#   scripts/test-omp-herdr-hooks.sh — needs a real herdr binary, and its most
-#     valuable case (L8, a live herdr pane) needs a running herdr daemon. There
-#     is no pinned upstream herdr release to install in CI yet, so the harness
-#     would only print SKIP and exit 2 in every leg. It stays a local / manual
-#     check; see docs/internal/omp-acceptance.md.
-#
-# Sandbox note (YAN-1555, YAN-1905): every harness prefers the shared bwrap layout
+# Sandbox note: every harness prefers the shared bwrap layout
 # (omp_h_sandbox in scripts/lib/omp-harness-common.sh): read-only host tree, fresh
 # /dev and /proc, the real home, /run, /tmp and /var/tmp hidden behind tmpfs, and
 # private network, PID and IPC namespaces. GitHub-hosted macOS runners have no
@@ -51,7 +36,6 @@
 # exposes only coreutils' gnubin plus a shim dir (bash, python3) through
 # YCC_HARNESS_EXTRA_PATH; the harnesses add exactly those directories to the
 # env -i sandbox PATH (scripts/lib/omp-harness-common.sh validates them).
-# The macOS legs are new (YAN-1555): a red macOS leg is real signal, not a flake.
 name: Live OMP checks
 
 on:
@@ -343,7 +327,7 @@ jobs:
           fi
           all="native-packages install-lifecycle coexistence rules-settings scripted-sessions runtime-contract-spike"
           # herdr-hooks is deliberately absent: it needs a real herdr binary and,
-          # for L8, a live herdr daemon. See the header comment and acceptance doc.
+          # for L8, a live herdr daemon. See the acceptance doc.
           names="$all"
           if [ -n "${HARNESS_INPUT//[[:space:]]/}" ]; then
             names="$HARNESS_INPUT"
