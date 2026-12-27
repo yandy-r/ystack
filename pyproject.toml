@@ -150,6 +150,7 @@ files = [
   "ycc/skills/mcp-parity/scripts/capability_diff.py",
   "ycc/skills/mcp-parity/scripts/openapi_inventory.py",
   "scripts/test_mcp_parity_diff.py",
+  "scripts/test_linear_eval_mocks.py",
   "ycc/skills/clean/scripts/planning_docs.py",
   "scripts/test_planning_docs.py",
   "ycc/skills/_shared/scripts/release_feature_sets.py",

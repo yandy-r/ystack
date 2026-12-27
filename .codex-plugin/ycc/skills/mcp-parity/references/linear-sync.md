@@ -16,14 +16,16 @@
 
 ## Tools
 
-Linear MCP tool names differ by runtime (`mcp__linear__…`, `mcp__claude_ai_Linear__…`).
-Use whichever is connected. Typical tools: `list_projects`, `get_project`,
-`save_project`, `list_milestones`, `save_milestone`, `list_issues`, `get_issue`,
-`save_issue`, `save_comment`, `list_documents`, `get_document`, `save_document`,
-`list_issue_labels`, `create_issue_label`, `list_issue_statuses`,
-`save_status_update`. Read each tool's schema before the first call. Paginate every
-list call until `hasNextPage` is false. When a needed operation has no tool (for
-example relations), report it in the summary instead of guessing.
+Linear MCP tool names and prefixes differ by runtime and server version (for example
+`mcp__linear__…`, `mcp__claude_ai_Linear__…`, PascalCase or snake_case, and either
+entity-specific fetchers or a generic entity-retrieval tool). Use whichever Linear MCP
+is connected. Needed operations: list teams, list/read/create/update projects,
+list/create/update project milestones, list/search/read/create/update issues, read/post
+issue comments, list/read/create/update documents, list/create issue labels, read team
+workflow states, and publish a project status update. Read each tool's schema before the
+first call. Paginate every list call until no more pages remain (per the tool's
+pagination fields, such as `hasMore` or `hasNextPage`). When a needed operation has no
+tool (for example relations), report it in the summary instead of guessing.
 
 ## Names and markers
 
@@ -49,7 +51,7 @@ byte:
 - Issue keys in Document tables come back as `<issue … label="KEY" />` mentions. Only
   the fenced `json` block under `## Manifest data` is authoritative, and it
   round-trips unchanged.
-- `list_issues` `query` search is fuzzy: it returns near matches (`note.create` for
+- Issue text/semantic search is fuzzy: it returns near matches (`note.create` for
   `note.update`). Always read each hit's description and apply the exact-line rule.
 
 ## Lookup
@@ -77,8 +79,8 @@ body as `$WORKDIR/manifest.md` and run
 `capability_diff.py extract --doc "$WORKDIR/manifest.md"`. On success that file is
 `MANIFEST_FILE`. A missing Document or a failed extract → Rebuild, and report why.
 
-Linear team for create mode: `--owner-team`, else `ARTIFACT_LINEAR_TEAM`, else the sole team from
-`list_teams`; several teams → ask.
+Linear team for create mode: `--owner-team`, else `ARTIFACT_LINEAR_TEAM`, else the sole team
+returned when listing accessible teams; several teams → ask.
 
 ## Rebuild
 
@@ -98,7 +100,7 @@ When the Project exists but the manifest is missing or unreadable:
 ## State refresh
 
 Sync runs only, before the diff. For each manifest capability with an `issue` and
-status `planned`, `done`, or `declined`, read the issue (`get_issue`):
+status `planned`, `done`, or `declined`, read the issue from Linear:
 
 - not found, deleted, or archived → record `{"status": "unlinked"}`. The key is
   forgotten (kept in `history`) and the capability is planned as new.
@@ -115,11 +117,11 @@ commit contract changes; only `issue` and `"applied": true` do.
 ## Write order
 
 1. Labels (`milestones-priority.md` > Labels).
-2. Project (create mode): `save_project` with name, team, description (first line
+2. Project (create mode): create the Project with name, team, description (first line
    `Repository: {REPO_SLUG}`, then purpose and "Managed by the mcp-parity skill. Edit
    issues freely; keep the Agent notes marker lines."), and labels. Set
    `meta.json` `project`.
-3. Milestones: `list_milestones`, then `save_milestone` for missing names only.
+3. Milestones: read the Project's existing milestones, then create missing names only.
 4. Foundation issues, then Added and revived, Changed, Removed.
 5. Relations (`milestones-priority.md` > Foundation issues). Before adding one,
    check that it does not already exist.
@@ -129,9 +131,10 @@ Run the matching Idempotency check before every create.
 
 ## Added and revived
 
-`save_issue` with team, project, milestone, title, priority, labels, and the body
-from `templates/capability-issue.md`. Revived issues add a `relatedTo` link to the
-previous issue. Record `{"issue": KEY, "milestone": …, "priority": …}`.
+Create the issue with team, project, milestone, title, priority, labels, and the body
+from `templates/capability-issue.md`. Revived issues add a "related to" relation to the
+previous issue (per the connected tool's relation schema). Record
+`{"issue": KEY, "milestone": …, "priority": …}`.
 
 ## Changed
 
@@ -144,7 +147,7 @@ effective status. Summarize the field-level differences between the two contract
 - **status `declined`**: record `{"applied": true}`; nothing in Linear.
 - **status `done`** (issue completed): the shipped MCP tool has the old contract.
   Create `Update MCP {kind}: {id}` in the original milestone, priority 3, labels
-  `mcp-parity` and the kind label, `relatedTo` the original. Record the new `issue`
+  `mcp-parity` and the kind label, linked as related to the original. Record the new `issue`
   and `"status": "planned"`. The old key moves to `history` automatically.
 - **status `planned`** (issue open): update only the description's `## Contract`
   section and the `Fingerprint:` line (`patch` when the tool supports it; otherwise
@@ -162,10 +165,10 @@ The diff item gives `issue`; branch on the effective status:
   `canceled` type that is not "Duplicate"). Record `{"applied": true}`.
 - **planned, issue started**: someone is working on it. Leave the state and list it
   in the summary for a person to decide. Post the same comment only when
-  `list_comments` shows none with that text yet. Record nothing, so the next run
+  reading the issue's comments shows none with that text yet. Record nothing, so the next run
   re-checks it without commenting again.
 - **done**: the MCP server still exposes a dead capability. Create
-  `Remove MCP {kind}: {id}`, priority 2, in `M5 Parity guardrails`, `relatedTo` the
+  `Remove MCP {kind}: {id}`, priority 2, in `M5 Parity guardrails`, linked as related to the
   original. Record the new `issue`.
 - **covered**: when researcher 2 shows the existing MCP server exposes it, create the
   removal issue as above. Otherwise record `{"applied": true}`.
@@ -173,7 +176,7 @@ The diff item gives `issue`; branch on the effective status:
 
 ## Status update
 
-One `save_status_update` on the Project per non-dry run, health `onTrack`, or
+Publish one Project status update per non-dry run, health `onTrack`, or
 `atRisk` when any write failed:
 
 ```text

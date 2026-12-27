@@ -65,8 +65,9 @@ Ensure these team issue labels exist (create missing ones; never rename or delet
 - `ARTIFACT_LINEAR_LABEL` (for example `repo:acme-api`) when set; also apply it to
   the Project.
 
-Pass labels by name. Use `addLabels` when editing an existing issue so labels people
-added survive.
+Pass labels per the connected tool's schema (by name or resolved label ID). When editing
+an existing issue, use an additive label update rather than replacing the label list so
+labels people added survive.
 
 ## Foundation issues
 
