@@ -1,0 +1,1 @@
+{"teams": [{"id": "team-eval", "key": "EVAL", "name": "Eval", "issueStates": [{"name": "Backlog", "type": "backlog"}, {"name": "Todo", "type": "unstarted"}, {"name": "Done", "type": "completed"}, {"name": "Canceled", "type": "canceled"}]}], "page": {"offset": 0, "count": 1, "hasMore": false}}

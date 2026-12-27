@@ -1,4 +1,6 @@
 {
+  "entityName": "Document",
+  "type": "Document",
   "id": "doc-manifest",
   "title": "notes-api · mcp-parity-manifest",
   "project": {
