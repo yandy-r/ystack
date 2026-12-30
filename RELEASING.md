@@ -33,9 +33,9 @@ Model: **trunk-only**. Support window: latest-minor.
 
 ## Rules
 
-1. **Know the target before you branch.** Every issue carries a target release (see
-   [Planning](#planning)). No target: a bug in a shipped version is a patch; everything else
-   goes to the next release.
+1. **Know the target before you branch.** A bug in a shipped version is a patch; everything
+   else goes to the next release, unless the maintainer says otherwise. Name it in the PR
+   description (see [Planning](#planning)).
 2. **Branch off `main` and PR back into it.** Topic branches are short-lived (days, not
    weeks) and named `<type>/<issue-id>-<slug>`. If one falls behind, rebase it.
 3. **Never "sync" one long-lived branch into another.** No `sync main into …` PRs.
@@ -67,31 +67,19 @@ scenes first and make the switch in one final PR shortly before the release.
 List the project's feature switches here as they are added, with their default and the
 release that flips them.
 
-### v6.0.0 package-model gates
+### Open v6.0.0 package-model gates
 
-The v6.0.0 package model is recorded in
-[ADR 0001](docs/internal/adr/0001-package-model-and-versioning.md). v6.0.0 flipped the
-listing gates below: the native packages are listed in every marketplace, and the gates
-that remain open are marked. They change nothing about the release procedure below.
+The package model is recorded in
+[ADR 0001](docs/internal/adr/0001-package-model-and-versioning.md). Only its gates that are
+still open are listed here; they change nothing about the release procedure below.
+Per-package status is in [`ycc/settings/packages.json`](ycc/settings/packages.json). Set
+`listed: true` for a new package only after package validators, lockstep preflight,
+migration and dedupe tests, and clean-machine fork installs pass for it.
 
-| Gate                                            | State                                                                                                                                                                                                       | Flips when                                                                                                                                                                                                                             |
-| ----------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Native package catalogs (Claude, Codex, Cursor) | Flipped in v6.0.0. Claude lists `ycc`, `ycc-mcp`, `ycc-hooks` and `ycc-all`; the Codex `ycc` catalog lists `ycc` and `ycc-mcp`; the Cursor marketplace lists `ycc`, `ycc-mcp`, `ycc-hooks` and `ycc-rules`. | Done: package validators, lockstep preflight, migration and dedupe tests, clean-machine fork installs, `ycc-all` dependency installation, and Cursor interactive installation passed in the v6.0.0 maintainer verification (YAN-1141). |
-| `listed` flag in `ycc/settings/packages.json`   | Generator input, not a runtime field. Catalog emission follows it; every included native package is `listed: true`.                                                                                         | Done in v6.0.0. Set a new package's flag only after the same proof gates pass for it.                                                                                                                                                  |
-| Claude `ycc-hooks`                              | Listed; requires Claude Code 2.1.300 or later. `install.sh install`/`sync --intent hooks` installs it natively and retires the old installer-merged hook (user-owned hooks kept).                           | Done in v6.0.0; installer route native-only since v6.3.0.                                                                                                                                                                              |
-| Codex `ycc-hooks`                               | Excluded. Hooks stay out of the Codex bundle.                                                                                                                                                               | YAN-1149 verifies hook trust and dispatch, or a later spike supersedes the YAN-1123 no-go.                                                                                                                                             |
-| opencode `@yandy-r/ycc-opencode` npm package    | Experimental; activation is always opt-in. `.github/workflows/release.yml` publishes it with provenance on a maintainer-pushed `v*` tag.                                                                    | Stays experimental and opt-in; the `install.sh` file copy remains the primary opencode path.                                                                                                                                           |
-| Repo rename to `ystack`                         | Done. GitHub and Forgejo renamed (from `claude-plugins`, then `agentic-code-plugins`); references flipped on `main`. Old GitHub names redirect.                                                             | Complete; no further flip.                                                                                                                                                                                                             |
-| [Install guides](docs/install/README.md)        | Package details live in the runtime guides. The `migrate` subcommand was removed in v6.3.0. See [pre-native upgrades](docs/install/README.md#upgrading-from-a-pre-native-install).                          | Done in v6.3.0.                                                                                                                                                                                                                        |
-| Claude `ycc-agents` split                       | Deferred to **v7.0.0** as a breaking change. The breaking v7.0.0 migration uses distinct manifest names and qualified `ycc-agents:` references.                                                             | Production reference validation and live dispatch tests pass, then v7.0.0 ships.                                                                                                                                                       |
-
-Versioning stays as in [Releasing](#releasing): one maintainer-pushed `v<semver>` tag,
-lockstep versions across workflow packages, and no per-plugin tags. CI publishes the
-experimental, opt-in `@yandy-r/ycc-opencode` npm package with provenance on that tag.
-
-Spike evidence for each gate: YAN-1121 namespace, YAN-1122 hooks, YAN-1123 Codex
-marketplace, YAN-1124 Cursor, and YAN-1125 opencode. The dossiers live under
-`docs/internal/spikes/`; each is linked from the ADR.
+| Gate                      | State                                                                                                                                                                 | Flips when                                                                           |
+| ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| Codex `ycc-hooks`         | Excluded. Hook trust is verified ([spike](docs/internal/spikes/codex-hook-trust.md), YAN-1149), but shipping Codex hooks is still No-Go.                              | An adapted `SessionStart` / `UserPromptSubmit` reporter is implemented and verified. |
+| Claude `ycc-agents` split | Deferred to **v7.0.0** as a breaking change, with distinct manifest names and qualified `ycc-agents:` references ([spike](docs/internal/spikes/claude-namespace.md)). | Production reference validation and live dispatch tests pass, then v7.0.0 ships.     |
 
 ## Releasing
 
