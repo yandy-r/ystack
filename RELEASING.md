@@ -33,9 +33,9 @@ Model: **trunk-only**. Support window: latest-minor.
 
 ## Rules
 
-1. **Know the target before you branch.** A bug in a shipped version is a patch; everything
-   else goes to the next release, unless the maintainer says otherwise. Name it in the PR
-   description (see [Planning](#planning)).
+1. **Know the target before you branch.** The target is the next release, which may be a
+   patch, unless the maintainer says otherwise. Name it in the PR description (see
+   [Planning](#planning)).
 2. **Branch off `main` and PR back into it.** Topic branches are short-lived (days, not
    weeks) and named `<type>/<issue-id>-<slug>`. If one falls behind, rebase it.
 3. **Never "sync" one long-lived branch into another.** No `sync main into …` PRs.
