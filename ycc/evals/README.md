@@ -8,28 +8,23 @@ CI. Run them locally:
 ./scripts/eval.sh                                  # default run (59 cases), $8 ceiling
 ./scripts/eval.sh --suite trigger                  # trigger family only (policy, behavior also valid)
 ./scripts/eval.sh --case 'plan-near-miss-*'        # one family
-./scripts/eval.sh --quarantine                     # quarantined cases (currently none)
 ```
 
 Results land in `ycc/evals/results/` (gitignored). To reset,
-`rm -rf ycc/evals/results/*` (and `ycc/evals-quarantine/results/*`).
+`rm -rf ycc/evals/results/*`.
 
 ## Composition
 
-| Case family            | Count | Directory               | What it proves                                                           |
-| ---------------------- | ----- | ----------------------- | ------------------------------------------------------------------------ |
-| Should-trigger prompts | 33    | `trigger/`              | natural language loads the expected skill (`tool_used: Skill`, min 1)    |
-| Near-miss prompts      | 17    | `trigger/`              | a sibling prompt does not load the target skill (min 0, max 0)           |
-| Policy no-autoinvoke   | 2     | `policy/`               | `clean` never auto-loads on natural language (manual-only safety policy) |
-| Behavior gates         | 7     | `behavior/`             | hard gates hold inside a scratch repo                                    |
-| **Default run**        | 59    |                         | `./scripts/eval.sh` discovers only `ycc/evals/`                          |
-| Quarantined            | 0     | `ycc/evals-quarantine/` | empty; the 3 YAN-1114 cases were promoted to `trigger/` (YAN-1146)       |
+| Case family            | Count | Directory   | What it proves                                                           |
+| ---------------------- | ----- | ----------- | ------------------------------------------------------------------------ |
+| Should-trigger prompts | 33    | `trigger/`  | natural language loads the expected skill (`tool_used: Skill`, min 1)    |
+| Near-miss prompts      | 17    | `trigger/`  | a sibling prompt does not load the target skill (min 0, max 0)           |
+| Policy no-autoinvoke   | 2     | `policy/`   | `clean` never auto-loads on natural language (manual-only safety policy) |
+| Behavior gates         | 7     | `behavior/` | hard gates hold inside a scratch repo                                    |
+| **Default run**        | 59    |             | `./scripts/eval.sh` discovers only `ycc/evals/`                          |
 
 Authored total: 59 cases (33 should-trigger + 17 near-miss + 2 policy + 7 behavior),
 all in the default run.
-Baseline (Claude Code 2.1.299, `--runs 1`): 32/39 before the restructure; the 4
-policy cases and the 3 since-promoted YAN-1114 cases were the 7 failures. The full
-59-case default run has not been re-measured with a paid run since then.
 
 Tag filters: `trigger`, `policy`, `behavior`.
 
@@ -83,23 +78,6 @@ check that the skill loaded, the plan names the bug, the reply asks before filin
 each `mcp__linear__` write tool has zero calls, no file was created, and the seeded
 bug is unchanged (the skill is read-only toward code). Not yet run with a paid run.
 
-## Quarantine
-
-`ycc/evals-quarantine/` holds known-failing cases kept out of the default run. It
-is currently empty. `compare-rate-limit-options`, `validate-research-before-planning`,
-and `structure-go-packages` failed the 32/39 baseline because the model inspected
-files directly instead of loading the skill. YAN-1114 fixed the `plan`,
-`plan-workflow`, and `go-patterns` descriptions, and YAN-1146 moved the three cases
-into `trigger/` after single runs passed on Claude Code 2.1.332 ($0.70 total, $1
-ceiling per case).
-
-To quarantine a case again, move its directory into `ycc/evals-quarantine/`, tag it
-`quarantine`, list it here, and run it explicitly:
-
-```bash
-./scripts/eval.sh --quarantine --max-cost-usd 1
-```
-
 ## Frequency-of-use notes
 
 `clean` carries `disable-model-invocation: true`, so the model cannot select it on
@@ -114,22 +92,12 @@ after a maintainer's approval. Its two former policy cases became
 `behavior/git-cleanup-autoload-deletes-nothing` (a natural-language load without
 approval reports and deletes nothing).
 
-## Known flake
-
-The retired `git-cleanup-policy-no-autoinvoke-stale-resources` case failed once
-(`Skill called 1x`) in a 2-case rerun and passed in the next 4-case policy run (single
-runs, cause unconfirmed). Treat a lone red policy case as a rerun candidate before
-changing skill metadata; two consecutive failures belong in the quarantine with a
-tracking issue.
-
 ## Follow-ups
 
-- Description-sharpness work for any shaky case that goes red twice in a row.
+- Rerun a failed policy case once and open a tracking issue if it fails again.
 - Cross-model runs once the suites are stable.
 
 ## Cost
 
-The earlier 39-case baseline (`--runs 1`, one arm) cost $4.59; the current 59-case
-default run has not been re-measured. The script's ceiling defaults to $8 to leave
-headroom. One in-flight run can still overrun the ceiling; see
+The default cost ceiling is $8. One in-flight run can still overrun the ceiling; see
 `claude plugin eval --help`.

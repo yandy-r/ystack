@@ -5,17 +5,15 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
 usage() {
   printf '%s\n' \
     'Usage: scripts/eval.sh [--suite trigger|policy|behavior] [--case GLOB]' \
-    '                       [--quarantine] [--max-cost-usd USD] [--model MODEL]' \
+    '                       [--max-cost-usd USD] [--model MODEL]' \
     '                       [--keep-temp]' \
-    "Runs one arm once, with a suite-wide \$8 cost ceiling by default" \
-    "(the earlier 39-case baseline measured \$4.59). --quarantine runs whatever cases" \
-    'are in ycc/evals-quarantine/ instead of ycc/evals/. Paid, local-only; not part of CI.' \
+    "Runs one arm once, with a suite-wide \$8 cost ceiling by default." \
+    'Paid, local-only; not part of CI.' \
     'See ycc/evals/README.md.'
 }
 fail() { echo "eval.sh: $*" >&2; exit 1; }
 
 budget=8
-quarantine=0
 options=()
 while (($#)); do
   case "$1" in
@@ -31,7 +29,6 @@ while (($#)); do
       (($# >= 2)) || fail '--max-cost-usd needs a value'
       budget="$2"; shift 2 ;;
     --keep-temp) options+=(--keep-temp); shift ;;
-    --quarantine) options+=(--eval-dir evals-quarantine); quarantine=1; shift ;;
     *) fail "unknown option: $1" ;;
   esac
 done
@@ -45,7 +42,6 @@ command -v python3 >/dev/null 2>&1 || fail 'python3 is needed to print the per-c
 command -v git >/dev/null 2>&1 || fail 'git is needed to scaffold scratch repositories'
 
 results="$ROOT/ycc/evals/results"
-((quarantine)) && results="$ROOT/ycc/evals-quarantine/results"
 mkdir -p "$results"
 output="$(mktemp -d "$results/run-XXXXXXXX")"
 echo "Claude: $(claude --version)"
