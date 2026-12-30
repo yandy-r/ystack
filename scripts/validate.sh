@@ -269,6 +269,8 @@ run_target() {
             "${REPO_ROOT}/scripts/test-issue-tracker.sh" || fail "test-issue-tracker.sh"
             echo "== validate: mcp-parity scripts =="
             python3 "${REPO_ROOT}/scripts/test_mcp_parity_diff.py" || fail "test_mcp_parity_diff.py"
+			echo "== validate: eval runner arguments =="
+			"${REPO_ROOT}/scripts/test-eval.sh" || fail "test-eval.sh"
             echo "== validate: Linear eval mocks and skill references =="
             python3 "${REPO_ROOT}/scripts/test_linear_eval_mocks.py" || fail "test_linear_eval_mocks.py"
             echo "== validate: implementation plan scripts =="
