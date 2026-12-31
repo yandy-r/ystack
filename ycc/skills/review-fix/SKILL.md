@@ -141,7 +141,7 @@ Error paths:
 - Unparseable: stop with
   `Error: Review file has no parseable findings or is not in the expected format.`
   - `See ${CLAUDE_PLUGIN_ROOT}/skills/_shared/references/review-artifact-format.md`.
-- No Open findings: stop with Fixed/Failed counts, `Nothing to do.`
+- No Open findings: stop with Fixed/Failed counts, `Nothing to do.` For Linear PR reviews only, defer this exit until Phase 1 verifies publication.
 
 Package manager detection (`TYPECHECK_CMD`, `TEST_CMD`):
 
@@ -171,6 +171,9 @@ Build an in-memory list of `Finding` objects with fields:
 - `status`
 - `category`
 - `suggested_fix`
+
+For Linear PR reviews only, defer this terminal check and checkpoint until
+after the publication check below.
 
 If every finding already has `Status: Fixed` or `Status: Failed`, stop with:
 
@@ -202,6 +205,24 @@ bash "${CLAUDE_PLUGIN_ROOT}/skills/_shared/scripts/check-review-head.sh" "$REVIE
 Repeat warnings in the report. Movement alone is advisory because artifact
 commits and review-fix's own pushes also advance the PR. Preserve the original
 Reviewed head on every save. Existing checkout checks still apply.
+
+For Linear PR reviews only, reconcile Open local-only entries per Phase 6
+(in memory only for dry runs). Before counting or filtering, verify each Fixed
+finding's **Fix commit** against CURRENT_HEAD using the check below. Missing
+evidence (including legacy Fixed entries), missing history or a failed check
+means unverified. Warn with the finding ID, count it as Open in memory and
+inspect the code before reapplying. Never duplicate an existing edit. After selecting
+the checkout and before dispatch, check published fixes against its HEAD
+with the same helper. If any are missing, report the stale checkout and
+require synchronization before edits. Dry runs never write.
+
+```bash
+bash "${CLAUDE_PLUGIN_ROOT}/skills/_shared/scripts/check-review-fix.sh" "$CHECKOUT" "$FIX_COMMIT" "$CURRENT_HEAD"
+```
+
+Use the current repository root for CHECKOUT here and the active checkout
+root in Phase 6. Only exit 0 against the live PR head proves publication.
+Now apply the deferred terminal check and checkpoint.
 
 Scan for `^## Worktree Setup`:
 
@@ -281,8 +302,12 @@ All batches run inside
 
 One-time parent setup only when forced and not yet ensured.
 
-Status updates in place via `Edit` after each agent returns: Fixed on
-`STATUS: Fixed`, Failed on `STATUS: Failed`. Track per-batch todos. In Path B/C,
+After each result, edit Failed immediately on failure. On success in local
+mode, edit Fixed immediately as before. For Linear PR reviews, keep the
+finding Open in both cache and Document, add `- **Fix publication**: local only`
+under the finding and track its ID and changed paths. Remove stale Fix commit
+metadata when retrying. Never queue an unverified Fixed even for offline Save.
+Linear reviews without a PR retain immediate status updates. Track per-batch todos. In Path B/C,
 between-batch validation failure stops and asks for the path-specific choices
 in fixer-dispatch.md. Path A continues; no stop-and-ask gate. Linear mode: when
 the review carries `linear.document` or `pending: true`, re-run Save for
@@ -322,6 +347,21 @@ commits still push, staged by explicit path only. GitHub-only: detect forge firs
 `${CLAUDE_PLUGIN_ROOT}/skills/_shared/references/forge-detection.md`); on
 non-GitHub providers skip commit/push with notice
 `PR posting is GitHub-only on provider <provider>; fixes applied locally — commit and push them yourself.` and `REPORT_COMMITTED: n/a`.
+
+### Publish Linear PR fixes
+
+After a successful push, query `gh pr view "$N" --json headRefOid --jq .headRefOid`
+again for CURRENT_HEAD. Never reuse the pre-push value. For each successful
+finding identify the full SHA of the commit completing its edits, verify the
+commit includes those edits, and run the Phase 1 check with that FIX_COMMIT.
+Only on success replace the local-only note with `- **Fix commit**: <full SHA>`
+and set Fixed. Repeat Phase 4 Save with its conflict and offline rules.
+On resume after an interrupted or manual push, reconcile Open local-only
+entries the same way before dispatch, using the live PR head and commit diff.
+If commit or push was skipped, failed or cannot be verified, leave the entry
+Open and report why. Finalize the fixes report and counts after reconciliation.
+Count local-only work as Open, never Fixed, and stop for publication before
+another automatic pass.
 
 ## Phase 7 — OUTPUT
 
@@ -363,7 +403,7 @@ Also print an `Open remaining: <M - X - Y>` line.
 - Stale line numbers (file changed since review) → fixer returns Failed;
   note `stale line — file modified since review`.
 - Interrupted runs resume cleanly: statuses update incrementally; re-runs skip
-  Fixed/Failed.
+  Failed and Fixed subject to Phase 1 verification.
 - No recursive new-finding scan; re-run `/ycc:code-review` after fixes.
 
 ## /goal pairing
