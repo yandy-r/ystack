@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """
 Generate Cursor-native rules under packages/cursor/ycc-rules/rules from ycc/rules.
 
@@ -8,20 +7,14 @@ Source of truth: ycc/rules/
 
 from __future__ import annotations
 
-import argparse
 import re
 import sys
 from pathlib import Path
 from typing import Any
 
 import yaml
-from generate_tree_common import check_tree, copy_mode, iter_source_files
-
-_SCRIPTS_DIR = Path(__file__).resolve().parent
-if str(_SCRIPTS_DIR) not in sys.path:
-    sys.path.insert(0, str(_SCRIPTS_DIR))
-from generate_cursor_skills import apply_skills_text_transforms  # noqa: E402
-from generate_tree_common import compare_trees  # noqa: E402
+from generate_cursor_skills import apply_skills_text_transforms
+from generate_tree_common import copy_mode, iter_source_files
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 SRC_DIR = REPO_ROOT / "ycc" / "rules"
@@ -289,57 +282,3 @@ def lint_generated_rules() -> int:
         )
         errors += 1
     return errors
-
-
-def run_check() -> int:
-    return check_tree(
-        "Cursor rules are out of date. Run: ./scripts/generate-cursor-rules.sh",
-        write_tree,
-        DST_DIR,
-        lambda root, target, _: compare_trees(root, target),
-    )
-
-
-def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument(
-        "--check",
-        action="store_true",
-        help="Exit 1 if packages/cursor/ycc-rules/rules differs from generator output",
-    )
-    parser.add_argument(
-        "--dry-run",
-        action="store_true",
-        help="Print paths that would be written (no writes)",
-    )
-    parser.add_argument(
-        "--lint",
-        action="store_true",
-        help="Validate frontmatter on existing packages/cursor/ycc-rules/rules (no generation)",
-    )
-    args = parser.parse_args()
-
-    if args.lint:
-        n = lint_generated_rules()
-        sys.exit(1 if n else 0)
-
-    if args.check:
-        if not DST_DIR.is_dir():
-            print(
-                f"Missing {DST_DIR}; run generator without --check first.",
-                file=sys.stderr,
-            )
-            sys.exit(1)
-        sys.exit(run_check())
-
-    if args.dry_run:
-        write_tree(DST_DIR, dry_run=True)
-        return
-
-    write_tree(DST_DIR, dry_run=False)
-    n = sum(1 for _ in DST_DIR.rglob("*") if _.is_file())
-    print(f"Wrote {n} files under {DST_DIR}")
-
-
-if __name__ == "__main__":
-    main()

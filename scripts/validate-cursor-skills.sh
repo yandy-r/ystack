@@ -1,12 +1,9 @@
 #!/usr/bin/env bash
-# Ensure packages/cursor/ycc/skills matches generator output and has no banned Claude-only residue.
+# Check Cursor skills policy. cursor-native checks package drift.
 set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 SKILLS_DIR="${REPO_ROOT}/packages/cursor/ycc/skills"
-
-echo "== Sync check (generator --check) =="
-python3 "${REPO_ROOT}/scripts/generate_cursor_skills.py" --check
 
 echo "== Content policy (generated skills) =="
 # Allow-list: these files are copied verbatim by the Cursor generator because
@@ -84,4 +81,4 @@ if [[ "$BAD" -ne 0 ]]; then
   exit 1
 fi
 
-echo "OK: packages/cursor/ycc/skills is in sync and passes content policy."
+echo "OK: packages/cursor/ycc/skills passes content policy."

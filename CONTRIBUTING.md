@@ -232,10 +232,8 @@ need to target a single surface:
 ./scripts/generate-codex-plugin.sh && ./scripts/validate-codex-plugin.sh
 
 # Cursor
-./scripts/generate-cursor-packages.sh && ./scripts/validate-cursor-packages.sh
-./scripts/generate-cursor-skills.sh && ./scripts/validate-cursor-skills.sh
-./scripts/generate-cursor-agents.sh && ./scripts/validate-cursor-agents.sh
-./scripts/generate-cursor-rules.sh  && ./scripts/validate-cursor-rules.sh
+./scripts/sync.sh --only cursor
+./scripts/validate.sh --only cursor,cursor-native  # content policy and package drift
 
 # opencode
 ./scripts/generate-opencode-skills.sh   && ./scripts/validate-opencode-skills.sh
