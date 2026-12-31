@@ -257,7 +257,7 @@ copy_template() {
         return
       fi
 
-      read -r -p "Overwrite existing file ${dest}? [y/N] " response
+      read -r -p "Overwrite existing file ${dest}? [y/N] " response || response=n
       if [[ ! "${response}" =~ ^[Yy]$ ]]; then
         info "Keeping existing file: ${dest}"
         ((skipped++)) || true
@@ -317,7 +317,7 @@ ensure_gitignore_entry() {
         return
       fi
 
-      read -r -p "Append ignore rule ${entry} to existing file ${dest}? [y/N] " response
+      read -r -p "Append ignore rule ${entry} to existing file ${dest}? [y/N] " response || response=n
       if [[ ! "${response}" =~ ^[Yy]$ ]]; then
         info "Keeping existing file: ${dest}"
         ((skipped++)) || true
