@@ -66,7 +66,6 @@ graphify-out/
 
 # claude plugin eval results (paid local runs)
 ycc/evals/results/
-ycc/evals-quarantine/results/
 .omp/**
 
 # git-cleanup audit reports (ycc:git-cleanup)
