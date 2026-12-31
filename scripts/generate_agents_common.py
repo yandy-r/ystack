@@ -239,15 +239,16 @@ def transform_skill_markdown(
         if optional_key in frontmatter and frontmatter[optional_key] not in (None, "", {}):
             payload[optional_key] = frontmatter[optional_key]
 
-    # allowed-tools globs may embed ${CLAUDE_PLUGIN_ROOT}/skills/... paths;
-    # re-point them to the ~/.agents install layout.
+    # Match the command in the body, including quoted paths where ~ stays literal.
+    def rewrite_tool(tool: str) -> str:
+        command = rewrite_agents_plugin_paths(tool, install_root)
+        return expand_quoted_home(command, quoted_home_root(install_root), ".md")
+
     tools = payload.get("allowed-tools")
     if isinstance(tools, str):
-        payload["allowed-tools"] = rewrite_agents_plugin_paths(tools, install_root)
+        payload["allowed-tools"] = rewrite_tool(tools)
     elif isinstance(tools, list):
-        payload["allowed-tools"] = [
-            rewrite_agents_plugin_paths(item, install_root) if isinstance(item, str) else item for item in tools
-        ]
+        payload["allowed-tools"] = [rewrite_tool(item) if isinstance(item, str) else item for item in tools]
 
     return dump_frontmatter(payload) + transformed_body
 

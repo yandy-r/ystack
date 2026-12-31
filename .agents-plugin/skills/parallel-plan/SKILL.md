@@ -17,9 +17,12 @@ allowed-tools:
 - Bash(ls:*)
 - Bash(cat:*)
 - Bash(test:*)
-- Bash(~/.agents/skills/plan-workflow/scripts/*.sh:*)
-- Bash(~/.agents/ycc-shared/scripts/*.sh:*)
-- Bash(~/.agents/skills/**/*.sh:*)
+- Bash(~/.agents/skills/plan-workflow/scripts/check-prerequisites.sh:*)
+- Bash(~/.agents/skills/plan-workflow/scripts/check-state.sh:*)
+- Bash(~/.agents/skills/plan-workflow/scripts/persist-or-fail.sh:*)
+- Bash(~/.agents/skills/plan-workflow/scripts/validate-analysis-artifacts.sh:*)
+- Bash(~/.agents/skills/plan-workflow/scripts/validate-workflow-plan.sh:*)
+- Bash(bash "${HOME}/.agents/ycc-shared/scripts/resolve-artifact-store.sh":*)
 ---
 
 ## Plan-only mode

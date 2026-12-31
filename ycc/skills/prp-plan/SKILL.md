@@ -22,8 +22,8 @@ allowed-tools:
   - Bash(test:*)
   - Bash(mkdir:*)
   - Bash(git:*)
-  - 'Bash(${CLAUDE_PLUGIN_ROOT}/skills/prp-plan/scripts/*.sh:*)'
-  - 'Bash(${CLAUDE_PLUGIN_ROOT}/skills/_shared/scripts/*.sh:*)'
+  - 'Bash(${CLAUDE_PLUGIN_ROOT}/skills/prp-plan/scripts/validate-prp-plan.sh:*)'
+  - 'Bash(bash "${CLAUDE_PLUGIN_ROOT}/skills/_shared/scripts/resolve-artifact-store.sh":*)'
 ---
 
 # PRP Plan

@@ -17,8 +17,10 @@ allowed-tools:
   - Bash(cat:*)
   - Bash(test:*)
   - Bash(mkdir:*)
-  - 'Bash(${CURSOR_PLUGIN_ROOT}/skills/plan-workflow/scripts/*.sh:*)'
-  - 'Bash(${CURSOR_PLUGIN_ROOT}/skills/_shared/scripts/*.sh:*)'
+  - 'Bash(${CURSOR_PLUGIN_ROOT}/skills/plan-workflow/scripts/check-state.sh:*)'
+  - 'Bash(${CURSOR_PLUGIN_ROOT}/skills/plan-workflow/scripts/validate-research-artifacts.sh:*)'
+  - 'Bash(${CURSOR_PLUGIN_ROOT}/skills/plan-workflow/scripts/validate-shared.sh:*)'
+  - 'Bash(bash "${CURSOR_PLUGIN_ROOT}/skills/_shared/scripts/resolve-artifact-store.sh":*)'
 ---
 
 ## Research-only mode

@@ -12,7 +12,7 @@ allowed-tools:
   - Bash(test:*)
   - Bash(mkdir:*)
   - Bash(chmod:*)
-  - 'Bash(${CURSOR_PLUGIN_ROOT}/skills/bundle-author/scripts/*.sh:*)'
+  - 'Bash(${CURSOR_PLUGIN_ROOT}/skills/bundle-author/scripts/scaffold-skill.sh:*)'
 ---
 
 # ycc Bundle Author

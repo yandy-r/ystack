@@ -16,8 +16,12 @@ allowed-tools:
 - Bash(jq:*)
 - Bash(chmod:*)
 - Bash(test:*)
-- Bash(~/.agents/skills/formatters/scripts/*.sh:*)
-- Bash(~/.agents/skills/formatters/scripts/bundle/*.sh:*)
+- Bash(~/.agents/skills/formatters/scripts/apply-aliases.sh:*)
+- Bash(~/.agents/skills/formatters/scripts/apply-ci.sh:*)
+- Bash(~/.agents/skills/formatters/scripts/apply-docs.sh:*)
+- Bash(~/.agents/skills/formatters/scripts/apply-hooks.sh:*)
+- Bash(~/.agents/skills/formatters/scripts/profile-style.sh:*)
+- Bash(~/.agents/skills/formatters/scripts/bundle/style.sh:*)
 ---
 
 # Formatters Bootstrap

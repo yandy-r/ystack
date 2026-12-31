@@ -14,7 +14,7 @@ allowed-tools:
   - Bash(python3:*)
   - Bash(ffmpeg:*)
   - Bash(hyperfine:*)
-  - 'Bash(${CURSOR_PLUGIN_ROOT}/skills/pr-evidence/scripts/*:*)'
+  - 'Bash(${CURSOR_PLUGIN_ROOT}/skills/pr-evidence/scripts/classify-change.sh:*)'
 ---
 
 # PR Evidence

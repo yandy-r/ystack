@@ -11,10 +11,16 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import generate_agents_skills as skills  # noqa: E402
-from generate_agents_common import apply_agents_text_transforms  # noqa: E402
+from generate_agents_common import apply_agents_text_transforms, transform_skill_markdown  # noqa: E402
 
 
 class QuotedHomeSuffixTestCase(unittest.TestCase):
+    def test_quoted_helper_prefix_matches_command(self) -> None:
+        command = 'bash "${CLAUDE_PLUGIN_ROOT}/skills/_shared/scripts/run.sh"'
+        raw = f"---\nname: demo\ndescription: Demo\nallowed-tools:\n  - 'Bash({command}:*)'\n---\n{command}\n"
+        output = transform_skill_markdown(raw)
+        self.assertEqual(output.count('bash "${HOME}/.agents/ycc-shared/scripts/run.sh"'), 2)
+
     def test_python_output_keeps_quoted_tilde(self) -> None:
         # Python (or JSON/YAML/...) must keep the literal "~/" string:
         # os.path.expanduser would not expand "${HOME}".

@@ -34,7 +34,10 @@ allowed-tools:
   - Bash(python:*)
   - Bash(python3:*)
   - Bash(make:*)
-  - 'Bash(${CURSOR_PLUGIN_ROOT}/skills/_shared/scripts/*.sh:*)'
+  - 'Bash(bash "${CURSOR_PLUGIN_ROOT}/skills/_shared/scripts/check-review-fix.sh":*)'
+  - 'Bash(bash "${CURSOR_PLUGIN_ROOT}/skills/_shared/scripts/check-review-head.sh":*)'
+  - 'Bash(${CURSOR_PLUGIN_ROOT}/skills/_shared/scripts/resolve-artifact-store.sh:*)'
+  - 'Bash(${CURSOR_PLUGIN_ROOT}/skills/_shared/scripts/setup-worktree.sh:*)'
 ---
 
 # Review Fix

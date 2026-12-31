@@ -25,7 +25,7 @@ allowed-tools:
   - 'Bash(rm -rf /tmp/ycc-quick-review.*)'
   - 'Bash(rm -rf */docs/prps/reviews/.review-scratch/quick-*)'
   - Bash(date:*)
-  - 'Bash(${CURSOR_PLUGIN_ROOT}/skills/_shared/scripts/*.sh:*)'
+  - 'Bash(${CURSOR_PLUGIN_ROOT}/skills/_shared/scripts/resolve-artifact-store.sh:*)'
 ---
 
 # Quick Review

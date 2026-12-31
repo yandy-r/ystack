@@ -33,7 +33,11 @@ allowed-tools:
   - Bash(go:*)
   - Bash(make:*)
   - Bash(curl:*)
-  - 'Bash(${CLAUDE_PLUGIN_ROOT}/skills/_shared/scripts/*.sh:*)'
+  - 'Bash(${CLAUDE_PLUGIN_ROOT}/skills/_shared/scripts/list-worktrees.sh:*)'
+  - 'Bash(bash ${CLAUDE_PLUGIN_ROOT}/skills/_shared/scripts/move-plan-to-worktree.sh:*)'
+  - 'Bash(bash ${CLAUDE_PLUGIN_ROOT}/skills/_shared/scripts/prepare-feature-branch.sh:*)'
+  - 'Bash(bash ${CLAUDE_PLUGIN_ROOT}/skills/_shared/scripts/setup-worktree.sh:*)'
+  - 'Bash(bash "${CLAUDE_PLUGIN_ROOT}/skills/_shared/scripts/resolve-artifact-store.sh":*)'
 ---
 
 # PRP Implement

@@ -13,8 +13,9 @@ allowed-tools:
 - Bash(env:*)
 - Bash(mktemp:*)
 - Bash(npx:*)
-- Bash(~/.agents/skills/visual-plan/scripts/*.sh:*)
-- Bash(~/.agents/ycc-shared/scripts/*.sh:*)
+- Bash(bash "${HOME}/.agents/skills/visual-plan/scripts/derive-visual-dir.sh":*)
+- Bash(bash "${HOME}/.agents/ycc-shared/scripts/resolve-artifact-store.sh":*)
+- Bash(~/.agents/ycc-shared/scripts/visual-egress-guard.sh:*)
 ---
 
 # Visual Plan (Agent-Native Plans)

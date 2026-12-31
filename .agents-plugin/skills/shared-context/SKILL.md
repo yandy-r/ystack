@@ -18,8 +18,10 @@ allowed-tools:
 - Bash(cat:*)
 - Bash(test:*)
 - Bash(mkdir:*)
-- Bash(~/.agents/skills/plan-workflow/scripts/*.sh:*)
-- Bash(~/.agents/ycc-shared/scripts/*.sh:*)
+- Bash(~/.agents/skills/plan-workflow/scripts/check-state.sh:*)
+- Bash(~/.agents/skills/plan-workflow/scripts/validate-research-artifacts.sh:*)
+- Bash(~/.agents/skills/plan-workflow/scripts/validate-shared.sh:*)
+- Bash(bash "${HOME}/.agents/ycc-shared/scripts/resolve-artifact-store.sh":*)
 ---
 
 ## Research-only mode

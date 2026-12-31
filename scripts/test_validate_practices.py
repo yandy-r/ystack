@@ -233,6 +233,14 @@ class TestSkillRules(Fixture):
         write_skill(self.root, sk(allowed="Read mcp__nope__x"))
         self.assertTrue(any("undeclared MCP server 'nope'" in i for i in ids(self.rep(), "S9")))
 
+    def test_s9_shell_helper_prefixes(self) -> None:
+        base = "${CLAUDE_PLUGIN_ROOT}/skills/demo/scripts/"
+        for path in ("*.sh", "**/*.sh", "*/run.sh", "*.py", "*"):
+            write_skill(self.root, sk(allowed=[f"Bash({base}{path}:*)"]))
+            self.assertTrue(any("wildcard" in i for i in self.rep().hard_errors))
+        write_skill(self.root, sk(allowed=[f"Bash({base}run.sh:*)", f"Bash(bash {base}run.sh:*)", "Bash(git diff *)"]))
+        self.assertEqual(self.rep().hard_errors, [])
+
     def test_s9_malformed_tools(self) -> None:
         d = json.dumps(GOOD_DESC)
         write_skill(self.root, f"---\nname: demo\ndescription: {d}\nallowed-tools: [Read, 5]\n---\n# D\n")

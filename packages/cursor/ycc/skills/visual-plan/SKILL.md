@@ -13,8 +13,9 @@ allowed-tools:
   - Bash(env:*)
   - Bash(mktemp:*)
   - Bash(npx:*)
-  - 'Bash(${CURSOR_PLUGIN_ROOT}/skills/visual-plan/scripts/*.sh:*)'
-  - 'Bash(${CURSOR_PLUGIN_ROOT}/skills/_shared/scripts/*.sh:*)'
+  - 'Bash(bash "${CURSOR_PLUGIN_ROOT}/skills/visual-plan/scripts/derive-visual-dir.sh":*)'
+  - 'Bash(bash "${CURSOR_PLUGIN_ROOT}/skills/_shared/scripts/resolve-artifact-store.sh":*)'
+  - 'Bash(${CURSOR_PLUGIN_ROOT}/skills/_shared/scripts/visual-egress-guard.sh:*)'
 ---
 
 # Visual Plan (Agent-Native Plans)
