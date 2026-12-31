@@ -44,7 +44,9 @@ Closes #<!-- issue number -->
 {{#IF_TEST_CMD}}
 - [ ] `{{TEST_CMD}}` passes
 {{/IF_TEST_CMD}}
-- [ ] TypeScript strict mode checks pass
+{{#IF_TSC}}
+- [ ] `tsc --noEmit` passes
+{{/IF_TSC}}
 {{/IF_TS}}
 {{#IF_GO}}
 - [ ] `gofmt -l .` is clean
@@ -54,8 +56,12 @@ Closes #<!-- issue number -->
 {{/IF_TEST_CMD}}
 {{/IF_GO}}
 {{#IF_PYTHON}}
+{{#IF_RUFF}}
 - [ ] `ruff check .` passes
-- [ ] `mypy --strict` passes
+{{/IF_RUFF}}
+{{#IF_MYPY}}
+- [ ] `mypy .` passes
+{{/IF_MYPY}}
 {{#IF_TEST_CMD}}
 - [ ] `{{TEST_CMD}}` passes
 {{/IF_TEST_CMD}}
