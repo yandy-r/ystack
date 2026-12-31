@@ -12,17 +12,17 @@ else
 fi
 
 git_info=""
-if git rev-parse --git-dir > /dev/null 2>&1; then
-    branch=$(git symbolic-ref --short HEAD 2>/dev/null || git rev-parse --short HEAD 2>/dev/null)
+if git -C "$cwd" rev-parse --git-dir > /dev/null 2>&1; then
+    branch=$(git -C "$cwd" symbolic-ref --short HEAD 2>/dev/null || git -C "$cwd" rev-parse --short HEAD 2>/dev/null)
     if [[ -n "$branch" ]]; then
         status_indicators=""
-        if ! git diff-index --quiet HEAD -- 2>/dev/null; then
+        if ! git -C "$cwd" diff-index --quiet HEAD -- 2>/dev/null; then
             status_indicators="${status_indicators}!"
         fi
-        if [[ -n $(git ls-files --others --exclude-standard 2>/dev/null) ]]; then
+        if [[ -n $(git -C "$cwd" ls-files --others --exclude-standard -- ':/' 2>/dev/null) ]]; then
             status_indicators="${status_indicators}?"
         fi
-        if ! git diff-index --cached --quiet HEAD -- 2>/dev/null; then
+        if ! git -C "$cwd" diff-index --cached --quiet HEAD -- 2>/dev/null; then
             status_indicators="${status_indicators}+"
         fi
 
