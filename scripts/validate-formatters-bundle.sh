@@ -111,6 +111,41 @@ for runner in Makefile justfile; do
   assert_eq "$(grep -c missing "$file")" 1 "$runner custom alias"
 done
 
+# A skipped collision must remain unmanaged across subsequent upgrades.
+(
+  mkdir -p "$tmp_root/sync/scripts"
+  cd "$tmp_root/sync"
+  "$STYLE_SCRIPT" init --copy --shell --yes --dry-run >/dev/null
+  [[ ! -e scripts/.style-bundle-manifest ]]
+  printf 'local\n' > scripts/lint.sh
+  "$STYLE_SCRIPT" init --copy --shell --yes >/dev/null
+  printf 'old\n' > scripts/style.sh
+  touch scripts/stale.sh
+  "$STYLE_SCRIPT" init --copy --shell --yes >/dev/null
+  grep -qx old scripts/style.sh
+  printf 'stale.sh\n' >> scripts/.style-bundle-manifest
+  preview="$("$STYLE_SCRIPT" init --sync --shell --yes --dry-run)"
+  [[ "$preview" == *"Would overwrite: $PWD/scripts/style.sh"* ]]
+  grep -qx old scripts/style.sh
+  for pass in 1 2; do
+    "$STYLE_SCRIPT" init --sync --shell --yes >/dev/null
+    cmp "$STYLE_SCRIPT" scripts/style.sh
+    grep -qx local scripts/lint.sh
+    assert_eq "$(grep -Fxc lint.sh scripts/.style-bundle-manifest || true)" 0 "unmanaged collision on pass $pass"
+    [[ ! -e scripts/stale.sh ]]
+  done
+  "$STYLE_SCRIPT" init --sync --shell --yes --force >/dev/null
+  cmp "$BUNDLE_ROOT/lint.sh" scripts/lint.sh
+  grep -Fxq lint.sh scripts/.style-bundle-manifest
+  ./scripts/style.sh init --copy --force --shell --yes >/dev/null
+  mv scripts/lint.sh local-lint.sh
+  printf 'custom\n' > local-lint.sh
+  ln -s ../local-lint.sh scripts/lint.sh
+  "$STYLE_SCRIPT" init --sync --shell --yes >/dev/null
+  [[ -L scripts/lint.sh ]]
+  grep -qx custom local-lint.sh
+)
+
 # An existing Python project must not stop the remaining setup phases.
 python_dir="${tmp_root}/python-existing"
 mkdir -p "$python_dir"

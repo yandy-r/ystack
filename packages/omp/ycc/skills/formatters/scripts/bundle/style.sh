@@ -958,10 +958,10 @@ Options:
   --shell            Initialize shell tooling support (.gitignore for /tools/shellcheck)
   --all              Initialize docs, Rust, TS, Python, Go, and shell tooling support
   --copy             Copy the managed style bundle into DIR/scripts/ before initializing configs
-  --sync             Copy the managed style bundle and prune stale previously-managed files
+  --sync             Refresh manifest-listed files and prune stale managed files
   -t, --target <dir> Target directory
   --force            Overwrite existing files without prompt
-  -y, --yes          Non-interactive mode; keep existing files
+  -y, --yes          Non-interactive mode; keep unmanaged files unless forced
   --dry-run          Show actions without writing files
 
 Defaults:
@@ -978,7 +978,7 @@ copy_file_with_policy() {
   local dry_run="$5"
   local action="create"
 
-  if [[ -e "$dest" ]]; then
+  if [[ -e "$dest" || -L "$dest" ]]; then
     action="overwrite"
     if (( dry_run )); then
       if (( !force && assume_yes )); then
@@ -1010,7 +1010,8 @@ copy_file_with_policy() {
   fi
 
   mkdir -p "$(dirname "$dest")"
-  cp "$src" "$dest"
+  [[ "$src" -ef "$dest" ]] && return 0
+  cp "$src" "$dest" || return 1
   if [[ "$action" == "overwrite" ]]; then
     print_info "Overwrote: $dest"
   else
@@ -1022,6 +1023,7 @@ copy_file_with_policy() {
 write_bundle_manifest() {
   local bundle_dir="$1"
   local dry_run="$2"
+  shift 2
   local manifest_path="${bundle_dir}/${BUNDLE_MANIFEST_FILE}"
 
   if (( dry_run )); then
@@ -1033,7 +1035,7 @@ write_bundle_manifest() {
   {
     printf '# Managed by style.sh init\n'
     local rel_path
-    for rel_path in "${BUNDLE_MANAGED_FILES[@]}"; do
+    for rel_path in "$@"; do
       printf '%s\n' "$rel_path"
     done
   } > "$manifest_path"
@@ -1085,7 +1087,9 @@ install_managed_bundle() {
   fi
 
   local rel_path src_path dest_path
-  local copy_status
+  local copy_status file_force was_managed
+  local manifest="${bundle_dir}/${BUNDLE_MANIFEST_FILE}"
+  local -a managed=()
   for rel_path in "${BUNDLE_MANAGED_FILES[@]}"; do
     src_path="${SCRIPT_DIR}/${rel_path}"
     dest_path="${bundle_dir}/${rel_path}"
@@ -1095,10 +1099,24 @@ install_managed_bundle() {
       exit 1
     fi
 
-    if copy_file_with_policy "$src_path" "$dest_path" "$force" "$assume_yes" "$dry_run"; then
-      copy_status=0
-    else
-      copy_status=$?
+    was_managed=0
+    file_force="$force"
+    if [[ -f "$manifest" ]] && grep -Fxq -- "$rel_path" "$manifest"; then
+      # Keep ownership across --copy, but only --sync upgrades without prompting.
+      was_managed=1
+    fi
+    if (( sync_mode && was_managed )) && [[ -f "$dest_path" && ! -L "$dest_path" ]]; then
+      if cmp -s "$src_path" "$dest_path"; then
+        managed+=("$rel_path")
+        continue
+      fi
+      file_force=1
+    fi
+
+    copy_status=0
+    copy_file_with_policy "$src_path" "$dest_path" "$file_force" "$assume_yes" "$dry_run" || copy_status=$?
+    if (( was_managed || copy_status == 0 )); then
+      managed+=("$rel_path")
     fi
     case "$copy_status" in
       0|10|20) ;;
@@ -1106,7 +1124,8 @@ install_managed_bundle() {
     esac
   done
 
-  write_bundle_manifest "$bundle_dir" "$dry_run"
+  # Bash before 4.4 treats an empty array as unset under nounset.
+  write_bundle_manifest "$bundle_dir" "$dry_run" ${managed[@]+"${managed[@]}"}
   return "$exit_code"
 }
 

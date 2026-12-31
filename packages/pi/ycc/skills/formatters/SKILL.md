@@ -25,8 +25,8 @@ Context injection is one scoped helper call: no `pwd`, `head`, `2>/dev/null`, or
 | -------------------------------------------------------------- | ------------------------------------------------------------------------------- | ---------------------------------------- |
 | `--dry-run`                                                    | Preview every planned file; make no writes                                      | `/skill:formatters --dry-run`               |
 | `--force`                                                      | Overwrite existing tool configs / aliases / docs without prompting              | `/skill:formatters --force`                 |
-| `--yes`                                                        | Non-interactive; keep existing files on conflict                                | `/skill:formatters --yes`                   |
-| `--sync`                                                       | Install bundle + prune stale managed files (preferred on re-run)                | `/skill:formatters --sync`                  |
+| `--yes`                                                        | Keep existing files unless forced or syncing listed regular files               | `/skill:formatters --yes`                   |
+| `--sync`                                                       | Refresh manifest-listed files and prune stale managed files                     | `/skill:formatters --sync`                  |
 | `--copy`                                                       | Install bundle without pruning (default when no manifest exists)                | `/skill:formatters --copy`                  |
 | `--ci`                                                         | Also emit `.github/workflows/lint.yml` and `.github/workflows/lint-autofix.yml` | `/skill:formatters --ci`                    |
 | `--no-autofix`                                                 | With `--ci`: skip `lint-autofix.yml`, install the check workflow only           | `/skill:formatters --ci --no-autofix`       |
