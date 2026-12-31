@@ -1,4 +1,4 @@
-"""Config parsing for merge_managed_config.py: JSON/JSONC, YAML 1.2, sources and Cursor hooks checks."""
+"""Config parsing for merge_managed_config.py: JSON/JSONC, YAML 1.2 and sources."""
 
 from __future__ import annotations
 
@@ -73,49 +73,6 @@ def load_json_config(raw: str, path: Path, profile: dict[str, Any]) -> Any:
     data = json.loads(strip_jsonc(raw))
     print(f"  [!!] {path} is JSONC (comments or trailing commas); they are dropped when it is rewritten")
     return data
-
-
-def validate_cursor_hooks_source(source: Any) -> dict[str, Any]:
-    """Return the generated sessionStart payload after an exact shape check."""
-    if not isinstance(source, dict) or set(source) != {"version", "hooks"} or source.get("version") != 1:
-        raise MergeError("Cursor hooks source must be {version: 1, hooks: {sessionStart: [...]}}")
-    hooks = source.get("hooks")
-    if not isinstance(hooks, dict) or set(hooks) != {"sessionStart"}:
-        raise MergeError("Cursor hooks source may register sessionStart only")
-    entries = hooks.get("sessionStart")
-    if not isinstance(entries, list) or len(entries) != 1 or not isinstance(entries[0], dict):
-        raise MergeError("Cursor hooks source must contain exactly one sessionStart command")
-    entry = entries[0]
-    if set(entry) != {"command"} or not isinstance(entry.get("command"), str) or not entry["command"]:
-        raise MergeError("Cursor hooks sessionStart entry must contain one non-empty command")
-    return source
-
-
-def validate_cursor_hooks_destination(destination: Any) -> None:
-    """Reject generated-hook rewrites that could silence Cursor's hooks file."""
-    hooks = destination.get("hooks") if isinstance(destination, dict) else None
-    if (
-        not isinstance(destination, dict)
-        or destination.get("version") != 1
-        or not isinstance(hooks, dict)
-        or any(not isinstance(entries, list) for entries in hooks.values())
-        or "sessionStart" in hooks
-        and any(not isinstance(e, dict) or not isinstance(e.get("command"), str) for e in hooks["sessionStart"])
-    ):
-        raise MergeError(
-            "invalid Cursor hooks.json (expected version 1 and event lists of command objects); "
-            "fix it before installing ycc-hooks"
-        )
-
-
-def check_cursor_hooks_ownership(source: dict[str, Any], destination: dict[str, Any]) -> None:
-    """Fail closed when a different herdr sessionStart command already exists."""
-    wanted = source["hooks"]["sessionStart"][0]
-    for entry in destination.get("hooks", {}).get("sessionStart", []):
-        if "herdr-session-start.sh" in entry["command"] and entry != wanted:
-            raise MergeError(
-                "Cursor sessionStart ownership collision: existing herdr command differs; resolve it first"
-            )
 
 
 # OMP parses config.yml with Bun's YAML 1.2 core schema. PyYAML's default 1.1

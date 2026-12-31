@@ -9,7 +9,7 @@ from typing import Any
 #   object       — every leaf of the source object is managed individually;
 #                  unknown sibling leaves in the destination are preserved
 #   map-entries  — named scalar entries; unknown entries are preserved
-#   deep         — recursively manage leaves inside named entries (MCP servers,
+#   deep         — recursively manage leaves inside named entries (agents,
 #                  providers, plugin tables) while preserving unknown siblings
 #   list-union   — append missing source values, preserve destination order.
 #                  Items this tool appended are recorded (by hash) so --remove
@@ -183,23 +183,6 @@ PROFILES: dict[str, dict[str, Any]] = {
             ],
         },
     },
-    "claude-mcp": {
-        "format": "json",
-        "groups": {
-            "mcp": [
-                {"path": ["mcpServers"], "policy": "deep"},
-            ],
-        },
-    },
-    # Cursor's mcp.json uses the same mcpServers shape as Claude Code.
-    "cursor-mcp": {
-        "format": "json",
-        "groups": {
-            "mcp": [
-                {"path": ["mcpServers"], "policy": "deep"},
-            ],
-        },
-    },
     "cursor-cli": {
         "format": "json",
         "groups": {
@@ -215,25 +198,11 @@ PROFILES: dict[str, dict[str, Any]] = {
             ],
         },
     },
-    # Cursor loads user sessionStart hooks from hooks.json. Only that event is managed;
-    # list-union preserves every foreign hook command and unrelated event entry.
-    "cursor-hooks": {
-        "format": "json",
-        "strict_hooks": True,
-        "groups": {
-            "hooks": [
-                {"path": ["hooks", "sessionStart"], "policy": "list-union", "keep_empty": True},
-            ],
-        },
-    },
     "codex-config": {
         "format": "toml",
         "groups": {
             "settings": CODEX_SETTINGS_RULES,
             PROJECT_GROUP: project_subset(CODEX_SETTINGS_RULES, CODEX_PROJECT_PATHS, "codex-config"),
-            "mcp": [
-                {"path": ["mcp_servers"], "policy": "deep"},
-            ],
             "plugins": [
                 {"path": ["plugins"], "policy": "deep"},
             ],
@@ -246,9 +215,6 @@ PROFILES: dict[str, dict[str, Any]] = {
         "groups": {
             "settings": OPENCODE_SETTINGS_RULES,
             PROJECT_GROUP: project_subset(OPENCODE_SETTINGS_RULES, OPENCODE_PROJECT_PATHS, "opencode-config"),
-            "mcp": [
-                {"path": ["mcp", "servers"], "policy": "deep"},
-            ],
             "plugins": [
                 {"path": ["plugins"], "policy": "list-union", "item_key": "package"},
             ],
