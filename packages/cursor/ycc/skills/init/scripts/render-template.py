@@ -167,6 +167,7 @@ def main() -> int:
         "TEST_CMD": test_cmd,
         "LINT_CMD": lint_cmd,
         "BUILD_CMD": build_cmd,
+        "MYPY_CMD": "mypy" if prof.get("has_mypy_targets") == "true" else "mypy .",
     }
     values.update(overrides)
     if template.name == "CLAUDE.md.tmpl":

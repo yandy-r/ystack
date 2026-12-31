@@ -632,6 +632,12 @@ test_init_tool_gates() {
   checklist="$(bash "${INIT_SCRIPTS}/render-template.sh" --template github/pull_request_template.md.tmpl <<<"$profile")"
   assert_eq "$(grep -Ec 'pre-commit:|ruff|black|mypy' <<<"$hooks$checklist")" "0" "render: bare Python omits optional tools and empty hook"
 
+  printf '[metadata]\nname = demo\n' >"$repo/setup.cfg"
+  assert_eq "$(get_key "$(bash "$PROFILE" "$repo")" has_mypy)" "false" "profile: unrelated setup.cfg does not imply mypy"
+  printf '[mypy]\nfiles = src\n' >"$repo/setup.cfg"
+  checklist="$(bash "$PROFILE" "$repo" | bash "${INIT_SCRIPTS}/render-template.sh" --template github/pull_request_template.md.tmpl)"
+  assert_contains "$checklist" '`mypy` passes' "render: setup.cfg mypy targets are preserved"
+
   printf '[tool.black]\n[tool.mypy]\n' >"$repo/pyproject.toml"
   printf '{}\n' >"$repo/package.json"
   printf '{}\n' >"$repo/tsconfig.json"
@@ -650,7 +656,7 @@ test_init_tool_gates() {
   assert_contains "$hooks" "ruff check --fix" "render: mixed project keeps detected Ruff hook"
   assert_contains "$checklist" "ruff check ." "render: mixed project keeps detected Ruff checklist"
   assert_contains "$hooks" "tsc --noEmit" "render: local TypeScript compiler drives hook"
-  assert_contains "$checklist" "tsc --noEmit" "render: local TypeScript compiler drives checklist"
+  assert_contains "$checklist" "npx --no -- tsc --noEmit" "render: local TypeScript compiler drives checklist"
 
   labels="$(bash "${INIT_SCRIPTS}/render-template.sh" --template github/labels.md.tmpl </dev/null)"
   table="$(awk -F'`' '/^[|] `/ {print $2}' <<<"$labels" | sort)"
@@ -748,6 +754,7 @@ test_profile_detection_robustness() {
   done
   d="$(scratch_stack node)"
   out="$(PATH="$bindir" bash "$PROFILE" "$d" 2>&1)"
+  assert_contains "$out" "tsc checks are omitted" "profile: missing jq explains the omitted typecheck"
   assert_contains "$out" "jq is unavailable" "profile: missing jq prints a warning"
 }
 

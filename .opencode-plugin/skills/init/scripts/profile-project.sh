@@ -135,6 +135,9 @@ fi
 # --- Node / TypeScript / JavaScript ---
 has_tsc=false
 if file_exists "package.json"; then
+    if ! command -v jq >/dev/null 2>&1; then
+        echo "[profile-project] WARN: jq is unavailable; JS/TS commands cannot be detected and tsc checks are omitted" >&2
+    fi
     # Determine package manager from lockfile priority
     node_pm=npm
     if file_exists "pnpm-lock.yaml"; then
@@ -225,8 +228,10 @@ node_pm_cmd() {
 has_ruff=false
 has_black=false
 has_mypy=false
+has_mypy_targets=false
 if file_exists "pyproject.toml" || file_exists "requirements.txt"; then
-    read -r has_pytest has_ruff has_build has_black has_mypy < <(python3 - "$project_root" <<'PYEOF'
+    read -r has_pytest has_ruff has_build has_black has_mypy has_mypy_targets < <(python3 - "$project_root" <<'PYEOF'
+import configparser
 import re
 import sys
 import tomllib
@@ -269,11 +274,24 @@ ruff_ok = (
 )
 build_ok = "build-system" in data
 black_ok = has_dep("black") or "black" in tools
-mypy_ok = (
-    has_dep("mypy") or "mypy" in tools
-    or any((root / n).is_file() for n in ("mypy.ini", ".mypy.ini"))
-)
-print(*(str(flag).lower() for flag in (pytest_ok, ruff_ok, build_ok, black_ok, mypy_ok)))
+# Read the first applicable mypy config. Explicit CLI targets override its scope.
+mypy_config = None
+for name in ("mypy.ini", ".mypy.ini", "pyproject.toml", "setup.cfg"):
+    if name == "pyproject.toml":
+        mypy_config = tools.get("mypy")
+    elif (root / name).is_file():
+        parser = configparser.ConfigParser(interpolation=None)
+        try:
+            parser.read(root / name, encoding="utf-8-sig")
+        except (configparser.Error, UnicodeError):
+            continue
+        if parser.has_section("mypy"):
+            mypy_config = parser["mypy"]
+    if mypy_config is not None:
+        break
+mypy_ok = has_dep("mypy") or mypy_config is not None
+targets = any((mypy_config or {}).get(key) for key in ("files", "modules", "packages"))
+print(*(str(flag).lower() for flag in (pytest_ok, ruff_ok, build_ok, black_ok, mypy_ok, targets)))
 PYEOF
     )
 fi
@@ -294,9 +312,6 @@ case "$primary_stack" in
         ;;
     typescript|javascript)
         # Only stamp commands backed by actual package.json scripts (read-only check).
-        if ! command -v jq >/dev/null 2>&1; then
-            echo "[profile-project] WARN: jq is unavailable; JS/TS commands cannot be detected" >&2
-        fi
         if jq -e '.scripts.test | type == "string" and length > 0' "${project_root}/package.json" >/dev/null 2>&1; then
             test_cmd="$(node_pm_cmd "$primary_pm" "test")"
         fi
@@ -479,6 +494,7 @@ echo "lint_cmd=${lint_cmd}"
 echo "has_ruff=${has_ruff}"
 echo "has_black=${has_black}"
 echo "has_mypy=${has_mypy}"
+echo "has_mypy_targets=${has_mypy_targets}"
 echo "has_tsc=${has_tsc}"
 echo "build_cmd=${build_cmd}"
 echo "has_github_dir=${has_github_dir}"

@@ -46,7 +46,7 @@ Closes #<!-- issue number -->
 - [ ] `{{TEST_CMD}}` passes
 {{/IF_TEST_CMD}}
 {{#IF_TSC}}
-- [ ] `tsc --noEmit` passes
+- [ ] `npx --no -- tsc --noEmit` passes
 {{/IF_TSC}}
 {{/IF_TS}}
 {{#IF_GO}}
@@ -61,7 +61,7 @@ Closes #<!-- issue number -->
 - [ ] `ruff check .` passes
 {{/IF_RUFF}}
 {{#IF_MYPY}}
-- [ ] `mypy .` passes
+- [ ] `{{MYPY_CMD}}` passes
 {{/IF_MYPY}}
 {{#IF_TEST_CMD}}
 - [ ] `{{TEST_CMD}}` passes
