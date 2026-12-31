@@ -348,6 +348,8 @@ def check_agents(root: Path, rep: Report, declared_mcp: frozenset[str]) -> None:
         fm, _ = load_frontmatter(agent_md, "frontmatter", rep, root)
         if fm is None:
             continue
+        if fm.get("name") != agent_md.stem:
+            rep.hard("A3", rel, f"frontmatter name must match filename stem {agent_md.stem!r}, got {fm.get('name')!r}")
         for key in sorted(fm):  # A1
             if key not in AGENT_ALLOWED_KEYS:
                 rep.add("A1", rel, f"unknown frontmatter key {key!r}")

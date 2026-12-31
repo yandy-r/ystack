@@ -34,6 +34,7 @@ from typing import Any
 from generate_codex_common import (
     REPOSITORY_LAYOUT_FILES,
     expand_quoted_home,
+    load_agent_names,
     model_invocation_disabled,
     protect_marked_verbatim_blocks,
     restore_marked_verbatim_blocks,
@@ -46,8 +47,6 @@ from generate_opencode_common import (
     compress_skill_description,
     dump_frontmatter,
     fix_mcp_malformed_tokens,
-    load_agent_aliases,
-    map_namespaced_reference,
     parse_frontmatter,
 )
 
@@ -62,7 +61,7 @@ __all__ = [
     "apply_agents_text_transforms",
     "compress_skill_description",
     "dump_frontmatter",
-    "load_agent_aliases",
+    "load_agent_names",
     "parse_frontmatter",
     "rewrite_agents_plugin_paths",
     "AGENTS_VERBATIM_EXCLUDE",
@@ -122,7 +121,6 @@ def rewrite_agents_plugin_paths(text: str, install_root: str = HOME_INSTALL_AGEN
 
 def apply_agents_text_transforms(
     text: str,
-    aliases: dict[str, str],
     *,
     rewrite_runtime_aliases: bool = True,
     rewrite_plugin_root: bool = True,
@@ -173,12 +171,12 @@ def apply_agents_text_transforms(
     elif rewrite_runtime_aliases:
         output = re.sub(
             r"/ycc:([a-zA-Z0-9-]+)",
-            lambda match: f"/{map_namespaced_reference(match.group(1), aliases)}",
+            lambda match: f"/{match.group(1)}",
             output,
         )
         output = re.sub(
             r"\bycc:([a-zA-Z0-9-]+)\b",
-            lambda match: map_namespaced_reference(match.group(1), aliases),
+            lambda match: match.group(1),
             output,
         )
 
@@ -199,7 +197,6 @@ AGENTS_SKILL_KEYS: tuple[str, ...] = ("license", "compatibility", "metadata", "a
 
 def transform_skill_markdown(
     raw: str,
-    aliases: dict[str, str],
     *,
     install_root: str = HOME_INSTALL_AGENTS_ROOT,
     worktree_default_line: str = WORKTREE_DEFAULT_AGENTS_LINE,
@@ -220,7 +217,6 @@ def transform_skill_markdown(
     transformed_description = compress_skill_description(
         apply_agents_text_transforms(
             rewrite_agents_plugin_paths(description, install_root),
-            aliases,
             install_root=install_root,
             worktree_default_line=worktree_default_line,
             namespace_rewrite=namespace_rewrite,
@@ -228,7 +224,6 @@ def transform_skill_markdown(
     )
     transformed_body = apply_agents_text_transforms(
         rewrite_agents_plugin_paths(body, install_root),
-        aliases,
         install_root=install_root,
         worktree_default_line=worktree_default_line,
         namespace_rewrite=namespace_rewrite,

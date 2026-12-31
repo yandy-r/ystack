@@ -29,7 +29,7 @@ from generate_codex_common import (
     drop_self_fallbacks,
     dump_frontmatter,
     fix_mcp_malformed_tokens,
-    load_agent_aliases,
+    load_agent_names,
     model_invocation_disabled,
     parse_frontmatter,
     protect_marked_verbatim_blocks,
@@ -351,25 +351,29 @@ class Catalog:
 
     src_root: Path
     skills: frozenset[str]
-    agents: Mapping[str, str]  # file stem or frontmatter name -> agent name
+    agents: set[str] | Mapping[str, str]
+
+    def agent_name(self, name: str) -> str:
+        # Explicit OMP catalogs can map custom source stems to different names.
+        return name if isinstance(self.agents, set) else self.agents[name]
 
 
 def build_catalog(src_root: Path, aliases: Mapping[str, str] | None = None) -> Catalog:
     skills = frozenset(p.parent.name for p in src_root.glob("*/SKILL.md"))
-    return Catalog(src_root, skills, dict(load_agent_aliases() if aliases is None else aliases))
+    return Catalog(src_root, skills, load_agent_names() if aliases is None else dict(aliases))
 
 
 def _resolve_skill(name: str, rel: Path, ref: str, catalog: Catalog) -> str:
     if name in catalog.skills:
         return f"/skill:{name}"
     if name in catalog.agents:
-        return catalog.agents[name]
+        return catalog.agent_name(name)
     raise OmpGenerationError(f"{rel}: '{ref}' names neither a ycc skill nor a ycc agent")
 
 
 def _resolve_agent(name: str, rel: Path, ref: str, catalog: Catalog) -> str:
     if name in catalog.agents:
-        return catalog.agents[name]
+        return catalog.agent_name(name)
     raise OmpGenerationError(f"{rel}: '{ref}' is used as an agent but names no ycc agent")
 
 
@@ -382,7 +386,7 @@ def rewrite_namespace(text: str, rel: Path, catalog: Catalog) -> str:
 
     def agent_suffix(match: re.Match[str]) -> str:
         name = match.group(1)
-        return catalog.agents[name] if name in catalog.agents else match.group(0)
+        return catalog.agent_name(name) if name in catalog.agents else match.group(0)
 
     def managed_block(match: re.Match[str]) -> str:
         # Managed-block markers are matched by awk regexes and by other bundles'

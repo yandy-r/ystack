@@ -210,7 +210,7 @@ def load_source_agents(src: Path) -> list[SourceAgent]:
 
 
 def agent_aliases(agents: list[SourceAgent]) -> dict[str, str]:
-    """File stem or frontmatter name -> agent name, like load_agent_aliases()."""
+    """File stem or frontmatter name -> agent name."""
     aliases: dict[str, str] = {}
     for agent in agents:
         name = str(agent.frontmatter["name"])

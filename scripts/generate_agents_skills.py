@@ -35,7 +35,6 @@ from generate_agents_common import (
     Payload,
     Tree,
     apply_agents_text_transforms,
-    load_agent_aliases,
     rewrite_agents_plugin_paths,
     transform_skill_markdown,
 )
@@ -132,7 +131,6 @@ def skill_tree(layout: SkillLayout) -> Tree:
 
 
 def write_tree(dest_root: Path, dry_run: bool, layout: SkillLayout = AGENTS_LAYOUT) -> set[Path]:
-    aliases = load_agent_aliases()
     written: set[Path] = set()
     for src in iter_source_files():
         rel = src.relative_to(SRC_SKILLS_DIR)
@@ -161,7 +159,6 @@ def write_tree(dest_root: Path, dry_run: bool, layout: SkillLayout = AGENTS_LAYO
             if src.name == "SKILL.md":
                 transformed = transform_skill_markdown(
                     text,
-                    aliases,
                     optional_keys=layout.optional_keys,
                     emit_invocation_flag=layout.emit_invocation_flag,
                     install_root=layout.install_root,
@@ -172,7 +169,6 @@ def write_tree(dest_root: Path, dry_run: bool, layout: SkillLayout = AGENTS_LAYO
                 keeps_plugin_root = rel.as_posix() in REPOSITORY_LAYOUT_FILES
                 transformed = apply_agents_text_transforms(
                     text if keeps_plugin_root else rewrite_agents_plugin_paths(text, layout.install_root),
-                    aliases,
                     rewrite_plugin_root=not keeps_plugin_root,
                     output_suffix=out.suffix,
                     install_root=layout.install_root,

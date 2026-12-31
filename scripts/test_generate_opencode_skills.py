@@ -63,21 +63,21 @@ class HomePathTestCase(unittest.TestCase):
         # must keep expanduser("~/.claude/x") semantics (a literal "~/" string),
         # never "${HOME}" — Python would not expand that.
         raw = 'location = os.path.expanduser("~/.claude/state.json")\npath = "~/.claude/hooks"\n'
-        transformed = apply_opencode_text_transforms(raw, {}, output_suffix=".py")
+        transformed = apply_opencode_text_transforms(raw, output_suffix=".py")
         self.assertIn('os.path.expanduser("~/.config/opencode/state.json")', transformed)
         self.assertIn('"~/.config/opencode/hooks"', transformed)
         self.assertNotIn("${HOME}", transformed)
 
     def test_repo_relative_shared_paths_map_to_the_shared_layout(self) -> None:
         raw = "Run `ycc/skills/_shared/scripts/x.sh` then `ycc/skills/foo/scripts/y.sh`.\n"
-        transformed = apply_opencode_text_transforms(raw, {})
+        transformed = apply_opencode_text_transforms(raw)
         self.assertIn("`.opencode-plugin/shared/scripts/x.sh`", transformed)
         self.assertIn("`.opencode-plugin/skills/foo/scripts/y.sh`", transformed)
         self.assertNotIn("skills/_shared/", transformed)
 
     def test_shell_output_still_expands_quoted_home(self) -> None:
         raw = '[[ -f "$LIB" ]] || LIB="~/.claude/shared/scripts/lib/forge.sh"\n'
-        transformed = apply_opencode_text_transforms(raw, {}, output_suffix=".sh")
+        transformed = apply_opencode_text_transforms(raw, output_suffix=".sh")
         self.assertIn('"${HOME}/.config/opencode/shared/scripts/lib/forge.sh"', transformed)
 
     def test_expand_quoted_home_gates_on_suffix(self) -> None:

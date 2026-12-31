@@ -58,7 +58,6 @@ __all__ = [
     "compress_skill_description",
     "dump_frontmatter",
     "fix_mcp_malformed_tokens",
-    "load_agent_aliases",
     "normalize_agent_color",
     "parse_frontmatter",
     "strip_preamble_before_frontmatter",
@@ -177,26 +176,6 @@ VERBATIM_SKILL_FILES: frozenset[str] = frozenset(
 
 
 # ---------------------------------------------------------------------------
-# Agent aliases — mirror of generate_codex_common.load_agent_aliases but
-# kept local so the opencode generator can evolve independently.
-# ---------------------------------------------------------------------------
-
-
-def load_agent_aliases() -> dict[str, str]:
-    aliases: dict[str, str] = {}
-    for path in sorted(SRC_AGENTS_DIR.glob("*.md")):
-        frontmatter, _ = parse_frontmatter(path.read_text(encoding="utf-8"))
-        name = str(frontmatter.get("name") or path.stem)
-        aliases[path.stem] = name
-        aliases[name] = name
-    return aliases
-
-
-def map_namespaced_reference(name: str, aliases: dict[str, str]) -> str:
-    return aliases.get(name, name)
-
-
-# ---------------------------------------------------------------------------
 # Text transforms
 # ---------------------------------------------------------------------------
 
@@ -220,7 +199,6 @@ def rewrite_plugin_paths(text: str) -> str:
 
 def apply_opencode_text_transforms(
     text: str,
-    aliases: dict[str, str],
     *,
     rewrite_source_paths: bool = True,
     rewrite_runtime_aliases: bool = True,
@@ -295,19 +273,18 @@ def apply_opencode_text_transforms(
     if rewrite_runtime_aliases:
         output = re.sub(
             r"/ycc:([a-zA-Z0-9-]+)",
-            lambda match: f"/{map_namespaced_reference(match.group(1), aliases)}",
+            lambda match: f"/{match.group(1)}",
             output,
         )
         output = re.sub(
             r"\bycc:([a-zA-Z0-9-]+)\b",
-            lambda match: map_namespaced_reference(match.group(1), aliases),
+            lambda match: match.group(1),
             output,
         )
 
     # Claude-specific tool/agent phrasing -> opencode-native wording.
     def _dispatch_phrase(name: str) -> str:
-        resolved = map_namespaced_reference(name, aliases)
-        return f"Mention `@{resolved}` or invoke it via the built-in `task` tool"
+        return f"Mention `@{name}` or invoke it via the built-in `task` tool"
 
     output = re.sub(
         r'Use the Task tool with \*\*`subagent_type: "([^"]+)"`\*\*',
@@ -321,7 +298,7 @@ def apply_opencode_text_transforms(
     )
     output = re.sub(
         r'`subagent_type: "([^"]+)"`',
-        lambda match: f"`@{map_namespaced_reference(match.group(1), aliases)}`",
+        lambda match: f"`@{match.group(1)}`",
         output,
     )
     output = re.sub(

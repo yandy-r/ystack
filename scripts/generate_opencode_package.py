@@ -11,7 +11,7 @@ resolves paths from import.meta.url, so no install-root literal is baked.
 
 Sources of truth (never a second convention):
 - skills/shared: generate_opencode_skills.write_tree(dest_root, dry_run)
-- agents: generate_opencode_agents.transform_agent(stem, raw, aliases)
+- agents: generate_opencode_agents.transform_agent(stem, raw)
 - commands: generate_opencode_commands.transform_command(stem, raw, ...)
 - MCP: generate_opencode_common.translate_mcp_servers(mcp-configs/mcp.json)
 - instructions: generate_opencode_plugin.build_agents_md()
@@ -346,13 +346,12 @@ def verbatim_outputs(skills: Any) -> frozenset[str]:
 def agents_payloads(root: Path) -> dict[Path, Payload]:
     """Emit agents/<id>.md with the same projection as the file-copy bundle."""
     import generate_opencode_agents as agents
-    from generate_opencode_common import SRC_AGENTS_DIR, load_agent_aliases
+    from generate_opencode_common import SRC_AGENTS_DIR
 
-    aliases = load_agent_aliases()
     output: dict[Path, Payload] = {}
     for src in sorted(SRC_AGENTS_DIR.glob("*.md")):
         text = make_package_relative(
-            agents.transform_agent(src.stem, src.read_text(encoding="utf-8"), aliases),
+            agents.transform_agent(src.stem, src.read_text(encoding="utf-8")),
             PACKAGE_ROOT_TOKEN + "/",
         )
         output[root / "agents" / src.name] = Payload(text.encode("utf-8"))
@@ -380,13 +379,12 @@ def commands_data() -> list[dict[str, Any]]:
     """
     import generate_opencode_commands as commands
     from generate_codex_common import parse_frontmatter
-    from generate_opencode_common import SRC_SKILLS_DIR, load_agent_aliases
+    from generate_opencode_common import SRC_SKILLS_DIR
 
-    aliases = load_agent_aliases()
     data: list[dict[str, Any]] = []
     for src in commands.discover_skills(SRC_SKILLS_DIR):
         stem = src.parent.name
-        text = commands.transform_command(stem, src.read_text(encoding="utf-8"), aliases)
+        text = commands.transform_command(stem, src.read_text(encoding="utf-8"))
         frontmatter, body = parse_frontmatter(text)
         entry: dict[str, Any] = {
             "name": f"{COMMAND_NAMESPACE}:{stem}",

@@ -314,23 +314,13 @@ def drop_self_fallbacks(text: str) -> str:
     return "".join(line for index, line in enumerate(text.splitlines(keepends=True)) if index not in dead)
 
 
-def load_agent_aliases() -> dict[str, str]:
-    aliases: dict[str, str] = {}
-    for path in sorted(SRC_AGENTS_DIR.glob("*.md")):
-        frontmatter, _ = parse_frontmatter(path.read_text(encoding="utf-8"))
-        name = str(frontmatter.get("name") or path.stem)
-        aliases[path.stem] = name
-        aliases[name] = name
-    return aliases
-
-
-def map_namespaced_reference(name: str, aliases: dict[str, str]) -> str:
-    return aliases.get(name, name)
+def load_agent_names() -> set[str]:
+    """Agent names match file stems, enforced by validate_practices.check_agents."""
+    return {path.stem for path in SRC_AGENTS_DIR.glob("*.md")}
 
 
 def apply_codex_text_transforms(
     text: str,
-    aliases: dict[str, str],
     finalize: Callable[[str], str] | None = None,
 ) -> str:
     """Rewrite Claude-facing text for Codex, leaving marked verbatim blocks untouched.
@@ -368,29 +358,29 @@ def apply_codex_text_transforms(
     # Skill/command references.
     output = re.sub(
         r"/ycc:([a-zA-Z0-9-]+)",
-        lambda match: f"${map_namespaced_reference(match.group(1), aliases)}",
+        lambda match: f"${match.group(1)}",
         output,
     )
     output = re.sub(
         r"\bycc:([a-zA-Z0-9-]+)\b",
-        lambda match: map_namespaced_reference(match.group(1), aliases),
+        lambda match: match.group(1),
         output,
     )
 
     # Claude-specific agent/tool phrasing -> Codex-native wording.
     output = re.sub(
         r'Use the Task tool with \*\*`subagent_type: "([^"]+)"`\*\*',
-        lambda match: f"Spawn the `{map_namespaced_reference(match.group(1), aliases)}` custom agent",
+        lambda match: f"Spawn the `{match.group(1)}` custom agent",
         output,
     )
     output = re.sub(
         r'Use the Agent tool with `subagent_type: "([^"]+)"`',
-        lambda match: f"Spawn the `{map_namespaced_reference(match.group(1), aliases)}` custom agent",
+        lambda match: f"Spawn the `{match.group(1)}` custom agent",
         output,
     )
     output = re.sub(
         r'`subagent_type: "([^"]+)"`',
-        lambda match: f"`{map_namespaced_reference(match.group(1), aliases)}`",
+        lambda match: f"`{match.group(1)}`",
         output,
     )
     output = apply_literal_replacements(output, TOOL_WORDING_REPLACEMENTS)

@@ -48,7 +48,6 @@ from generate_agents_common import (
     check_package_tree,
     dump_frontmatter,
     json_payload,
-    load_agent_aliases,
     parse_frontmatter,
     read_json,
     read_lockstep_version,
@@ -154,14 +153,12 @@ def map_tools(tools: list[str], agent: str) -> list[str]:
     return shared_map_tools(tools, agent, TOOL_MAP, "Antigravity")
 
 
-def antigravity_text(text: str, aliases: dict[str, str]) -> str:
+def antigravity_text(text: str) -> str:
     """The agents-target rewrite pass pointed at the Antigravity ycc plugin."""
-    return apply_agents_text_transforms(
-        text, aliases, install_root=YCC_INSTALL_ROOT, worktree_default_line=WORKTREE_LINE
-    )
+    return apply_agents_text_transforms(text, install_root=YCC_INSTALL_ROOT, worktree_default_line=WORKTREE_LINE)
 
 
-def transform_agent(raw: str, aliases: dict[str, str], models: Mapping[str, str]) -> str:
+def transform_agent(raw: str, models: Mapping[str, str]) -> str:
     frontmatter, body = parse_frontmatter(raw)
     name = str(frontmatter.get("name") or "").strip()
     description = " ".join(str(frontmatter.get("description") or "").split())
@@ -172,17 +169,16 @@ def transform_agent(raw: str, aliases: dict[str, str], models: Mapping[str, str]
         raise ValueError(f"agent {name}: model {source_model!r} has no targets.antigravity.agentModels entry")
     payload: dict[str, object] = {
         "name": name,
-        "description": antigravity_text(description, aliases).strip(),
+        "description": antigravity_text(description).strip(),
         "tools": map_tools(source_tools(frontmatter.get("tools"), name), name),
         "model": models[source_model],
     }
-    return dump_frontmatter(payload) + antigravity_text(body, aliases)
+    return dump_frontmatter(payload) + antigravity_text(body)
 
 
 def agent_tree() -> Tree:
-    aliases = load_agent_aliases()
     models = agent_model_map()
-    return agent_files(SOURCE_AGENTS_DIR, lambda raw: transform_agent(raw, aliases, models))
+    return agent_files(SOURCE_AGENTS_DIR, lambda raw: transform_agent(raw, models))
 
 
 # ---------------------------------------------------------------------------

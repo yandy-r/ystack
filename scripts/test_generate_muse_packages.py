@@ -95,7 +95,7 @@ class GeneratorTests(unittest.TestCase):
         self.assertIn("ycc/planner", plan)  # Muse agent ids are ycc/<agent>
         self.assertNotRegex(plan, r"(?<![/\w])ycc:planner\b")
         self.assertEqual(
-            gen.muse_namespace("Run /ycc:plan or spawn ycc:planner; see ycc:init.", {"planner": "planner"}),
+            gen.muse_namespace("Run /ycc:plan or spawn ycc:planner; see ycc:init.", {"planner"}),
             "Run /ycc:plan or spawn ycc/planner; see ycc:init.",
         )
 
@@ -143,7 +143,7 @@ class GeneratorTests(unittest.TestCase):
 
     def test_invalid_agent_name_fails(self) -> None:
         with self.assertRaises(ValueError):
-            gen.transform_agent("---\nname: agent2\ndescription: x\n---\nB\n", {}, {"inherit": "inherit"})
+            gen.transform_agent("---\nname: agent2\ndescription: x\n---\nB\n", set(), {"inherit": "inherit"})
 
     def test_mcp_translation(self) -> None:
         servers = {

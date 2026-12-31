@@ -266,6 +266,15 @@ class TestSkillRules(Fixture):
 
 
 class TestAgentRules(Fixture):
+    def test_agent_name_must_match_filename(self) -> None:
+        path = self.root / "ycc" / "agents" / "helper.md"
+        for source in (ag(name="other"), ag().replace("name: helper\n", "")):
+            with self.subTest(source=source):
+                path.write_text(source)
+                self.assertTrue(any("helper.md" in error and "name" in error for error in self.rep().hard_errors))
+        path.write_text(ag())
+        self.assertEqual(self.rep().hard_errors, [])
+
     def test_a1_keys(self) -> None:
         (self.root / "ycc" / "agents" / "helper.md").write_text(ag(extra_fm=["title: Helper", "model: sonnet"]))
         r = self.rep()

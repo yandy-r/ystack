@@ -11,7 +11,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from generate_opencode_agents import convert_tools_to_permissions, transform_agent
-from generate_opencode_common import load_agent_aliases, parse_frontmatter
+from generate_opencode_common import parse_frontmatter
 
 DENY_ALL = {"action": "*", "resource": "*", "effect": "deny"}
 ENV_READ_GUARDS = [
@@ -49,7 +49,7 @@ def evaluate(rules: list[dict[str, str]], action: str, resource: str) -> str:
 
 def generated_permissions(stem: str) -> list[dict[str, str]]:
     source = (REPO_ROOT / "ycc" / "agents" / f"{stem}.md").read_text(encoding="utf-8")
-    frontmatter, _ = parse_frontmatter(transform_agent(stem, source, load_agent_aliases()))
+    frontmatter, _ = parse_frontmatter(transform_agent(stem, source))
     permissions = frontmatter["permissions"]
     assert isinstance(permissions, list)
     return permissions
@@ -186,7 +186,7 @@ class OpenCodeAgentGenerationTestCase(unittest.TestCase):
         self.assertEqual(convert_tools_to_permissions([]), [DENY_ALL])
 
     def test_omitted_tools_inherits_host_defaults(self) -> None:
-        output = transform_agent("reader", "---\ndescription: Reader\n---\nRead files.\n", {})
+        output = transform_agent("reader", "---\ndescription: Reader\n---\nRead files.\n")
         frontmatter, _ = parse_frontmatter(output)
 
         self.assertNotIn("permissions", frontmatter)
@@ -205,7 +205,7 @@ disable: true
 Review code.
 """
 
-        output = transform_agent("reviewer", raw, {})
+        output = transform_agent("reviewer", raw)
         frontmatter, _ = parse_frontmatter(output)
 
         self.assertIn("permissions", frontmatter)
@@ -217,8 +217,8 @@ Review code.
         with_skill = "---\ndescription: Typed\ntools: [Read]\n---\nUse `skill: python-patterns`.\n"
         without_skill = "---\ndescription: Reader\ntools: [Read]\n---\nRead the relevant code.\n"
 
-        skill_frontmatter, _ = parse_frontmatter(transform_agent("typed", with_skill, {}))
-        reader_frontmatter, _ = parse_frontmatter(transform_agent("reader", without_skill, {}))
+        skill_frontmatter, _ = parse_frontmatter(transform_agent("typed", with_skill))
+        reader_frontmatter, _ = parse_frontmatter(transform_agent("reader", without_skill))
 
         skill_rule = {"action": "skill", "resource": "python-patterns", "effect": "allow"}
         self.assertIn(skill_rule, skill_frontmatter["permissions"])
@@ -352,7 +352,7 @@ Review code.
     def test_backport_open_code_prompt_uses_shell_workdir(self) -> None:
         source = (REPO_ROOT / "ycc" / "agents" / "backport-conflict-resolver.md").read_text(encoding="utf-8")
 
-        output = transform_agent("backport-conflict-resolver", source, {})
+        output = transform_agent("backport-conflict-resolver", source)
         frontmatter, body = parse_frontmatter(output)
 
         self.assertIn("shell call's `workdir` set to `WORKTREE`", body)

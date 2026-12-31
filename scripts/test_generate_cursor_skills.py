@@ -95,7 +95,7 @@ class CursorSkillsTransformsTestCase(unittest.TestCase):
 
     def test_word_boundaries_and_article_artifacts(self) -> None:
         self.assertEqual(apply_skills_text_transforms("TaskListX"), "TaskListX")
-        self.assertNotIn("the the", apply_codex_text_transforms("the TaskList and the TodoWrite", {}))
+        self.assertNotIn("the the", apply_codex_text_transforms("the TaskList and the TodoWrite"))
 
     def test_team_lifecycle_reference_is_unsupported_note(self) -> None:
         out = transform_text_content("### Step 2 — TaskCreate\n", Path("_shared/references/agent-team-dispatch.md"))
