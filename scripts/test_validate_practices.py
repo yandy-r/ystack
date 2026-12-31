@@ -16,6 +16,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import validate_practices as vp  # noqa: E402
+from practices_parse import RULES  # noqa: E402
 
 GOOD_DESC = "Fix things. Use when the user asks to fix something."
 MCP_JSON = {"mcpServers": {"github": {"type": "http"}, "linear-team": {"type": "http"}}}
@@ -387,7 +388,7 @@ class TestRootAndInputs(Fixture):
 
 class TestStrictCheck(Fixture):
     def test_each_rule_fails_on_its_own(self) -> None:
-        for rule in vp.RULES:
+        for rule in RULES:
             with self.subTest(rule=rule):
                 rep = vp.Report()
                 rep.add(rule, "example.md", "violation")
