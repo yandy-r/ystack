@@ -50,6 +50,7 @@ NOT_DETECTED = "# not detected"
 LANG_BLOCKS = {
     "rust": "IF_RUST",
     "typescript": "IF_TS",
+    "ts-node": "IF_TS",
     "javascript": "IF_TS",
     "go": "IF_GO",
     "python": "IF_PYTHON",
