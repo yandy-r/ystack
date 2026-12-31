@@ -111,6 +111,19 @@ for runner in Makefile justfile; do
   assert_eq "$(grep -c missing "$file")" 1 "$runner custom alias"
 done
 
+# EOF at each prompt should keep the file and allow initialization to finish.
+eof_dir="$tmp_root/eof"
+mkdir "$eof_dir"
+for file in .markdownlint.json .golangci.yml .gitignore; do
+  printf 'keep me\n' > "$eof_dir/$file"
+done
+output="$("$BUNDLE_ROOT/init-formatters.sh" --md --go --shell "$eof_dir" </dev/null)"
+for file in .markdownlint.json .golangci.yml .gitignore; do
+  assert_eq "$(cat "$eof_dir/$file")" "keep me" "EOF at $file"
+done
+[[ -f "$eof_dir/.markdownlintignore" ]]
+[[ "$output" == *"Summary:"* && "$output" == *"Failed: 0"* ]]
+
 # A skipped collision must remain unmanaged across subsequent upgrades.
 (
   mkdir -p "$tmp_root/sync/scripts"

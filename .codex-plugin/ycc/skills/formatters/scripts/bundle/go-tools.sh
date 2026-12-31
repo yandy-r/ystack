@@ -41,7 +41,7 @@ if [[ -e "$dest" ]]; then
             echo "[go-tools] keeping existing $dest"
             exit 0
         fi
-        read -r -p "Overwrite existing $dest? [y/N] " response
+        read -r -p "Overwrite existing $dest? [y/N] " response || response=n
         if [[ ! "$response" =~ ^[Yy]$ ]]; then
             echo "[go-tools] keeping existing $dest"
             exit 0
