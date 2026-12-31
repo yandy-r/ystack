@@ -126,8 +126,11 @@ CHANGED="$(filter '^[a-f0-9]+ (refactor|chore|perf|update|change)')"
 REMOVED="$(filter '(remove|delete|drop)')"
 FIXED="$(filter '^[a-f0-9]+ fix')"
 # --- packages table from ycc/settings/packages.json (skips file-copy entries) ---
-PACKAGES_TABLE="$(python3 - "${REPO_ROOT}/ycc/settings/packages.json" "${NEW_VERSION}" <<'PY'
+PACKAGES_TABLE="$(python3 -B - "${REPO_ROOT}/ycc/settings/packages.json" "${NEW_VERSION}" "${SCRIPT_DIR}" <<'PY'
 import json, sys
+
+sys.path.insert(0, sys.argv[3])
+from release_versions import PACKAGE_RUNTIMES
 
 path = sys.argv[1]
 version = sys.argv[2]
@@ -142,7 +145,6 @@ if not isinstance(packages, dict):
     print(f"draft-notes.sh: FAIL: {path}: packages must be an object", file=sys.stderr)
     sys.exit(1)
 
-RUNTIME_ORDER = ("claude", "codex", "cursor", "opencode", "agents", "omp", "pi")
 rows = []
 for key in sorted(packages):
     package = packages[key]
@@ -151,7 +153,7 @@ for key in sorted(packages):
     runtimes = package.get("runtimes", {})
     if not isinstance(runtimes, dict):
         continue
-    for runtime in RUNTIME_ORDER:
+    for runtime in PACKAGE_RUNTIMES:
         entry = runtimes.get(runtime)
         if not isinstance(entry, dict):
             continue
