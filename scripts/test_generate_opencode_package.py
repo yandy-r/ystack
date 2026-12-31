@@ -425,6 +425,43 @@ def host_saved(kind: str, *patterns: str) -> dict[str, Any]:
     return {"kind": kind, "patterns": list(patterns)}
 
 
+class SmokeHarnessTests(unittest.TestCase):
+    def test_binary_selection(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            tools = Path(tmp)
+            # Expose only the prerequisites checked before binary selection.
+            (tools / "dirname").symlink_to("/usr/bin/dirname")
+            for name in ("python3", "timeout", "setsid", "mktemp", "npm", "node", "git"):
+                (tools / name).symlink_to("/bin/false")
+            # Capture the selected executable and stop before creating a lab.
+            probe = tools / "realpath"
+            probe.write_text('#!/bin/sh\necho "$1" >&2\nexit 73\n')
+            probe.chmod(0o755)
+            override = tools / "explicit binary"
+            override.touch()
+            binary = tools / "opencode"
+
+            def check(value: str | None, status: int, message: str) -> None:
+                env = {"PATH": tmp}
+                if value is not None:
+                    env["OPENCODE_BIN"] = value
+                for name in ("npm-package", "sensitive-guard"):
+                    script = REPO_ROOT / "scripts" / f"test-opencode-{name}.sh"
+                    with self.subTest(harness=name, override=value, status=status):
+                        result = subprocess.run(["/bin/bash", script], env=env, capture_output=True, text=True)
+                        self.assertEqual(result.returncode, status, result.stderr)
+                        self.assertIn(message, result.stderr)
+
+            for value in (None, ""):
+                check(value, 1, "set OPENCODE_BIN")
+            binary.symlink_to("/bin/false")
+            check(str(override), 1, "set OPENCODE_BIN")
+            for value in (None, ""):
+                check(value, 73, str(binary))
+            override.chmod(0o755)
+            check(str(override), 73, str(override))
+
+
 class OpencodeNpmPackageTests(unittest.TestCase):
     _temp: tempfile.TemporaryDirectory[str]
     dest: Path

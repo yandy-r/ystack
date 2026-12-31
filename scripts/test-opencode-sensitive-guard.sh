@@ -10,7 +10,7 @@ Usage: test-opencode-sensitive-guard.sh [--keep] [--output-dir DIR]
 Explicit opt-in; not wired into CI or validate.sh. Regenerate first
 (./scripts/sync.sh --only opencode). Requires Linux, an installed OpenCode V2
 binary, python3, git, timeout, setsid and coreutils. OPENCODE_BIN defaults to
-/home/yandy/.opencode/bin/opencode. The lab installs the generated file-copy
+opencode on PATH. The lab installs the generated file-copy
 bundle and the generated npm package directory into a disposable config root,
 uses a loopback fake provider and synthetic canary files only. No installs,
 downloads, real credentials or real runtime config writes.
@@ -36,7 +36,7 @@ done
 for tool in python3 git timeout setsid mktemp realpath; do
   command -v "$tool" >/dev/null || die "missing prerequisite: $tool"
 done
-binary=${OPENCODE_BIN:-/home/yandy/.opencode/bin/opencode}
+binary=${OPENCODE_BIN:-$(command -v opencode || true)}
 [[ -x "$binary" ]] || die 'installed opencode binary not found (set OPENCODE_BIN)'
 binary=$(realpath "$binary")
 [[ -f "$repo_root/.opencode-plugin/ycc-sensitive-guard/index.js" ]] \
