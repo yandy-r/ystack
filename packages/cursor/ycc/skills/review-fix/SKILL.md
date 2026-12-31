@@ -141,7 +141,7 @@ Error paths:
 - Unparseable: stop with
   `Error: Review file has no parseable findings or is not in the expected format.`
   - `See ${CURSOR_PLUGIN_ROOT}/skills/_shared/references/review-artifact-format.md`.
-- No Open findings: stop with Fixed/Failed counts, `Nothing to do.`
+- No Open findings: stop with Fixed/Failed counts, `Nothing to do.` For Linear PR reviews only, defer this exit until Phase 1 verifies publication.
 
 Package manager detection (`TYPECHECK_CMD`, `TEST_CMD`):
 
@@ -171,6 +171,9 @@ Build an in-memory list of `Finding` objects with fields:
 - `status`
 - `category`
 - `suggested_fix`
+
+For Linear PR reviews only, defer this terminal check and checkpoint until
+after the publication check below.
 
 If every finding already has `Status: Fixed` or `Status: Failed`, stop with:
 
@@ -203,6 +206,21 @@ Repeat warnings in the report. Movement alone is advisory because artifact
 commits and review-fix's own pushes also advance the PR. Preserve the original
 Reviewed head on every save. Existing checkout checks still apply.
 
+For Linear PR reviews only, reconcile Open local-only entries per Phase 6
+(in memory only for dry runs). Before counting or filtering, verify each Fixed
+finding's **Fix commit** against CURRENT_HEAD using the check below. Missing
+evidence (including legacy Fixed entries), missing history or a failed check
+means unverified. Warn with the finding ID, count it as Open in memory and
+inspect the code before reapplying. Dry runs never write.
+
+```bash
+bash "${CURSOR_PLUGIN_ROOT}/skills/_shared/scripts/check-review-fix.sh" "$CHECKOUT" "$FIX_COMMIT" "$CURRENT_HEAD"
+```
+
+Use the current repository root for CHECKOUT here and the active checkout
+root in Phase 6. Only exit 0 against the live PR head proves publication.
+Now apply the deferred terminal check and checkpoint.
+
 Scan for `^## Worktree Setup`:
 
 - Present → `WORKTREE_ACTIVE=true` (artifact declaration wins). Capture
@@ -216,6 +234,28 @@ Scan for `^## Worktree Setup`:
 - Absent + explicit `--worktree`: for `pr-<N>-review.md` use `headRefName` from `PR_META` (stop if unavailable) and run
   `setup-worktree.sh parent <repo> pr-<N> --base-ref <head>`. For
   `local-*-review.md`: `Error: --worktree cannot be force-applied to a local review artifact; local reviews are never worktree-isolated. Re-run /review-fix without --worktree.`
+
+### Linear PR checkout guard
+
+After resolving the checkout, before filtering or dispatching any batch,
+set CHECKOUT to the active parent path in worktree mode or the current
+repository root otherwise. For each verified published fix, check the
+selected checkout separately from the live PR head:
+
+```bash
+CHECKOUT_HEAD=$(git -C "$CHECKOUT" rev-parse --verify HEAD) || exit 1
+bash "${CURSOR_PLUGIN_ROOT}/skills/_shared/scripts/check-review-fix.sh" "$CHECKOUT" "$FIX_COMMIT" "$CHECKOUT_HEAD" || exit 1
+```
+
+On either failure stop before edits and report that the checkout needs
+synchronization. A dry run without a checkout reports the guard as pending.
+
+For each Open local-only or unverified finding, inspect the selected
+checkout's code, staged and unstaged changes, and local commits against
+the suggested fix. If the fix is present, keep it Open, exclude it from
+dispatch and stop for publication or verification. If uncertain, stop for
+inspection. Only a confirmed missing edit can be dispatched again. Report
+these decisions without writing during dry runs.
 
 ## Phase 2 — FILTER
 
@@ -281,8 +321,13 @@ All batches run inside
 
 One-time parent setup only when forced and not yet ensured.
 
-Status updates in place via `Edit` after each agent returns: Fixed on
-`STATUS: Fixed`, Failed on `STATUS: Failed`. Track per-batch todos. In Path B/C,
+On failure, set Failed immediately by finding ID regardless of stored
+status (including legacy Fixed) and clear stale publication and commit fields. On success in local
+mode, edit Fixed immediately as before. For Linear PR reviews, set the
+finding to Open in both cache and Document, add `- **Fix publication**: local only`
+under the finding and track its ID and changed paths. Remove stale Fix commit
+metadata when retrying. Never queue an unverified Fixed even for offline Save.
+Linear reviews without a PR retain immediate status updates. Track per-batch todos. In Path B/C,
 between-batch validation failure stops and asks for the path-specific choices
 in fixer-dispatch.md. Path A continues; no stop-and-ask gate. Linear mode: when
 the review carries `linear.document` or `pending: true`, re-run Save for
@@ -322,6 +367,21 @@ commits still push, staged by explicit path only. GitHub-only: detect forge firs
 `${CURSOR_PLUGIN_ROOT}/skills/_shared/references/forge-detection.md`); on
 non-GitHub providers skip commit/push with notice
 `PR posting is GitHub-only on provider <provider>; fixes applied locally — commit and push them yourself.` and `REPORT_COMMITTED: n/a`.
+
+### Publish Linear PR fixes
+
+After a successful push, query `gh pr view "$N" --json headRefOid --jq .headRefOid`
+again for CURRENT_HEAD. Never reuse the pre-push value. For each successful
+finding identify the full SHA of the commit completing its edits, verify the
+commit includes those edits, and run the Phase 1 check with that FIX_COMMIT.
+Only on success replace the local-only note with `- **Fix commit**: <full SHA>`
+and set Fixed. Repeat Phase 4 Save with its conflict and offline rules.
+On resume after an interrupted or manual push, reconcile Open local-only
+entries the same way before dispatch, using the live PR head and commit diff.
+If commit or push was skipped, failed or cannot be verified, leave the entry
+Open and report why. Finalize the fixes report and counts after reconciliation.
+Count local-only work as Open, never Fixed, and stop for publication before
+another automatic pass.
 
 ## Phase 7 — OUTPUT
 
@@ -363,7 +423,7 @@ Also print an `Open remaining: <M - X - Y>` line.
 - Stale line numbers (file changed since review) → fixer returns Failed;
   note `stale line — file modified since review`.
 - Interrupted runs resume cleanly: statuses update incrementally; re-runs skip
-  Fixed/Failed.
+  Failed and Fixed subject to Phase 1 verification.
 - No recursive new-finding scan; re-run `/code-review` after fixes.
 
 ## /goal pairing

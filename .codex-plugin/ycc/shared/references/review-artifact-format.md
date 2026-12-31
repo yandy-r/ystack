@@ -159,6 +159,11 @@ Every finding has a `Status` field. Valid values:
 other states are set in place by `$review-fix` (or, for inline hand-offs,
 reported by `$quick-fix` without editing any artifact).
 
+For Linear PR reviews, Open with `**Fix publication**: local only` records
+an edit awaiting confirmation. Fixed requires `**Fix commit**: <full SHA>`
+verified against the live PR head. These optional per-finding fields are
+separate from the immutable Reviewed head. See review-fix Phases 1, 4 and 6.
+
 ## Required fields per finding
 
 Every finding includes these four lines (in this order) so the artifact is

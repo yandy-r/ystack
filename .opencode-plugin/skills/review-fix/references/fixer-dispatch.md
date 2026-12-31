@@ -27,9 +27,8 @@ git commands (`reset`, `clean`, `checkout`). Do not pass `isolation: "worktree"`
 
 Process batches in order; within a batch, one finding or same-file group at a
 time. For each: dispatch a single `review-fixer` (Shape A or B), wait for
-its report, then `Edit` the finding's `**Status**: Open` line to `Fixed` on
-`STATUS: Fixed` or `Failed` on `STATUS: Failed`. Track `[done] F042 — Fixed` /
-`[failed] F043 — Failed: <blocker>` in todos. Continue after a failure so the
+its report, then apply SKILL.md Phase 4 status rules. Track the result in
+todos, distinguishing local-only successes from published fixes. Continue after a failure so the
 user gets the full picture. In worktree mode run the between-batch validation
 inside `${PARENT_PATH}` before advancing to the next severity. Path A has no
 stop-and-ask gate: between-batch validation is diagnostic here and never
@@ -51,8 +50,8 @@ For each batch:
 2. **Wait for all agents in the batch to complete** before proceeding.
 
 3. **Collect results and update the review file**:
-   - For each `STATUS: Fixed` → `Edit` the review file to update that finding's `**Status**: Open` → `**Status**: Fixed`
-   - For each `STATUS: Failed` → `Edit` the review file to update that finding's `**Status**: Open` → `**Status**: Failed`
+   - For each `STATUS: Fixed` follow SKILL.md Phase 4. Linear PR fixes stay Open until publication is verified.
+   - For each `STATUS: Failed` apply Phase 4 by finding ID regardless of stored status, including legacy Fixed.
 
 4. **Between-batch validation (Levels 1 + 2)** — After each batch (except the last), run:
 

@@ -189,5 +189,33 @@ run "$clone" "$OTHER_MACHINE" "$HEAD_BRANCH"
 assert_eq 'missing argument: exit' 1 "$RC"
 assert_eq 'failures: no worktree' 1 "$(git -C "$clone" worktree list | wc -l | tr -d ' ')"
 
+# A local commit is not evidence of publication. Use a separate branch and clone.
+check_fix="${HELPER%/*}/check-review-fix.sh"
+publisher="$(new_clone publisher)"
+reader="$(new_clone reader)"
+git -C "$publisher" switch -qc publish-test
+git -C "$publisher" commit -q --allow-empty -m fix
+fix="$(git -C "$publisher" rev-parse HEAD)"
+check_publication() {
+  local rc=0
+  bash "$check_fix" "$2" "$3" "$4" || rc=$?
+  assert_eq "$1" "$5" "$rc"
+}
+check_publication 'local commit only' "$publisher" "$fix" "$PR_SHA" 1
+git -C "$publisher" push -q origin publish-test
+check_publication 'reader lacks history' "$reader" "$fix" "$fix" 1
+git -C "$reader" fetch -q origin publish-test
+check_publication 'published fix' "$reader" "$fix" "$fix" 0
+check_publication 'fetched but stale checkout' "$reader" "$fix" "$(git -C "$reader" rev-parse --verify HEAD)" 1
+git -C "$reader" switch -q --detach "$fix"
+check_publication 'synchronized checkout' "$reader" "$fix" "$(git -C "$reader" rev-parse --verify HEAD)" 0
+git -C "$publisher" commit -q --allow-empty -m followup
+git -C "$publisher" push -q origin publish-test
+git -C "$reader" fetch -q origin publish-test
+check_publication 'later PR head' "$reader" "$fix" "$(git -C "$reader" rev-parse FETCH_HEAD)" 0
+check_publication 'unrelated PR head' "$reader" "$fix" "$PR_SHA" 1
+check_publication 'missing PR head' "$reader" "$fix" '' 1
+check_publication 'symbolic fix ref' "$reader" HEAD "$fix" 1
+
 printf 'test-review-worktree.sh: %s passed, %s failed\n' "$PASS" "$FAIL"
 [[ "$FAIL" -eq 0 ]]
