@@ -445,6 +445,7 @@ run_target() {
         practices)
             echo "== validate: practices unit tests =="
             python3 "${REPO_ROOT}/scripts/test_validate_practices.py" || fail "test_validate_practices.py"
+            python3 "${REPO_ROOT}/scripts/test_pr_title_autofix.py" || fail "test_pr_title_autofix.py"
             echo "== validate: standalone agent references =="
             python3 "${REPO_ROOT}/scripts/test_standalone_agent_references.py" || fail "test_standalone_agent_references.py"
             echo "== validate: practices check =="
