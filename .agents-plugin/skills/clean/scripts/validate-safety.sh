@@ -198,6 +198,7 @@ echo "Safety Check 3: Path Validation"
 echo "=========================================="
 
 path_violations=0
+real_target=$(cd -- "$TARGET_DIR" && pwd)
 
 # Check that all paths are within target directory
 while IFS= read -r filepath; do
@@ -218,7 +219,6 @@ while IFS= read -r filepath; do
     fi
 
     # Check if path is within target directory
-    real_target=$(cd "$TARGET_DIR" && pwd) || true
 
     if [[ -e "$full_path" ]]; then
         real_path=$(cd "$(dirname "$full_path")" && pwd)/$(basename "$full_path") || true
@@ -360,7 +360,7 @@ echo "=========================================="
 # A matching directory also protects its contents.
 # A leading or internal slash anchors a rule to the project root.
 matches_cleanupignore() {
-    local path=${1#"$TARGET_DIR"/} rule=$2 anchored=false
+    local path=${1#"$real_target"/} rule=$2 anchored=false
     path=${path#./}
     if [[ $rule == */ ]]; then
         if [[ $path != */ && ! -d "$TARGET_DIR/$path" ]]; then
