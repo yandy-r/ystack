@@ -247,10 +247,21 @@ fi
 check_worktree_opt_out() {
   local validator=$1 draft=$2 mode=$3 result
   printf '\n~~~md\n## Worktree Setup\n~~~\n' >>"$draft"
+  cat >>"$draft" <<'EXAMPLE'
+
+- ~~~md
+  ## Worktree Setup
+  ~~~
+EXAMPLE
   if ! bash "$validator" "$draft" "--store=$mode" --no-worktree >/dev/null; then
     bad "clean opt-out draft rejected ($mode)"
   fi
-  printf '\n## Worktree Setup\n' >>"$draft"
+  cat >>"$draft" <<'SECTION'
+
+```git worktree add```
+
+## Worktree Setup
+SECTION
   if ! bash "$validator" "$draft" "--store=$mode" >/dev/null; then
     bad "default worktree rejected ($mode)"
   fi

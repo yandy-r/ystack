@@ -108,7 +108,8 @@ Process each task from Step-by-Step Tasks in order:
 2. Read the MIRROR reference source before writing code and understand the convention.
 3. Implement following the pattern exactly, applying GOTCHA warnings and specified IMPORTS.
 4. After every file change run the Phase 0 type-check. Fix errors before the next file.
-5. Once this task passes validation, move its tracked Linear issue to `completed` before printing `[done] Task N: [task name] — complete` or starting the next task. On failure leave it started and follow the failure rule in `references/linear-sync.md`.
+5. Run this task’s `VALIDATE` check. If it or the Phase 0 type-check fails, leave the tracked issue started and follow the failure rule in `references/linear-sync.md`. Do not advance until both pass.
+6. After both checks pass, move the tracked Linear issue to `completed` before printing `[done] Task N: [task name] — complete` or starting the next task.
 
 Repeat both transitions for each tracked task. Never defer them to the final report. If offline, record each failed transition immediately in order per `references/linear-sync.md`.
 

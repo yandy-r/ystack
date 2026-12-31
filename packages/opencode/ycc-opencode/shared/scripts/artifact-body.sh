@@ -81,18 +81,33 @@ artifact_text() {
 # Match a plan heading, ignoring Markdown examples inside fenced code.
 artifact_has_worktree_setup() {
   awk '
-    /^ ? ? ?(```|~~~)/ {
+    {
       line = $0
-      sub(/^ +/, "", line)
-      if (!fence) {
-        match(line, /^`+|^~+/)
-        fence = substr(line, 1, RLENGTH)
-      } else if (index(line, fence) == 1 && line ~ /^(`+|~+)[[:space:]]*$/) {
-        fence = ""
+      if (listIndent && line ~ /[^[:space:]]/) {
+        if (match(line, /^ */) && RLENGTH >= listIndent)
+          line = substr(line, listIndent + 1)
+        else
+          fence = listIndent = ""
       }
-      next
+      if (fence) {
+        sub(/^ ? ? ?/, "", line)
+        if (index(line, fence) == 1 && line ~ /^(`+|~+)[[:space:]]*$/)
+          fence = listIndent = ""
+        next
+      }
+      if (match(line, /^ ? ? ?([-+*]|[0-9]+[.)]) +/)) {
+        listIndent = RLENGTH
+        line = substr(line, listIndent + 1)
+      }
+      sub(/^ ? ? ?/, "", line)
+      if (match(line, /^````*|^~~~~*/)) {
+        marker = substr(line, 1, RLENGTH)
+        if (marker ~ /^~/ || index(substr(line, length(marker) + 1), "`") == 0)
+          fence = marker
+      }
+      if (!fence) listIndent = ""
+      if (line ~ /^##[[:blank:]]+Worktree Setup([[:space:]]+#+)?[[:space:]]*$/) found = 1
     }
-    !fence && /^ ? ? ?##[[:blank:]]+Worktree Setup([[:space:]]+#+)?[[:space:]]*$/ { found = 1 }
     END { exit !found }
   '
 }

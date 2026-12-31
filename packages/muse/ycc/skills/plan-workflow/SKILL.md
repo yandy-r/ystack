@@ -109,7 +109,7 @@ Parse and strip `--store=local|linear` before selecting the feature name. Set `S
    feature_dir="$(bash "${HOME}/.local/share/ycc/muse/ycc/ycc-shared/scripts/resolve-artifact-store.sh" ${STORE_FLAG} --ensure --kind=feature-dir --slug="[feature-name]")"
    ```
 
-Then use Lookup/Load to populate missing cached inputs before state detection. For each document that will be written (research, shared, plan), if document identity is missing (or the plan has no task identity), follow **Planning skills** Lookup steps 3–6 and Load any hit before dispatch or writing; preserve identity and resolve Conflict on replacement. Local mode keeps `PLANS_DIR/<feature>/`; linear mode uses `.ycc/artifacts/<feature>/` with research in `research/`. Dry runs only resolve paths, never ensure or Load. Retain the printed mode and absolute paths across tool calls. See "Monorepo Support" below.
+For Linear plan generation with `--no-worktree`, apply the artifact-store.md **Opt-out replay guard** before any plan Lookup/Load. Then use Lookup/Load to populate missing cached inputs before state detection. For each document that will be written (research, shared, plan), if document identity is missing (or the plan has no task identity), follow **Planning skills** Lookup steps 3–6 and Load any hit before dispatch or writing; preserve identity and resolve Conflict on replacement. Local mode keeps `PLANS_DIR/<feature>/`; linear mode uses `.ycc/artifacts/<feature>/` with research in `research/`. Dry runs only resolve paths, never ensure or Load. Retain the printed mode and absolute paths across tool calls. See "Monorepo Support" below.
 
 ### Step 3: Run State Detection
 
@@ -368,7 +368,7 @@ Read `~/.local/share/ycc/muse/ycc/skills/plan-workflow/references/plan-structure
 
 ### Step 26: Generate parallel-plan.md
 
-Create `${parallel_plan_file}` following the template exactly. Required sections: Title & Overview (3-4 information-dense sentences); Critically Relevant Files and Documentation; Implementation Plan with Phases and Tasks; Advice section.
+For local `--no-worktree`, retain the final path as `PLAN_DEST`, then set `parallel_plan_file` to a unique temporary sibling via `mktemp`. Substitute this draft path for every plan read in validator prompts through Step 31A. Create `${parallel_plan_file}` following the template exactly. Required sections: Title & Overview (3-4 information-dense sentences); Critically Relevant Files and Documentation; Implementation Plan with Phases and Tasks; Advice section.
 
 **Worktree annotations**: follow the "Worktree Annotations" section of `references/plan-structure.md` — read when annotating the plan (default `WORKTREE_MODE=true`; omit annotations and the prompt directive entirely when `--no-worktree` was passed). Team mode additionally cross-references `agent-team-dispatch.md` §7 for shared-worktree team dispatch: all parallel teammates operate against the same feature worktree path, not separate per-task paths.
 
@@ -422,7 +422,7 @@ After all fixes, run once on the final artifact (before visual/completion). Reta
 ~/.local/share/ycc/muse/ycc/skills/plan-workflow/scripts/validate-workflow-plan.sh "${parallel_plan_file}" ${STORE_FLAG} ${WORKTREE_FLAG}
 ```
 
-Fix any structural errors it reports (missing `### Phase` is an error); do not proceed until it exits 0.
+Fix any structural errors it reports (missing `### Phase` is an error); do not proceed until it exits 0. Only then atomically rename the local opt-out draft to `PLAN_DEST` and restore `parallel_plan_file` to that path. On abort discard only the temporary draft.
 
 In linear mode, follow artifact-store.md section **Planning skills** to Save the validated `parallel-plan` document and create/update task sub-issues with `blocks` relations mirroring dependency batches. Analysis files are not saved to Linear.
 

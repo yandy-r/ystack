@@ -293,7 +293,7 @@ OUT="$(bash "../../shared/scripts/resolve-artifact-store.sh" ${STORE_FLAG} --ens
 mkdir -p "$(dirname "$OUT")"
 ```
 
-Before writing in linear mode, follow artifact-store.md **Planning skills**: if document or task identity is missing, run Lookup steps 3–6 and Load any hit, preserving identity and using Conflict for replacement. Write progressively to this same absolute `$OUT`; use it throughout validation, visualization, and handoff, never a second destination.
+In linear mode apply the artifact-store.md **Opt-out replay guard** before plan Lookup/Load, then follow **Planning skills**: if document or task identity is missing, run Lookup steps 3–6 and Load any hit, preserving identity and using Conflict for replacement. For local `--no-worktree`, retain the resolved destination as `PLAN_DEST` and set `OUT` to a unique temporary sibling via `mktemp`. Use this draft for all chunks, fixes and validation.
 
 ### Step 1: Read the template
 
@@ -370,7 +370,7 @@ Include a brief note in the report: "Plan validated with N warning(s) — see va
 
 **Do NOT loop more than once.** One fix pass maximum.
 
-With `--no-worktree`, require a passing validation before Save, even after the one fix pass. After the validation/fix pass, Save the final `$OUT` in linear mode through artifact-store.md **Planning skills**, including its task sub-issues and dependency relations. Preserve existing identity frontmatter while editing. Local mode stops after the file write and validation.
+With `--no-worktree`, require a passing validation before publication, even after the one fix pass. On failure discard only the temporary local draft and stop. On success atomically rename the local opt-out draft to `PLAN_DEST` and restore `OUT` to that path before handoff. After the validation/fix pass, Save the final `$OUT` in linear mode through artifact-store.md **Planning skills**, including its task sub-issues and dependency relations. Preserve existing identity frontmatter while editing. Local mode stops after the file write and validation.
 
 ---
 

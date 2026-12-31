@@ -7,7 +7,7 @@ Canonical rules: `~/.config/opencode/shared/references/artifact-store.md` **Impl
 
 ## Phase 3 status sync
 
-- Sequential (Path A): before each task, its issue → `started` when `backlog`/`unstarted`/`triage`; after that task's Phase 0 type-check passes, its issue → `completed`.
+- Sequential (Path A): before each task, its issue → `started` when `backlog`/`unstarted`/`triage`; only after both the Phase 0 type-check and that task's `VALIDATE` check pass, its issue → `completed`.
 - Parallel/team: at batch dispatch, every task issue in the batch → `started` (same guard); after the between-batch validation (type-check + affected tests) passes, every issue in that batch → `completed`.
 - Failure (task or batch): leave the issue `started`; add one comment with the task id, the failing check, and a short excerpt — never secrets or full logs.
 - Re-run: a task whose issue is already `completed` is treated as done and skipped; a `canceled` issue's task is skipped as removed. Print both in the summary. A task with no issue still runs; list it as untracked in the report and suggest re-saving the plan with its planning skill.
