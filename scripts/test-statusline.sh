@@ -21,6 +21,7 @@ line=$("$script" <<< "$input")
 
 git init -q -b process process
 cd process
+git -c user.name=Test -c user.email=test@example.org commit -q --allow-empty -m initial
 mkdir "$repo/src"
 touch "$repo/untracked"
 line=$("$script" <<< "$(jq -n --arg cwd "$repo/src" '{cwd: $cwd}')")
