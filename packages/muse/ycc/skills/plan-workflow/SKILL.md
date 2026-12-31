@@ -69,13 +69,11 @@ See `~/.local/share/ycc/muse/ycc/ycc-shared/references/visual-mode.md` for the c
 Set `AGENT_TEAM_MODE=true` if `--team`; set each of `RESEARCH_ONLY` / `PLAN_ONLY` / `NO_CHECKPOINT` / `OPTIMIZED` / `DRY_RUN` from its flag. `VISUAL_MODE` and `WORKTREE_MODE`:
 
 ```bash
-# Default ON; pass --no-worktree to opt out. --worktree accepted as legacy no-op.
 WORKTREE_MODE=true
-case " $ARGUMENTS " in
-  *" --no-worktree "*) WORKTREE_MODE=false ;;
-esac
 WORKTREE_FLAG=""
-if [[ "$WORKTREE_MODE" == false ]]; then WORKTREE_FLAG=--no-worktree; fi
+case " $ARGUMENTS " in
+  *" --no-worktree "*) WORKTREE_MODE=false; WORKTREE_FLAG=--no-worktree ;;
+esac
 ARGUMENTS="${ARGUMENTS//--no-worktree/}"
 ARGUMENTS="${ARGUMENTS//--worktree/}"  # legacy no-op
 
@@ -418,9 +416,7 @@ Fix issues: correct invalid file paths, resolve circular dependencies, add missi
 
 ### Step 31A: Validate Final Plan Structure
 
-After all fixes, run once on the final artifact (before visual/completion):
-
-Retain `WORKTREE_FLAG` from parsing (`--no-worktree` when disabled, empty otherwise) for every validation attempt. With `--no-worktree`, remove any `## Worktree Setup` section including its contents from the draft before the first Save. Stop without saving or creating task issues if the opt-out check still fails.
+After all fixes, run once on the final artifact (before visual/completion). Retain `WORKTREE_FLAG` from parsing (`--no-worktree` when disabled, empty otherwise) for every validation attempt. With `--no-worktree`, remove any `## Worktree Setup` section including its contents from the draft before the first Save. Stop without saving or creating task issues if the opt-out check still fails.
 
 ```bash
 ~/.local/share/ycc/muse/ycc/skills/plan-workflow/scripts/validate-workflow-plan.sh "${parallel_plan_file}" ${STORE_FLAG} ${WORKTREE_FLAG}

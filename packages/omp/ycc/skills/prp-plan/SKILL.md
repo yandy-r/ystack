@@ -46,13 +46,11 @@ case " $ARGUMENTS " in
   *" --store=local "*) STORE_FLAG=--store=local ;;
 esac
 if [ -n "$STORE_FLAG" ]; then ARGUMENTS="${ARGUMENTS//$STORE_FLAG/}"; fi
-# Default ON; pass --no-worktree to opt out. --worktree accepted as legacy no-op.
 WORKTREE_MODE=true
-case " $ARGUMENTS " in
-  *" --no-worktree "*) WORKTREE_MODE=false ;;
-esac
 WORKTREE_FLAG=""
-if [[ "$WORKTREE_MODE" == false ]]; then WORKTREE_FLAG=--no-worktree; fi
+case " $ARGUMENTS " in
+  *" --no-worktree "*) WORKTREE_MODE=false; WORKTREE_FLAG=--no-worktree ;;
+esac
 ARGUMENTS="${ARGUMENTS//--no-worktree/}"
 ARGUMENTS="${ARGUMENTS//--worktree/}"  # legacy no-op
 
@@ -349,9 +347,7 @@ Follow `skill://ycc-shared/references/worktree-strategy.md` for the full naming 
 
 ## Phase 6.5 — VALIDATE
 
-After writing the plan file, run the structural validator:
-
-Retain `WORKTREE_FLAG` from parsing (`--no-worktree` when disabled, empty otherwise) for every validation attempt. With `--no-worktree`, remove any `## Worktree Setup` section including its contents from the draft before the first Save. Stop without saving or creating task issues if the opt-out check still fails.
+After writing the plan file, run the structural validator. Retain `WORKTREE_FLAG` from parsing (`--no-worktree` when disabled, empty otherwise) for every validation attempt. With `--no-worktree`, remove any `## Worktree Setup` section including its contents from the draft before the first Save. Stop without saving or creating task issues if the opt-out check still fails.
 
 ```bash
 skill://prp-plan/scripts/validate-prp-plan.sh "$OUT" ${WORKTREE_FLAG}
