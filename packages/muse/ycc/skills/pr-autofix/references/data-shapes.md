@@ -10,7 +10,7 @@ Structures passed between `pr-autofix` phases: fetcher JSONL record, in-memory p
 {
   "source": "review_thread | issue_comment",
   "thread_id": "PRRT_kw...", // null for issue_comment
-  "comment_id": 12345,
+  "comment_id": 12345, // REST databaseId of the root review comment or issue comment
   "comment_node_id": "PRRC_kw... | IC_kw...", // set for both sources (used for reactions)
   "author_login": "coderabbitai[bot]",
   "is_bot": true,
@@ -30,7 +30,7 @@ Materialize with `cat "$JSONL_FILE" | jq -s '.'`.
 ```
 plan = [
   { idx: 1, decision: "Apply",  thread_id, comment_id, path, line, body, author_login },
-  { idx: 2, decision: "Skip",   reason: "Not in scope for this PR", thread_id, ... },
+  { idx: 2, decision: "Skip",   reason: "Not in scope for this PR", thread_id, comment_id, ... },
   { idx: 3, decision: "Defer",  thread_id: null, ... },
   ...
 ]
@@ -46,6 +46,7 @@ COMMENT:
   Line:          <line>
   Source:        review_thread | issue_comment
   Thread ID:     <thread_id or "(top-level, no thread)">
+  Comment ID:    <comment_id>
   Sanitized body: |
     <sanitized body text — multi-line>
 
@@ -56,9 +57,9 @@ PROJECT TYPE-CHECK COMMAND: <detected typecheck cmd | SKIP (none detected)>
 
 ```
 COMMENTS (same file `<path>`, sorted by line DESCENDING):
-  1. Author=<a1> Severity=<s1> Line=<L1>
+  1. Author=<a1> Severity=<s1> Line=<L1> CommentID=<comment_id_1>
      Sanitized body: <multi-line>
-  2. Author=<a2> Severity=<s2> Line=<L2>
+  2. Author=<a2> Severity=<s2> Line=<L2> CommentID=<comment_id_2>
      Sanitized body: <multi-line>
   ...
 
