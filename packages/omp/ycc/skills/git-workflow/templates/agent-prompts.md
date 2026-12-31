@@ -84,7 +84,8 @@ in the body. Skip feature docs for simple fixes unless behavior changes.
 List affected endpoints and before/after examples. Update the relevant
 `docs/api/[endpoint-or-group].md` for public contract changes. Consider
 feature docs for significant changes. Choose `feat` or `fix` by impact.
-Include a `BREAKING CHANGE:` footer and migration steps for incompatibilities.
+For incompatible changes, update feature docs, include migration steps and
+add a `BREAKING CHANGE:` footer.
 
 ### Refactoring
 
@@ -93,6 +94,7 @@ Skip feature docs and `CLAUDE.md` for internal restructuring.
 
 ### Security Pattern Introduction
 
-Use `feat` for a new security feature. Document requirements in
+Use `feat` for a new security feature. Document the strategy, requirements,
+configuration and examples in
 `docs/architecture/security.md`. Consider `[directory]/CLAUDE.md` only
 for a critical local rule. Keep it under 50 lines and never edit the root.

@@ -26,12 +26,13 @@ when one exists. Replace placeholders and retain required evidence.
 ```markdown
 ## Summary
 
-[Explain the problem, change and impact in 2–4 sentences.]
+[Explain the problem, approach, impact and trade-offs in 2–4 sentences.]
 
 ## Changes
 
 - [Group by feature or area. Explain what changed and why.]
-- [Call out configuration, dependencies, deployment or database migrations.]
+- [Identify significant removals, refactors and dependency changes.]
+- [Call out configuration, deployment or database migrations.]
 
 ## Documentation
 
