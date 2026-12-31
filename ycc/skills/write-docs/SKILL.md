@@ -261,13 +261,19 @@ Mode: [update|fresh]
 
 ### Step 8: Generate Documentation Index
 
-After agents complete, run:
+After agents complete, preview the proposed index on stdout:
 
 ```bash
-"${CLAUDE_PLUGIN_ROOT}/skills/write-docs/scripts/generate-doc-index.sh" docs > docs/README.md.tmp && mv docs/README.md.tmp docs/README.md
+"${CLAUDE_PLUGIN_ROOT}/skills/write-docs/scripts/generate-doc-index.sh" docs
 ```
 
-The script prints the index to stdout. Write it to a temporary file first, so the scan never sees a truncated `docs/README.md`, then move it into place. The index has:
+After the generator succeeds, apply the first matching rule:
+
+- **`--dry-run`**: Show the proposed changes without writing any files.
+- **Missing `docs/README.md` or explicit `--fresh`**: Write the generated index to `docs/README.md`.
+- **Existing `docs/README.md` (default or `--update`)**: Merge new or changed links by hand, preserving the existing prose and structure. Never replace the file with the generated index.
+
+The index has:
 
 - Quick links to main sections
 - Complete navigation tree
