@@ -204,7 +204,7 @@ validate_findings protected $'package.json\n### node_modules/x/y.js\n### certs/s
 assert_eq "protected: rejected" 1 "$RC"
 assert_contains "protected: manifest" "Protected file found in removal list: package.json" "$OUT"
 assert_contains "protected: dependency" "Protected directory found in removal list: node_modules" "$OUT"
-assert_contains "protected: key" "VIOLATION: Key file" "$OUT"
+assert_contains "protected: key" "VIOLATION: Security-sensitive file" "$OUT"
 validate_findings key 'certs/server.key'
 assert_eq "key alone: rejected" 1 "$RC"
 validate_findings safe 'old files/monkey.tmp'
@@ -229,6 +229,25 @@ RC=0
 OUT="$(cd "$t" && "${REPO_ROOT}/ycc/skills/clean/scripts/validate-safety.sh" ./.cleanup-analysis/cleanup-report.md)" || RC=$?
 assert_eq "absolute finding: cleanup blocked" 1 "$RC"
 assert_contains "absolute finding: rooted rule" "Custom protected item found in removal list: /keep/" "$OUT"
+
+# --- 11. enforce the safety reference independently of .cleanupignore (YAN-3850) ---
+for candidate in .env app/.env.local .envrc Gemfile lib/composer.json poetry.lock \
+  src/vite.config.ts .github/workflows/build.yml app/.cache/item bin certs/server.pem \
+  db/archive.sqlite3 app/credentials.yml; do
+  validate_findings "policy-${candidate//\//-}" "$candidate"
+  assert_eq "$candidate alone: blocked" 1 "$RC"
+done
+validate_findings lookalikes $'some.env.txt\n### Gemfile.old\n### composerXjson\n### xcache/file\n### bin-old/a\n### docs/build.yml\n### .github/workflows/sub/test.yml'
+assert_eq "policy: near misses allowed" 0 "$RC"
+
+# A broken bundle must never silently fall back to an empty policy.
+mkdir -p "$SCRATCH/skill/scripts" "$SCRATCH/skill/references"
+cp "$REPO_ROOT/ycc/skills/clean/scripts/validate-safety.sh" "$SCRATCH/skill/scripts/"
+printf '%s\n' '```text' 'directory tmp/' 'file Gemfile' '```' >"$SCRATCH/skill/references/safety-config.md"
+RC=0
+OUT="$("$SCRATCH/skill/scripts/validate-safety.sh" "$SCRATCH/lookalikes/.cleanup-analysis/cleanup-report.md")" || RC=$?
+assert_eq "policy: incomplete list blocks cleanup" 1 "$RC"
+assert_contains "policy: explains invalid configuration" "Invalid cleanup safety policy" "$OUT"
 
 if [[ "$FAILED" -ne 0 ]]; then
   echo "test-clean-report.sh: FAILED" >&2
