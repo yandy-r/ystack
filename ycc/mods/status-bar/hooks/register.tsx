@@ -36,6 +36,11 @@ const view = atom({ plugin: 'status-bar', key: 'view' } as const, 'full' as BarV
 
 const VIEWS: readonly BarView[] = ['full', 'compact', 'hidden']
 
+const setView = async ($: EngineInterface, mode: BarView): Promise<void> => {
+  await update($, view, () => mode)
+  await $.store.set(VIEW_STORE_KEY, mode)
+}
+
 /**
  * Pulls the status line's figures, and /context's categories (a local
  * estimate, no token-count request), into state, and mirrors a one-liner to
@@ -145,14 +150,13 @@ export const register: Register = on => {
 
   on('command.run', { command: 'status-bar' }, async ($, e) => {
     const arg = e.args.trim().toLowerCase()
-    const setView = async (v: BarView) => {
-      await update($, view, () => v)
-      await $.store.set(VIEW_STORE_KEY, v)
+    const selectView = async (v: BarView) => {
+      await setView($, v)
       return { text: `Status bar: ${v}.` }
     }
-    if (arg === 'full' || arg === 'show') return setView('full')
-    if (arg === 'compact') return setView('compact')
-    if (arg === 'hide' || arg === 'hidden') return setView('hidden')
+    if (arg === 'full' || arg === 'show') return selectView('full')
+    if (arg === 'compact') return selectView('compact')
+    if (arg === 'hide' || arg === 'hidden') return selectView('hidden')
     if (arg === 'reset') {
       await update($, calls, () => [])
       await update($, tallies, () => [])
@@ -271,9 +275,9 @@ export const register: Register = on => {
           key="mode"
           plain
           label={mode === 'full' ? '▴' : '▾'}
-          onPress={() => update($, view, v => (v === 'full' ? 'compact' : 'full'))}
+          onPress={() => setView($, mode === 'full' ? 'compact' : 'full')}
         />
-        <Button key="hide" plain label="×" onPress={() => update($, view, () => 'hidden')} />
+        <Button key="hide" plain label="×" onPress={() => setView($, 'hidden')} />
       </Box>
     )
     if (mode === 'compact') return header
