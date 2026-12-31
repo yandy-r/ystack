@@ -43,8 +43,7 @@
 #   - release    runs every scripts/test-release-*.sh (release-model state scripts,
 #                RELEASING.md template, signal collector)
 #   - mods       validates the Claude Code mods under ycc/mods and their marketplace
-#   - practices  ratchets skill/agent/rule authoring practices against
-#                scripts/practices-baseline.json (unit tests + validator + optional
+#   - practices  checks skill/agent/rule authoring practices (unit tests + validator + optional
 #                `claude plugin validate`) and checks standalone agent references
 #   - scope      tests the changed-path -> target mapping behind --changed
 #   - types      tests the mypy runner selection (scripts/test-validate-types.sh), then runs
@@ -448,7 +447,7 @@ run_target() {
             python3 "${REPO_ROOT}/scripts/test_validate_practices.py" || fail "test_validate_practices.py"
             echo "== validate: standalone agent references =="
             python3 "${REPO_ROOT}/scripts/test_standalone_agent_references.py" || fail "test_standalone_agent_references.py"
-            echo "== validate: practices ratchet =="
+            echo "== validate: practices check =="
             "${REPO_ROOT}/scripts/validate-practices.sh" || fail "validate-practices.sh"
             ;;
         json)

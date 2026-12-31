@@ -308,7 +308,7 @@ Run `./scripts/sync.sh --help` for the valid `--only` targets.
 - `config` tests managed-config merge and the `install.sh` sync CLI.
 - `release` runs `scripts/test-release-*.sh`.
 - `mods` checks the Claude Code mods under `ycc/mods`.
-- `practices` checks the authoring ratchet in `scripts/practices-baseline.json`.
+- `practices` fails on any authoring violation in skills, agents, or rules.
 - `scope` checks the changed-path mapping behind `--changed`.
 - `types` runs `mypy --strict` over the modules listed in `pyproject.toml` `[tool.mypy]`, with mypy pinned in `scripts/requirements-mypy.txt` (installed by CI; locally a matching `python3 -m mypy` or `uvx`).
 

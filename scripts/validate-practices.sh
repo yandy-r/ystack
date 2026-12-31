@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Run the practices ratchet and optional Claude plugin validation.
+# Run the practices check and optional Claude plugin validation.
 # PRACTICES_ROOT overrides the repository root for isolated fixture checks.
 set -euo pipefail
 
@@ -10,7 +10,6 @@ for required in \
     "${SCRIPT_DIR}/validate_practices.py" \
     "${SCRIPT_DIR}/practices_parse.py" \
     "${SCRIPT_DIR}/practices_rules.py" \
-    "${REPO_ROOT}/scripts/practices-baseline.json" \
     "${REPO_ROOT}/ycc"; do
     if [[ ! -e "${required}" ]]; then
         echo "validate-practices.sh: required input missing: ${required}" >&2

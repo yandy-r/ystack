@@ -87,7 +87,7 @@ See [Install Guides](docs/install/README.md) for install options and the
 | `./scripts/validate.sh --only antigravity`                    | Antigravity drift, generator and installer tests                    |
 | `./scripts/sync.sh --only muse`                               | Regenerate Muse Code plugins (`packages/muse`)                      |
 | `./scripts/validate.sh --only muse`                           | Muse drift, generator, live `muse plugins validate`, installer      |
-| `./scripts/validate.sh --only practices`                      | Authoring ratchet, including `.claude/rules` `paths` frontmatter    |
+| `./scripts/validate.sh --only practices`                      | Authoring checks, including `.claude/rules` `paths` frontmatter     |
 | `./scripts/validate.sh --only types`                          | `mypy --strict` over pyproject.toml `[tool.mypy]` files             |
 | `python3 scripts/test_validate_practices.py`                  | Authoring-validator regression tests                                |
 | `./scripts/install-shellcheck.sh`                             | Install the pinned ShellCheck matching CI                           |
