@@ -50,7 +50,8 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import urlencode, urlsplit, urlunsplit
 
-from generate_package_common import PackageOutput, Payload, json_payload, native_entries, read_json
+from generate_package_common import PackageOutput, json_payload, native_entries, read_json
+from generate_package_common import Payload as Payload
 from generate_package_common import native_version as shared_version
 from generate_tree_common import report_drift
 from mcp_secret_audit import audit_no_secret_literals, load_mcp_config
