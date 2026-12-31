@@ -13,14 +13,15 @@ body:
     id: category
     attributes:
       label: Feature Category
-      description: 'What area does this feature relate to? Customize these options for your project.'
+      description: 'Which part of ystack would this feature change?'
       options:
-        - Core Functionality
-        - Developer Experience
-        - Performance
+        - Skills and commands
+        - Agents and orchestration
+        - Installation and upgrades
+        - Runtime compatibility
+        - Hooks, rules, and MCP servers
+        - Bundle generation and validation
         - Documentation
-        - Build / Packaging
-        - CLI / Arguments
         - Other
     validations:
       required: true
