@@ -25,7 +25,7 @@ Context injection is one scoped helper call: no `pwd`, `head`, `2>/dev/null`, or
 | -------------------------------------------------------------- | ------------------------------------------------------------------------------- | ---------------------------------------- |
 | `--dry-run`                                                    | Preview every planned file; make no writes                                      | `ycc:formatters --dry-run`               |
 | `--force`                                                      | Overwrite existing tool configs / aliases / docs without prompting              | `ycc:formatters --force`                 |
-| `--yes`                                                        | Non-interactive; keep existing files on conflict                                | `ycc:formatters --yes`                   |
+| `--yes`                                                        | Keep existing files unless forced or syncing listed regular files               | `ycc:formatters --yes`                   |
 | `--sync`                                                       | Refresh manifest-listed files and prune stale managed files                     | `ycc:formatters --sync`                  |
 | `--copy`                                                       | Install bundle without pruning (default when no manifest exists)                | `ycc:formatters --copy`                  |
 | `--ci`                                                         | Also emit `.github/workflows/lint.yml` and `.github/workflows/lint-autofix.yml` | `ycc:formatters --ci`                    |

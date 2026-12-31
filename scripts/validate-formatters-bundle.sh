@@ -115,6 +115,8 @@ done
 (
   mkdir -p "$tmp_root/sync/scripts"
   cd "$tmp_root/sync"
+  "$STYLE_SCRIPT" init --copy --shell --yes --dry-run >/dev/null
+  [[ ! -e scripts/.style-bundle-manifest ]]
   printf 'local\n' > scripts/lint.sh
   "$STYLE_SCRIPT" init --copy --shell --yes >/dev/null
   printf 'old\n' > scripts/style.sh
@@ -135,6 +137,13 @@ done
   "$STYLE_SCRIPT" init --sync --shell --yes --force >/dev/null
   cmp "$BUNDLE_ROOT/lint.sh" scripts/lint.sh
   grep -Fxq lint.sh scripts/.style-bundle-manifest
+  ./scripts/style.sh init --copy --force --shell --yes >/dev/null
+  mv scripts/lint.sh local-lint.sh
+  printf 'custom\n' > local-lint.sh
+  ln -s ../local-lint.sh scripts/lint.sh
+  "$STYLE_SCRIPT" init --sync --shell --yes >/dev/null
+  [[ -L scripts/lint.sh ]]
+  grep -qx custom local-lint.sh
 )
 
 # An existing Python project must not stop the remaining setup phases.

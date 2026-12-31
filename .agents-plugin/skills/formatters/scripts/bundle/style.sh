@@ -1010,6 +1010,7 @@ copy_file_with_policy() {
   fi
 
   mkdir -p "$(dirname "$dest")"
+  [[ "$src" -ef "$dest" ]] && return 0
   cp "$src" "$dest" || return 1
   if [[ "$action" == "overwrite" ]]; then
     print_info "Overwrote: $dest"
@@ -1123,7 +1124,8 @@ install_managed_bundle() {
     esac
   done
 
-  write_bundle_manifest "$bundle_dir" "$dry_run" "${managed[@]}"
+  # Bash before 4.4 treats an empty array as unset under nounset.
+  write_bundle_manifest "$bundle_dir" "$dry_run" ${managed[@]+"${managed[@]}"}
   return "$exit_code"
 }
 

@@ -113,6 +113,6 @@ Run `ycc:formatters --hooks` to wire a pre-commit hook that formats and lints on
 
 ### Advanced
 
-- **Upgrade the bundle**: re-run `ycc:formatters --sync` from Claude Code. This replaces local edits to files listed in `scripts/.style-bundle-manifest` and removes stale managed files.
+- **Upgrade the bundle**: re-run `ycc:formatters --sync` from Claude Code. Sync replaces local edits to regular files listed in `scripts/.style-bundle-manifest` and removes stale managed files. With `--yes`, it keeps symlinks at current bundle paths unless you pass `--force`.
 - **Ignore paths**: add entries to `.prettierignore`, `.markdownlintignore`, `.gitignore`, or tool-native ignore keys (`ruff exclude`, `biome files.ignore`, `.golangci.yml issues.exclude-rules`).
 - **Modified-only mode** reads `git diff --name-only HEAD` — untracked files are included when `scripts/lib/modified-files.sh` sees them with `git status --porcelain`.
