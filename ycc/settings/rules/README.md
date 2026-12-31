@@ -23,9 +23,11 @@ native global instruction files:
 
 Codex also supports `AGENTS.override.md` and a custom `CODEX_HOME`; this installer
 uses the default home path and does not alter overrides. Its `default.rules` link
-is a separate command-approval policy, not an instruction file. Cursor file-based
-user-global provisioning is unsupported/unverified by the official docs; the
-`rules` step prints manual settings instructions without creating global files.
+is a separate command-approval policy, not an instruction file.
+
+Configure Cursor User Rules in Settings → Customize → Rules. The Cursor
+`rules` intent registers the marketplace and prompts you to install `ycc-rules`
+through `/plugins`. It does not create a user-global rules file.
 Project `.cursor/rules/` and repository `AGENTS.md` are separate scopes.
 
 Older installs linked `~/.claude/AGENTS.md`, `~/.codex/CLAUDE.md`, and both filenames

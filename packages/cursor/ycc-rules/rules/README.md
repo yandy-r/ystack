@@ -45,10 +45,13 @@ nonobvious constraint. Detailed guidance belongs in skills, not duplicate rules.
 
 ## Installation and loading
 
-`./install.sh install --target cursor` generates and mirrors the bundle, including
-rules, to `~/.cursor/rules/`. That is the installer's destination, **not a verified
-native user-global rule-loading surface**. Cursor user-global rules are configured
-in Cursor Settings. For file-based project rules, copy the desired generated
+Run `./install.sh sync --target cursor --intent rules` to register the published
+`ycc` marketplace. If the `agent` CLI is missing, add the marketplace in the IDE
+using the URL the installer prints. Open `/plugins` in Cursor, choose the `ycc`
+marketplace, and install `ycc-rules`. The installer does not copy rules to
+`~/.cursor/rules/`. Configure personal User Rules in Cursor Settings.
+
+For file-based project rules, copy the desired generated
 folders to the project's `.cursor/rules/`:
 
 ```bash
