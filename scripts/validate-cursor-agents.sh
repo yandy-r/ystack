@@ -1,12 +1,14 @@
 #!/usr/bin/env bash
-# Ensure packages/cursor/ycc/agents matches generator output and has no banned Claude-only residue.
+# Check Cursor agents policy. cursor-native checks package drift.
 set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 AGENTS_DIR="${REPO_ROOT}/packages/cursor/ycc/agents"
 
-echo "== Sync check (generator --check) =="
-python3 "${REPO_ROOT}/scripts/generate_cursor_agents.py" --check
+if [[ ! -d "$AGENTS_DIR" ]]; then
+  echo "Missing $AGENTS_DIR. Run ./scripts/sync.sh --only cursor" >&2
+  exit 1
+fi
 
 echo "== Content policy (generated agents) =="
 # Fail if obvious Claude-plugin residue remains in Cursor output
@@ -74,4 +76,4 @@ if errors:
     raise SystemExit(1)
 PY
 
-echo "OK: packages/cursor/ycc/agents is in sync and passes content policy."
+echo "OK: packages/cursor/ycc/agents passes content policy."

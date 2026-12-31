@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """
 Generate Cursor-native agent definitions in packages/cursor/ycc/agents from ycc/agents.
 
@@ -7,18 +6,14 @@ Transforms are deterministic and idempotent. Source of truth: ycc/agents/*.md
 
 from __future__ import annotations
 
-import argparse
-import filecmp
 import json
 import re
-import sys
 from pathlib import Path
 
 from generate_codex_common import fix_mcp_malformed_tokens
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 SRC_DIR = REPO_ROOT / "ycc" / "agents"
-DST_DIR = REPO_ROOT / "packages/cursor/ycc/agents"
 FAST_ALLOWLIST_PATH = REPO_ROOT / "scripts" / "cursor_fast_agents.json"
 MODEL_SETTINGS_PATH = REPO_ROOT / "ycc" / "settings" / "models.json"
 
@@ -199,73 +194,3 @@ def write_all(dry_run: bool, dest: Path) -> list[Path]:
                 print(f"Would remove {orphan.relative_to(REPO_ROOT)} (not in {SRC_DIR.name}/)")
 
     return written
-
-
-def run_check() -> int:
-    """Generate to a temp dir and compare to DST_DIR."""
-    import tempfile
-
-    with tempfile.TemporaryDirectory() as tmp:
-        tpath = Path(tmp)
-        write_all(dry_run=False, dest=tpath)
-        dcmp = filecmp.dircmp(tpath, DST_DIR, ignore=[])
-        diff_files: list[str] = []
-        for name in sorted(set(dcmp.left_list) | set(dcmp.right_list)):
-            if name.startswith("."):
-                continue
-            lf, rf = tpath / name, DST_DIR / name
-            if not lf.is_file() and rf.is_file():
-                diff_files.append(f"extra in repo (remove or regenerate): {name}")
-                continue
-            if lf.is_file() and not rf.is_file():
-                diff_files.append(f"missing in repo: {name}")
-                continue
-            if not lf.is_file() and not rf.is_file():
-                continue
-            if lf.read_bytes() != rf.read_bytes():
-                diff_files.append(f"drift: {name}")
-
-        if diff_files:
-            print(
-                "Cursor agents are out of date. Run: ./scripts/generate-cursor-agents.sh",
-                file=sys.stderr,
-            )
-            for line in diff_files:
-                print(f"  {line}", file=sys.stderr)
-            return 1
-    return 0
-
-
-def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument(
-        "--check",
-        action="store_true",
-        help="Exit 1 if packages/cursor/ycc/agents differs from generator output",
-    )
-    parser.add_argument(
-        "--dry-run",
-        action="store_true",
-        help="Print paths that would be written (no writes)",
-    )
-    args = parser.parse_args()
-
-    if args.check:
-        if not DST_DIR.is_dir():
-            print(
-                f"Missing {DST_DIR}; run generator without --check first.",
-                file=sys.stderr,
-            )
-            sys.exit(1)
-        sys.exit(run_check())
-
-    if args.dry_run:
-        write_all(dry_run=True, dest=DST_DIR)
-        return
-
-    write_all(dry_run=False, dest=DST_DIR)
-    print(f"Wrote {len(list(DST_DIR.glob('*.md')))} files to {DST_DIR}")
-
-
-if __name__ == "__main__":
-    main()

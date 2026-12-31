@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """
 Generate Cursor-native skills under packages/cursor/ycc/skills from ycc/skills.
 
@@ -7,9 +6,7 @@ Transforms are deterministic and idempotent. Source of truth: ycc/skills/
 
 from __future__ import annotations
 
-import argparse
 import re
-import sys
 from pathlib import Path
 
 from generate_codex_common import (
@@ -20,11 +17,10 @@ from generate_codex_common import (
     protect_marked_verbatim_blocks,
     restore_marked_verbatim_blocks,
 )
-from generate_tree_common import check_tree, compare_trees, copy_mode, iter_source_files, should_transform_text
+from generate_tree_common import copy_mode, iter_source_files, should_transform_text
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 SRC_DIR = REPO_ROOT / "ycc" / "skills"
-DST_DIR = REPO_ROOT / "packages/cursor/ycc/skills"
 
 
 # Skill-tree source files copied verbatim into the Cursor bundle. They describe or check
@@ -285,48 +281,3 @@ def prune_orphans(dest: Path, source_rels: set[Path]) -> None:
             next(d.iterdir())
         except StopIteration:
             d.rmdir()
-
-
-def run_check() -> int:
-    return check_tree(
-        "Cursor skills are out of date. Run: ./scripts/generate-cursor-skills.sh",
-        write_tree,
-        DST_DIR,
-        lambda root, target, _: compare_trees(root, target),
-    )
-
-
-def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument(
-        "--check",
-        action="store_true",
-        help="Exit 1 if packages/cursor/ycc/skills differs from generator output",
-    )
-    parser.add_argument(
-        "--dry-run",
-        action="store_true",
-        help="Print paths that would be written (no writes)",
-    )
-    args = parser.parse_args()
-
-    if args.check:
-        if not DST_DIR.is_dir():
-            print(
-                f"Missing {DST_DIR}; run generator without --check first.",
-                file=sys.stderr,
-            )
-            sys.exit(1)
-        sys.exit(run_check())
-
-    if args.dry_run:
-        write_tree(DST_DIR, dry_run=True)
-        return
-
-    write_tree(DST_DIR, dry_run=False)
-    n = sum(1 for _ in DST_DIR.rglob("*") if _.is_file())
-    print(f"Wrote {n} files under {DST_DIR}")
-
-
-if __name__ == "__main__":
-    main()

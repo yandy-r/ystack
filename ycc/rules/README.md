@@ -11,8 +11,8 @@ are not native Cursor hooks.
 After editing sources, regenerate and validate:
 
 ```bash
-./scripts/generate-cursor-rules.sh
-./scripts/validate-cursor-rules.sh
+./scripts/sync.sh --only cursor
+./scripts/validate.sh --only cursor,cursor-native  # content policy and package drift
 ./scripts/sync.sh --only omp       # regenerates packages/omp/ycc-rules
 ```
 

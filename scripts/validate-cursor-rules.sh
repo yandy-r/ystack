@@ -1,15 +1,22 @@
 #!/usr/bin/env bash
-# Ensure packages/cursor/ycc-rules/rules matches generator output and passes policy + frontmatter lint.
+# Check Cursor rules policy. cursor-native checks package drift.
 set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 RULES_DIR="${REPO_ROOT}/packages/cursor/ycc-rules/rules"
 
-echo "== Sync check (generator --check) =="
-python3 "${REPO_ROOT}/scripts/generate_cursor_rules.py" --check
+if [[ ! -d "$RULES_DIR" ]]; then
+  echo "Missing $RULES_DIR. Run ./scripts/sync.sh --only cursor" >&2
+  exit 1
+fi
 
 echo "== Frontmatter lint =="
-python3 "${REPO_ROOT}/scripts/generate_cursor_rules.py" --lint
+(cd "$SCRIPT_DIR" && python3 - <<'PY'
+from generate_cursor_rules import lint_generated_rules
+
+raise SystemExit(bool(lint_generated_rules()))
+PY
+)
 
 echo "== Content policy (generated rules) =="
 BAD=0
@@ -43,4 +50,4 @@ if [[ "$BAD" -ne 0 ]]; then
   exit 1
 fi
 
-echo "OK: packages/cursor/ycc-rules/rules is in sync and passes lint + content policy."
+echo "OK: packages/cursor/ycc-rules/rules passes lint + content policy."
