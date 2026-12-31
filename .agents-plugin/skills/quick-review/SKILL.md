@@ -26,7 +26,7 @@ allowed-tools:
 - Bash(rm -rf /tmp/ycc-quick-review.*)
 - Bash(rm -rf */docs/prps/reviews/.review-scratch/quick-*)
 - Bash(date:*)
-- Bash(~/.agents/ycc-shared/scripts/*.sh:*)
+- Bash(~/.agents/ycc-shared/scripts/resolve-artifact-store.sh:*)
 ---
 
 # Quick Review

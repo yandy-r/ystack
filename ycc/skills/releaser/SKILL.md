@@ -18,8 +18,15 @@ allowed-tools:
   - Bash(node:*)
   - Bash(go:*)
   - Bash(cargo:*)
-  - 'Bash(${CLAUDE_PLUGIN_ROOT}/skills/releaser/scripts/*.sh:*)'
-  - 'Bash(${CLAUDE_PLUGIN_ROOT}/skills/_shared/scripts/*.sh:*)'
+  - 'Bash(${CLAUDE_PLUGIN_ROOT}/skills/releaser/scripts/check-release-branch.sh:*)'
+  - 'Bash(${CLAUDE_PLUGIN_ROOT}/skills/releaser/scripts/detect-project.sh:*)'
+  - 'Bash(${CLAUDE_PLUGIN_ROOT}/skills/releaser/scripts/draft-changelog.sh:*)'
+  - 'Bash(${CLAUDE_PLUGIN_ROOT}/skills/releaser/scripts/publish-release.sh:*)'
+  - 'Bash(${CLAUDE_PLUGIN_ROOT}/skills/_shared/scripts/backport-audit.sh:*)'
+  - 'Bash(${CLAUDE_PLUGIN_ROOT}/skills/_shared/scripts/release-ci-monitor.sh:*)'
+  - 'Bash(${CLAUDE_PLUGIN_ROOT}/skills/_shared/scripts/release-feature-sets.sh:*)'
+  - 'Bash(${CLAUDE_PLUGIN_ROOT}/skills/_shared/scripts/release-state-update.sh:*)'
+  - 'Bash(${CLAUDE_PLUGIN_ROOT}/skills/_shared/scripts/release-state.sh:*)'
   - 'mcp__github__*'
 ---
 

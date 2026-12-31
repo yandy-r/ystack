@@ -17,7 +17,8 @@ allowed-tools:
   - Bash(diff:*)
   - Bash(mktemp:*)
   - Bash(cp:*)
-  - 'Bash(${CLAUDE_PLUGIN_ROOT}/skills/release-model/scripts/*.sh:*)'
+  - 'Bash(${CLAUDE_PLUGIN_ROOT}/skills/release-model/scripts/collect-signals.sh:*)'
+  - 'Bash(${CLAUDE_PLUGIN_ROOT}/skills/release-model/scripts/pointer-targets.sh:*)'
   - 'Bash(${CLAUDE_PLUGIN_ROOT}/skills/_shared/scripts/release-state.sh:*)'
   - 'Bash(${CLAUDE_PLUGIN_ROOT}/skills/_shared/scripts/release-state-update.sh:*)'
   - 'Bash(${CLAUDE_PLUGIN_ROOT}/skills/_shared/scripts/rules-pointer.sh:*)'

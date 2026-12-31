@@ -22,7 +22,9 @@ allowed-tools:
   - Bash(git:*)
   - Bash(du:*)
   - Bash(mktemp:*)
-  - 'Bash(${CURSOR_PLUGIN_ROOT}/skills/clean/scripts/*.sh:*)'
+  - 'Bash(${CURSOR_PLUGIN_ROOT}/skills/clean/scripts/detect-project-type.sh:*)'
+  - 'Bash(${CURSOR_PLUGIN_ROOT}/skills/clean/scripts/generate-report.sh:*)'
+  - 'Bash(${CURSOR_PLUGIN_ROOT}/skills/clean/scripts/validate-safety.sh:*)'
   - 'Bash(${CURSOR_PLUGIN_ROOT}/skills/clean/scripts/*.py:*)'
 ---
 

@@ -22,7 +22,9 @@ allowed-tools:
 - Bash(git:*)
 - Bash(du:*)
 - Bash(mktemp:*)
-- Bash(~/.agents/skills/clean/scripts/*.sh:*)
+- Bash(~/.agents/skills/clean/scripts/detect-project-type.sh:*)
+- Bash(~/.agents/skills/clean/scripts/generate-report.sh:*)
+- Bash(~/.agents/skills/clean/scripts/validate-safety.sh:*)
 - Bash(~/.agents/skills/clean/scripts/*.py:*)
 ---
 

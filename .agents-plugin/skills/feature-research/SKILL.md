@@ -20,8 +20,9 @@ allowed-tools:
 - Bash(cat:*)
 - Bash(test:*)
 - Bash(mkdir:*)
-- Bash(~/.agents/skills/feature-research/scripts/*.sh:*)
-- Bash(~/.agents/ycc-shared/scripts/*.sh:*)
+- Bash(~/.agents/skills/feature-research/scripts/validate-research.sh:*)
+- Bash(~/.agents/skills/feature-research/scripts/validate-spec.sh:*)
+- Bash(~/.agents/ycc-shared/scripts/resolve-artifact-store.sh:*)
 ---
 
 # Feature Research

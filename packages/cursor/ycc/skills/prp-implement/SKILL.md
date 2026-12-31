@@ -33,7 +33,9 @@ allowed-tools:
   - Bash(go:*)
   - Bash(make:*)
   - Bash(curl:*)
-  - 'Bash(${CURSOR_PLUGIN_ROOT}/skills/_shared/scripts/*.sh:*)'
+  - 'Bash(${CURSOR_PLUGIN_ROOT}/skills/_shared/scripts/list-worktrees.sh:*)'
+  - 'Bash(${CURSOR_PLUGIN_ROOT}/skills/_shared/scripts/move-plan-to-worktree.sh:*)'
+  - 'Bash(${CURSOR_PLUGIN_ROOT}/skills/_shared/scripts/resolve-artifact-store.sh:*)'
 ---
 
 # PRP Implement

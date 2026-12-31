@@ -16,8 +16,12 @@ allowed-tools:
   - Bash(jq:*)
   - Bash(chmod:*)
   - Bash(test:*)
-  - 'Bash(${CLAUDE_PLUGIN_ROOT}/skills/formatters/scripts/*.sh:*)'
-  - 'Bash(${CLAUDE_PLUGIN_ROOT}/skills/formatters/scripts/bundle/*.sh:*)'
+  - 'Bash(${CLAUDE_PLUGIN_ROOT}/skills/formatters/scripts/apply-aliases.sh:*)'
+  - 'Bash(${CLAUDE_PLUGIN_ROOT}/skills/formatters/scripts/apply-ci.sh:*)'
+  - 'Bash(${CLAUDE_PLUGIN_ROOT}/skills/formatters/scripts/apply-docs.sh:*)'
+  - 'Bash(${CLAUDE_PLUGIN_ROOT}/skills/formatters/scripts/apply-hooks.sh:*)'
+  - 'Bash(${CLAUDE_PLUGIN_ROOT}/skills/formatters/scripts/profile-style.sh:*)'
+  - 'Bash(${CLAUDE_PLUGIN_ROOT}/skills/formatters/scripts/bundle/style.sh:*)'
 ---
 
 # Formatters Bootstrap

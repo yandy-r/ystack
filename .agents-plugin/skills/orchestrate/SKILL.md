@@ -21,7 +21,7 @@ allowed-tools:
 - Bash(~/.agents/ycc-shared/scripts/setup-worktree.sh:*)
 - Bash(~/.agents/ycc-shared/scripts/list-worktrees.sh:*)
 - Bash(~/.agents/ycc-shared/scripts/prepare-feature-branch.sh:*)
-- Bash(~/.agents/ycc-shared/scripts/*.sh:*)
+- Bash(~/.agents/ycc-shared/scripts/resolve-artifact-store.sh:*)
 ---
 
 # Multi-Agent Orchestration Skill

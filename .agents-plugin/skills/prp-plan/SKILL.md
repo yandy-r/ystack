@@ -22,8 +22,8 @@ allowed-tools:
 - Bash(test:*)
 - Bash(mkdir:*)
 - Bash(git:*)
-- Bash(~/.agents/skills/prp-plan/scripts/*.sh:*)
-- Bash(~/.agents/ycc-shared/scripts/*.sh:*)
+- Bash(~/.agents/skills/prp-plan/scripts/validate-prp-plan.sh:*)
+- Bash(~/.agents/ycc-shared/scripts/resolve-artifact-store.sh:*)
 ---
 
 # PRP Plan

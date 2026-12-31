@@ -18,9 +18,14 @@ allowed-tools:
   - Bash(cat:*)
   - Bash(test:*)
   - Bash(mkdir:*)
-  - 'Bash(${CLAUDE_PLUGIN_ROOT}/skills/plan-workflow/scripts/*.sh:*)'
-  - 'Bash(${CLAUDE_PLUGIN_ROOT}/skills/_shared/scripts/*.sh:*)'
-  - 'Bash(${CLAUDE_PLUGIN_ROOT}/skills/**/*.sh:*)'
+  - 'Bash(${CLAUDE_PLUGIN_ROOT}/skills/plan-workflow/scripts/check-prerequisites.sh:*)'
+  - 'Bash(${CLAUDE_PLUGIN_ROOT}/skills/plan-workflow/scripts/check-state.sh:*)'
+  - 'Bash(${CLAUDE_PLUGIN_ROOT}/skills/plan-workflow/scripts/persist-or-fail.sh:*)'
+  - 'Bash(${CLAUDE_PLUGIN_ROOT}/skills/plan-workflow/scripts/validate-analysis-artifacts.sh:*)'
+  - 'Bash(${CLAUDE_PLUGIN_ROOT}/skills/plan-workflow/scripts/validate-research-artifacts.sh:*)'
+  - 'Bash(${CLAUDE_PLUGIN_ROOT}/skills/plan-workflow/scripts/validate-shared.sh:*)'
+  - 'Bash(${CLAUDE_PLUGIN_ROOT}/skills/plan-workflow/scripts/validate-workflow-plan.sh:*)'
+  - 'Bash(${CLAUDE_PLUGIN_ROOT}/skills/_shared/scripts/resolve-artifact-store.sh:*)'
 ---
 
 # Unified Planning Workflow

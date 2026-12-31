@@ -31,7 +31,7 @@ description: Demo skill.
 argument-hint: '[--flag]'
 allowed-tools:
   - Read
-  - 'Bash(${CLAUDE_PLUGIN_ROOT}/skills/demo/scripts/*.sh:*)'
+  - 'Bash(${CLAUDE_PLUGIN_ROOT}/skills/demo/scripts/run.sh:*)'
 disable-model-invocation: true
 ---
 

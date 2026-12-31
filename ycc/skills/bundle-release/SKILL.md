@@ -10,8 +10,12 @@ allowed-tools:
   - Bash(git:*)
   - Bash(gh release create:*)
   - Bash(python3:*)
-  - 'Bash(ycc/skills/bundle-release/scripts/*.sh:*)'
-  - 'Bash(${CLAUDE_PLUGIN_ROOT}/skills/bundle-release/scripts/*.sh:*)'
+  - 'Bash(ycc/skills/bundle-release/scripts/bump-version.sh:*)'
+  - 'Bash(ycc/skills/bundle-release/scripts/draft-notes.sh:*)'
+  - 'Bash(ycc/skills/bundle-release/scripts/preflight.sh:*)'
+  - 'Bash(${CLAUDE_PLUGIN_ROOT}/skills/bundle-release/scripts/bump-version.sh:*)'
+  - 'Bash(${CLAUDE_PLUGIN_ROOT}/skills/bundle-release/scripts/draft-notes.sh:*)'
+  - 'Bash(${CLAUDE_PLUGIN_ROOT}/skills/bundle-release/scripts/preflight.sh:*)'
   - 'Bash(ycc/skills/_shared/scripts/release-feature-sets.sh:*)'
   - 'Bash(${CLAUDE_PLUGIN_ROOT}/skills/_shared/scripts/release-feature-sets.sh:*)'
   - Bash(./scripts/sync.sh:*)

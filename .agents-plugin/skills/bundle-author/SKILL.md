@@ -11,7 +11,7 @@ allowed-tools:
 - Bash(test:*)
 - Bash(mkdir:*)
 - Bash(chmod:*)
-- Bash(~/.agents/skills/bundle-author/scripts/*.sh:*)
+- Bash(~/.agents/skills/bundle-author/scripts/scaffold-skill.sh:*)
 ---
 
 # ycc Bundle Author

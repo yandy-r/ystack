@@ -19,8 +19,15 @@ allowed-tools:
 - Bash(node:*)
 - Bash(go:*)
 - Bash(cargo:*)
-- Bash(~/.agents/skills/releaser/scripts/*.sh:*)
-- Bash(~/.agents/ycc-shared/scripts/*.sh:*)
+- Bash(~/.agents/skills/releaser/scripts/check-release-branch.sh:*)
+- Bash(~/.agents/skills/releaser/scripts/detect-project.sh:*)
+- Bash(~/.agents/skills/releaser/scripts/draft-changelog.sh:*)
+- Bash(~/.agents/skills/releaser/scripts/publish-release.sh:*)
+- Bash(~/.agents/ycc-shared/scripts/backport-audit.sh:*)
+- Bash(~/.agents/ycc-shared/scripts/release-ci-monitor.sh:*)
+- Bash(~/.agents/ycc-shared/scripts/release-feature-sets.sh:*)
+- Bash(~/.agents/ycc-shared/scripts/release-state-update.sh:*)
+- Bash(~/.agents/ycc-shared/scripts/release-state.sh:*)
 - mcp__github__*
 ---
 

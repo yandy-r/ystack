@@ -16,7 +16,7 @@ Context injection is deliberately one scoped helper call: no `pwd`, `ls | head`,
 
 ### Headless / permissions
 
-- `allowed-tools` grants only the scoped `scripts/*.sh` helpers plus a few simple read/copy commands. Compound shell pipelines (`a | b`, `a && b`, redirection tricks) are **host-permission behavior**: this skill does not control them, and a caller allowlist that permits each segment may still reject the whole pipeline. Never rely on them.
+- `allowed-tools` grants only the named helper scripts plus a few simple read/copy commands. Compound shell pipelines (`a | b`, `a && b`, redirection tricks) are **host-permission behavior**: this skill does not control them, and a caller allowlist that permits each segment may still reject the whole pipeline. Never rely on them.
 - Every step below has a pipeline-free supported path: `profile-project.sh` (full profile), `count-source-files.sh` (capped count), `render-template.sh`, `migrate-rules.sh`, `rules-report.sh`. Run each as one command.
 - All helpers require Python 3.11+ and fail up front with a readable message (no partial output) on an older `python3`.
 

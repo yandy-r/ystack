@@ -279,6 +279,10 @@ def check_skills(root: Path, rep: Report, declared_mcp: frozenset[str]) -> None:
         # S9: allowed-tools
         entries = parse_tool_entries(fm.get("allowed-tools"), "S9", rel, rep)
         if entries:
+            for entry in entries:
+                # Claude treats everything before :* as a literal command prefix.
+                if entry.startswith("Bash(") and entry.endswith("*.sh:*)"):
+                    rep.hard("S9", rel, f"wildcard in Bash helper prefix {entry!r}, list each script by name")
             check_tools(entries, "S9", rel, rep, declared_mcp)
     if desc_total > DESCRIPTION_TOTAL_CAP:
         rep.hard(

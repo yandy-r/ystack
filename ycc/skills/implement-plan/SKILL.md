@@ -20,8 +20,11 @@ allowed-tools:
   - Bash(test:*)
   - Bash(grep:*)
   - Bash(git:*)
-  - 'Bash(${CLAUDE_PLUGIN_ROOT}/skills/implement-plan/scripts/*.sh:*)'
-  - 'Bash(${CLAUDE_PLUGIN_ROOT}/skills/_shared/scripts/*.sh:*)'
+  - 'Bash(${CLAUDE_PLUGIN_ROOT}/skills/implement-plan/scripts/check-prerequisites.sh:*)'
+  - 'Bash(${CLAUDE_PLUGIN_ROOT}/skills/implement-plan/scripts/parse-dependencies.sh:*)'
+  - 'Bash(${CLAUDE_PLUGIN_ROOT}/skills/_shared/scripts/list-worktrees.sh:*)'
+  - 'Bash(${CLAUDE_PLUGIN_ROOT}/skills/_shared/scripts/move-plan-to-worktree.sh:*)'
+  - 'Bash(${CLAUDE_PLUGIN_ROOT}/skills/_shared/scripts/resolve-artifact-store.sh:*)'
 ---
 
 # Parallel Plan Executor
