@@ -329,6 +329,24 @@ make_git_repo() {
     git -C "$dir" commit -q --allow-empty -m init
 }
 
+# Keep all paths in one directory so the directory rule cannot mask the threshold.
+for strategy in direct agents; do
+    repo="${SCRATCH}/ac-$strategy"
+    make_git_repo "$repo"
+    if [[ "$strategy" == direct ]]; then
+        touch "$repo"/{a,b,c}.ts
+    else
+        touch "$repo"/{a,b,c,d}.md
+    fi
+    run_capture "ac-$strategy" -- bash -c 'cd "$1" && bash "$2"' _ "$repo" "$AC_SCRIPT"
+    if [[ "$RC" -eq 0 && "$OUT" == *"Recommended Strategy: $strategy"* ]] &&
+        grep -qE '^  Reasoning: +[^[:space:]]' <<<"$OUT"; then
+        pass "analyze-changes: explains $strategy at the file-count boundary"
+    else
+        fail "analyze-changes: expected $strategy with reasoning (rc=$RC, out=$OUT)"
+    fi
+done
+
 # Zero-match case: dirs "." (top-level file) and "pkg" both appear in
 # "Changed Directories"; for dir "." the fixed-string prefix "./" matches zero
 # lines in ALL_CHANGED_FILES (paths are relative, never start with "./").

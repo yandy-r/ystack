@@ -130,15 +130,14 @@ echo "  Config files:  $CONFIG_FILES"
 echo ""
 
 # Determine recommended strategy
-STRATEGY="direct"
-REASON=""
-
 if [ "$TOTAL_FILES" -ge 4 ]; then
+    STRATEGY="agents"
     if [ "$SOURCE_FILES" -ge 3 ]; then
-        STRATEGY="agents"
         REASON="Multiple source files changed (${SOURCE_FILES}), suggesting multiple features or substantial changes"
+    else
+        REASON="Change spans ${TOTAL_FILES} files, exceeding the direct commit limit of 3"
     fi
-elif [ "$TOTAL_FILES" -le 3 ] && [ "$SOURCE_FILES" -le 2 ]; then
+else
     STRATEGY="direct"
     REASON="Small change (${TOTAL_FILES} files), can be handled directly"
 fi
