@@ -9,7 +9,7 @@ Usage: test-opencode-npm-package.sh [--keep] [--output-dir DIR] [--package-dir D
 
 Explicit opt-in; not wired into CI or validate.sh. Generate the npm package first.
 Requires Linux, installed OpenCode V2 >=2.0.30 (the exercised version), npm, node,
-python3, timeout, setsid and coreutils. OPENCODE_BIN defaults to /home/yandy/.opencode/bin/opencode.
+python3, timeout, setsid and coreutils. OPENCODE_BIN defaults to opencode on PATH.
 No installs, downloads, publication, real credentials or real runtime config writes.
 The packed artifact is extracted into a moved disposable path. Only MCP transport
 fixture data is changed there; the generated adapter is executed unchanged.
@@ -38,7 +38,7 @@ done
 for tool in python3 timeout setsid mktemp realpath npm node; do
   command -v "$tool" >/dev/null || die "missing prerequisite: $tool"
 done
-binary=${OPENCODE_BIN:-/home/yandy/.opencode/bin/opencode}
+binary=${OPENCODE_BIN:-$(command -v opencode || true)}
 [[ -x "$binary" ]] || die 'installed opencode binary not found (set OPENCODE_BIN)'
 binary=$(realpath "$binary")
 npm_bin=$(command -v npm)
