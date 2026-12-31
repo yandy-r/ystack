@@ -562,6 +562,21 @@ if grep -Eq 'ycc:formatters --(ci|hooks)|\*\*Python\*\*' "$project/README.md"; t
   exit 1
 fi
 
+# With no stack arguments both renderers must fall back to the profile,
+# including under nounset on Bash versions before 4.4.
+"$appliers/apply-ci.sh" "${args[@]}" --force
+"$appliers/apply-docs.sh" "${args[@]}" --force
+grep -q '^  lint-python:' "$workflows/lint.yml"
+grep -Fq '**Python**' "$project/README.md"
+grep -Fq '**/*.{md,mdx,json,jsonc,yaml,yml}' "$workflows/lint.yml"
+
+# Docs-only CI still leaves JSON to TypeScript, just like local docs lint.
+touch "$project/tsconfig.json"
+"$PROFILE_SCRIPT" "$project" > "$snapshot"
+"$appliers/apply-ci.sh" "${args[@]}" --force --docs
+assert_eq "$(grep '^  lint-' "$workflows/lint.yml")" "  lint-docs:" "docs-only selection"
+grep -Fq '**/*.{md,mdx,yaml,yml}' "$workflows/lint.yml"
+
 # --- CI template contract: lint-autofix.yml keeps PR code away from the App token. ---
 "${SCRIPT_DIR}/test-formatters-autofix-template.sh" >/dev/null || {
   echo "validate-formatters-bundle: test-formatters-autofix-template.sh failed" >&2

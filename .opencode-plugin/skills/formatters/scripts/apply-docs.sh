@@ -83,7 +83,7 @@ export APPLY_DOCS_DRY_RUN="$dry_run"
 export APPLY_DOCS_FORCE="$force"
 export APPLY_DOCS_CREATED_FRESH="$created_fresh"
 
-python3 - "${stacks[@]}" <<'PYEOF'
+python3 - ${stacks[@]+"${stacks[@]}"} <<'PYEOF'
 import os
 import re
 import sys

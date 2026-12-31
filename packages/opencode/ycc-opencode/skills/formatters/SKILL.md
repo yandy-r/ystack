@@ -141,7 +141,7 @@ Run the applicable steps in order. Use the same resolved `stack_args` as init fo
 2. **CI** (only when `CI=true`):
 
    ```
-   {{package-root}}/skills/formatters/scripts/apply-ci.sh --target "$TARGET" --profile-file "$PROFILE_FILE" "${stack_args[@]}" [--force] [--no-autofix]
+   {{package-root}}/skills/formatters/scripts/apply-ci.sh --target "$TARGET" --profile-file "$PROFILE_FILE" ${stack_args[@]+"${stack_args[@]}"} [--force] [--no-autofix]
    ```
 
    Pass `--no-autofix` when `NO_AUTOFIX=true` to install only the check workflow. The check workflow runs on every PR and on pushes to the default branch and `release/**`. The autofix workflow runs on same-repo PRs to the default branch (`origin/HEAD`, falling back to `main`) as two jobs. The `format` job checks out the PR head without persisted credentials, runs `./scripts/style.sh format` + `lint --fix` with a read-only `GITHUB_TOKEN` and no secrets, and uploads any fixes as a patch artifact. The `push` job never checks out or runs PR code: it validates the patch (in-place text edits to existing files only; anything else, including any path under `.github/` such as `.github/workflows/`, fails the job without pushing), mints a GitHub App installation token with Contents write only (`actions/create-github-app-token`), applies the patch in a fresh repository with hooks disabled, and pushes. It uses an App token because a push made with `GITHUB_TOKEN` leaves every check on the fix commit waiting for approval. It reads the App's client ID from the `AUTOFIX_APP_CLIENT_ID` variable and its private key from the `AUTOFIX_APP_PRIVATE_KEY` secret; without them, or if minting fails, it reports the fixes in a warning and the job summary instead of pushing. Fork PRs are skipped by both jobs because the workflow cannot push to them.
@@ -157,7 +157,7 @@ Run the applicable steps in order. Use the same resolved `stack_args` as init fo
 4. **Docs** after CI and hooks finish (skipped if `NO_DOCS=true`):
 
    ```
-   {{package-root}}/skills/formatters/scripts/apply-docs.sh --target "$TARGET" --profile-file "$PROFILE_FILE" "${stack_args[@]}" [--force]
+   {{package-root}}/skills/formatters/scripts/apply-docs.sh --target "$TARGET" --profile-file "$PROFILE_FILE" ${stack_args[@]+"${stack_args[@]}"} [--force]
    ```
 
 If any applier exits non-zero, report the failure and continue with the remaining ones — do not let a single applier abort the whole run.

@@ -86,7 +86,7 @@ render_and_install() {
     export APPLY_CI_DEFAULT_BRANCH="$default_branch"
 
     local rendered
-    rendered="$(python3 - "${stacks[@]}" <<'PYEOF'
+    rendered="$(python3 - ${stacks[@]+"${stacks[@]}"} <<'PYEOF'
 import os, re, sys
 from pathlib import Path
 
@@ -107,7 +107,8 @@ flags = {
     for stack in ("rust", "go", "ts", "python", "docs", "shell")
 }
 
-docs_prettier_glob = "**/*.{md,mdx,yaml,yml}" if flags["IF_TS"] else "**/*.{md,mdx,json,jsonc,yaml,yml}"
+# Match style.sh docs_track_uses_json_files even for a docs-only selection.
+docs_prettier_glob = "**/*.{md,mdx,yaml,yml}" if profile.get("detect_ts") == "true" else "**/*.{md,mdx,json,jsonc,yaml,yml}"
 
 # setup-node queries the manager while restoring its cache. Put Corepack's
 # shims on PATH first, including on runners without bundled Corepack.
