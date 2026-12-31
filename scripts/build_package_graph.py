@@ -18,7 +18,7 @@ from package_model import DEFAULT_MANIFEST_PATH, PackageModel, PackageModelError
 
 COMPONENT_OF_KIND = {"skill": "skills", "agent": "agents", "shared": "shared"}
 # `mention` edges record prose/navigational `ycc:` cross-references, not runtime dispatch or
-# file reach-ins; keep them out of closure so docs mentions do not force the v7 `ycc-agents` split.
+# file reach-ins. Keep them out of the install closure.
 CLOSURE_EDGE_KINDS = frozenset({"dispatch", "catalog", "shared", "script", "file", "preload", "handoff"})
 # Public packages only: `installer-fallback` (file-copy) is "not a public installable package id"
 # (packages.json). Its overlaps with ycc-hooks@cursor and the opt-in opencode npm package are
@@ -39,31 +39,6 @@ class PackageSets:
 
 def _component(node_id: str) -> str:
     return COMPONENT_OF_KIND[node_id.split(":", 1)[0]]
-
-
-def agent_reach(graph: Graph) -> dict[str, tuple[str, ...]]:
-    """Map each skill to the agents it reaches through closure edges, excluding catalog listings.
-
-    These are the dispatching skills: a skill dispatches directly, through a shared reference
-    it reads, or through another skill it runs. Skills reaching no agent are omitted.
-    """
-    adjacent: dict[str, set[str]] = {}
-    for edge in graph.edges.values():
-        if edge.kind in CLOSURE_EDGE_KINDS - {"catalog"}:
-            adjacent.setdefault(edge.src, set()).add(edge.dst)
-    reach: dict[str, tuple[str, ...]] = {}
-    for skill in sorted(n for n in graph.nodes if n.startswith("skill:")):
-        seen: set[str] = set()
-        stack = [skill]
-        while stack:
-            for dst in adjacent.get(stack.pop(), ()):
-                if dst not in seen:
-                    seen.add(dst)
-                    stack.append(dst)
-        agents = sorted(n for n in seen if n.startswith("agent:"))
-        if agents:
-            reach[skill] = tuple(agents)
-    return reach
 
 
 def package_sets(model: PackageModel) -> tuple[dict[str, PackageSets], list[str]]:
