@@ -45,10 +45,10 @@ jobs:
           set -euo pipefail
 
           # Pass 1: strip known placeholder leaders, plus any trailing
-          # colon/whitespace. Case-insensitive.
+          # colon/whitespace. Bare WIP and Draft require a separator or end of title.
           cleaned="$(
             printf '%s' "$PR_TITLE" | sed -E \
-              's/^[[:space:]]*(\[WIP\]|\[Draft\]|WIP|Draft|Initial plan( for #?[0-9]+)?)[[:space:]:]*//I'
+              's/^[[:space:]]*(\[WIP\]|\[Draft\]|(WIP|Draft)([[:space:]:]|$)|Initial plan( for #?[0-9]+)?)[[:space:]:]*//I'
           )"
           stripped_placeholder=false
           if [[ "$cleaned" != "$PR_TITLE" ]]; then
