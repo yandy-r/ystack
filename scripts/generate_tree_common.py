@@ -8,7 +8,11 @@ the target-neutral pieces of that cycle.
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+import shutil
+import stat
+import sys
+import tempfile
+from collections.abc import Callable, Collection, Iterable
 from pathlib import Path
 
 
@@ -80,3 +84,98 @@ def compare_trees(generated: Path, repo_dest: Path, pattern: str = "**/*") -> li
         if (generated / rel).read_bytes() != (repo_dest / rel).read_bytes():
             diffs.append(f"drift: {rel}")
     return diffs
+
+
+TEXT_SUFFIXES = frozenset(
+    {
+        ".md",
+        ".mdc",
+        ".sh",
+        ".bash",
+        ".py",
+        ".json",
+        ".yaml",
+        ".yml",
+        ".txt",
+        ".toml",
+        ".gitignore",
+        ".tmpl",
+    }
+)
+
+TEXT_NAMES = frozenset({"SKILL.md", "LICENSE", "Makefile"})
+
+
+def should_transform_text(path: Path, *, python: bool = True) -> bool:
+    suffix = path.suffix.lower()
+    return path.name in TEXT_NAMES or (suffix in TEXT_SUFFIXES and (python or suffix != ".py"))
+
+
+def iter_source_files(root: Path) -> list[Path]:
+    return sorted(path for path in root.rglob("*") if path.is_file())
+
+
+def copy_mode(src: Path, dst: Path) -> None:
+    try:
+        mode = stat.S_IMODE(src.stat().st_mode)
+        dst.chmod(mode)
+    except OSError:
+        pass
+
+
+def write_skill_tree(
+    source: Path,
+    dest: Path,
+    dry_run: bool,
+    owned: Iterable[Path],
+    output_path: Callable[[Path], Path],
+    render: Callable[[Path, Path, Path], None],
+    *,
+    verbatim: Collection[str],
+    omitted: Collection[str] = (),
+    additional: Iterable[Path] = (),
+) -> set[Path]:
+    """Render target text and preserve verbatim files, binary files and source modes."""
+    written = set(additional)
+    for src in iter_source_files(source):
+        rel = src.relative_to(source)
+        if rel.as_posix() in omitted:
+            continue
+        target = output_path(rel)
+        written.add(target)
+        if dry_run:
+            print(f"Would write {target}")
+            continue
+        out = dest / target
+        out.parent.mkdir(parents=True, exist_ok=True)
+        if rel.as_posix() in verbatim:
+            out.write_bytes(src.read_bytes())
+        elif should_transform_text(src):
+            render(src, rel, out)
+        else:
+            shutil.copyfile(src, out)
+        copy_mode(src, out)
+    if not dry_run:
+        prune_orphans(dest, written, owned)
+    return written
+
+
+def report_drift(message: str, diffs: list[str]) -> int:
+    if not diffs:
+        return 0
+    print(message, file=sys.stderr)
+    for line in diffs:
+        print(f"  {line}", file=sys.stderr)
+    return 1
+
+
+def check_tree(
+    message: str,
+    generate: Callable[[Path, bool], set[Path]],
+    dest: Path,
+    compare: Callable[[Path, Path, set[Path]], list[str]],
+) -> int:
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        written = generate(root, False)
+        return report_drift(message, compare(root, dest, written))

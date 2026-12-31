@@ -13,10 +13,7 @@ Source of truth: ycc/skills/. Transforms are deterministic and idempotent.
 from __future__ import annotations
 
 import argparse
-import shutil
-import stat
 import sys
-import tempfile
 from pathlib import Path
 
 from generate_codex_common import model_invocation_disabled
@@ -35,26 +32,7 @@ from generate_opencode_dispatch import (
     project_opencode_dispatch,
     project_opencode_dispatch_description,
 )
-from generate_tree_common import compare_expected_files, prune_orphans
-
-TEXT_SUFFIXES = frozenset(
-    {
-        ".md",
-        ".mdc",
-        ".sh",
-        ".bash",
-        ".py",
-        ".json",
-        ".yaml",
-        ".yml",
-        ".txt",
-        ".toml",
-        ".gitignore",
-        ".tmpl",
-    }
-)
-
-TEXT_NAMES = frozenset({"SKILL.md", "LICENSE", "Makefile"})
+from generate_tree_common import check_tree, compare_expected_files, write_skill_tree
 
 # Under the generated opencode bundle, skills live at the top level
 # (.opencode-plugin/skills/<name>/SKILL.md) and the _shared helpers move to
@@ -67,12 +45,6 @@ OPENCODE_SHARED_DST = OPENCODE_PLUGIN_ROOT / "shared"
 # removes every operational reference, so shipping this reference would only
 # advertise unsupported tools.
 OPENCODE_OMITTED_FILES = frozenset({"_shared/references/agent-team-dispatch.md"})
-
-
-def should_transform_text(path: Path) -> bool:
-    if path.name in TEXT_NAMES:
-        return True
-    return path.suffix.lower() in TEXT_SUFFIXES
 
 
 def plugin_output_path(rel: Path) -> Path:
@@ -126,18 +98,6 @@ def transform_skill_markdown(raw: str, source_path: str | Path = "SKILL.md") -> 
     return dump_frontmatter(payload) + transformed_body
 
 
-def copy_mode(src: Path, dst: Path) -> None:
-    try:
-        mode = stat.S_IMODE(src.stat().st_mode)
-        dst.chmod(mode)
-    except OSError:
-        pass
-
-
-def iter_source_files() -> list[Path]:
-    return sorted(path for path in SRC_SKILLS_DIR.rglob("*") if path.is_file())
-
-
 # Other files (opencode.json, AGENTS.md, agents/, commands/) are owned by
 # sibling generators and must be left alone by prune_orphans.
 OWNED_SUBDIRS = (
@@ -147,61 +107,46 @@ OWNED_SUBDIRS = (
 
 
 def write_tree(dest_root: Path, dry_run: bool) -> set[Path]:
-    written: set[Path] = set()
-    for src in iter_source_files():
-        rel = src.relative_to(SRC_SKILLS_DIR)
-        if rel.as_posix() in OPENCODE_OMITTED_FILES:
-            continue
-        dst = plugin_output_path(rel)
-        out = dest_root / dst.relative_to(OPENCODE_PLUGIN_ROOT)
-        written.add(out.relative_to(dest_root))
 
-        if dry_run:
-            print(f"Would write {out.relative_to(dest_root)}")
-            continue
-
-        out.parent.mkdir(parents=True, exist_ok=True)
-
-        if str(rel.as_posix()) in VERBATIM_SKILL_FILES:
-            out.write_bytes(src.read_bytes())
-            copy_mode(src, out)
-            continue
-
-        if should_transform_text(src):
-            text = src.read_text(encoding="utf-8")
-            if rel.parts[0] in {"release-model", "init"}:
-                # These names describe the target repo's layout, not runtime rules.
-                text = text.replace("CLAUDE.md", "\x00RELEASE_MODEL_CLAUDE_FILE\x00")
-                if rel.parts[0] == "init":
-                    # Version claims name the real product, not the target runtime.
-                    text = text.replace("Claude Code", "\x00INIT_CLAUDE_CODE\x00")
-            if src.name == "SKILL.md":
-                transformed = transform_skill_markdown(text, rel)
-            else:
-                keeps_plugin_root = rel.as_posix() in REPOSITORY_LAYOUT_FILES
-                transformed = apply_opencode_text_transforms(
-                    text if keeps_plugin_root else rewrite_plugin_paths(text),
-                    rewrite_plugin_root=not keeps_plugin_root,
-                    output_suffix=out.suffix,
-                )
-                transformed = project_opencode_dispatch(transformed, rel)
-            if rel.parts and rel.parts[0] == "bundle-release":
-                transformed = restore_bundle_release_source_paths(transformed)
-            elif rel.parts and rel.parts[0] == "bundle-author":
-                transformed = restore_bundle_author_source_paths(transformed)
-            out.write_text(
-                transformed.replace("\x00RELEASE_MODEL_CLAUDE_FILE\x00", "CLAUDE.md").replace(
-                    "\x00INIT_CLAUDE_CODE\x00", "Claude Code"
-                ),
-                encoding="utf-8",
-            )
+    def render(src: Path, rel: Path, out: Path) -> None:
+        text = src.read_text(encoding="utf-8")
+        if rel.parts[0] in {"release-model", "init"}:
+            # These names describe the target repo's layout, not runtime rules.
+            text = text.replace("CLAUDE.md", "\x00RELEASE_MODEL_CLAUDE_FILE\x00")
+            if rel.parts[0] == "init":
+                # Version claims name the real product, not the target runtime.
+                text = text.replace("Claude Code", "\x00INIT_CLAUDE_CODE\x00")
+        if src.name == "SKILL.md":
+            transformed = transform_skill_markdown(text, rel)
         else:
-            shutil.copyfile(src, out)
-        copy_mode(src, out)
+            keeps_plugin_root = rel.as_posix() in REPOSITORY_LAYOUT_FILES
+            transformed = apply_opencode_text_transforms(
+                text if keeps_plugin_root else rewrite_plugin_paths(text),
+                rewrite_plugin_root=not keeps_plugin_root,
+                output_suffix=out.suffix,
+            )
+            transformed = project_opencode_dispatch(transformed, rel)
+        if rel.parts and rel.parts[0] == "bundle-release":
+            transformed = restore_bundle_release_source_paths(transformed)
+        elif rel.parts and rel.parts[0] == "bundle-author":
+            transformed = restore_bundle_author_source_paths(transformed)
+        out.write_text(
+            transformed.replace("\x00RELEASE_MODEL_CLAUDE_FILE\x00", "CLAUDE.md").replace(
+                "\x00INIT_CLAUDE_CODE\x00", "Claude Code"
+            ),
+            encoding="utf-8",
+        )
 
-    if not dry_run:
-        prune_orphans(dest_root, written, OWNED_SUBDIRS)
-    return written
+    return write_skill_tree(
+        SRC_SKILLS_DIR,
+        dest_root,
+        dry_run,
+        OWNED_SUBDIRS,
+        lambda rel: plugin_output_path(rel).relative_to(OPENCODE_PLUGIN_ROOT),
+        render,
+        verbatim=VERBATIM_SKILL_FILES,
+        omitted=OPENCODE_OMITTED_FILES,
+    )
 
 
 def restore_bundle_release_source_paths(content: str) -> str:
@@ -239,19 +184,12 @@ def restore_bundle_author_source_paths(content: str) -> str:
 
 
 def run_check() -> int:
-    with tempfile.TemporaryDirectory() as tmp:
-        temp_root = Path(tmp)
-        written = write_tree(temp_root, dry_run=False)
-        diffs = compare_expected_files(temp_root, OPENCODE_PLUGIN_ROOT, written)
-        if diffs:
-            print(
-                "opencode plugin skills are out of date. Run: ./scripts/generate-opencode-skills.sh",
-                file=sys.stderr,
-            )
-            for diff in diffs:
-                print(f"  {diff}", file=sys.stderr)
-            return 1
-    return 0
+    return check_tree(
+        "opencode plugin skills are out of date. Run: ./scripts/generate-opencode-skills.sh",
+        write_tree,
+        OPENCODE_PLUGIN_ROOT,
+        compare_expected_files,
+    )
 
 
 def main() -> None:

@@ -15,7 +15,6 @@ from __future__ import annotations
 import argparse
 import re
 import sys
-import tempfile
 from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
@@ -31,6 +30,7 @@ from generate_omp_skills import (
     prune_orphans,
     transform_text,
 )
+from generate_tree_common import check_tree
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 DST_DIR = REPO_ROOT / "packages/omp/ycc/commands"
@@ -275,16 +275,12 @@ def write_tree(
 
 
 def run_check(dest: Path = DST_DIR) -> int:
-    with tempfile.TemporaryDirectory() as tmp:
-        generated = Path(tmp)
-        write_tree(generated, dry_run=False)
-        diffs = compare_trees(generated, dest)
-    if diffs:
-        print("OMP commands are out of date. Run: ./scripts/generate-omp-commands.sh", file=sys.stderr)
-        for line in diffs:
-            print(f"  {line}", file=sys.stderr)
-        return 1
-    return 0
+    return check_tree(
+        "OMP commands are out of date. Run: ./scripts/generate-omp-commands.sh",
+        write_tree,
+        dest,
+        lambda root, target, _: compare_trees(root, target),
+    )
 
 
 def main() -> None:

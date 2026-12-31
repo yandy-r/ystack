@@ -9,9 +9,7 @@ from __future__ import annotations
 
 import argparse
 import re
-import stat
 import sys
-import tempfile
 from pathlib import Path
 
 from generate_codex_common import (
@@ -22,31 +20,12 @@ from generate_codex_common import (
     protect_marked_verbatim_blocks,
     restore_marked_verbatim_blocks,
 )
-from generate_tree_common import compare_trees
+from generate_tree_common import check_tree, compare_trees, copy_mode, iter_source_files, should_transform_text
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 SRC_DIR = REPO_ROOT / "ycc" / "skills"
 DST_DIR = REPO_ROOT / "packages/cursor/ycc/skills"
 
-# Extensions we treat as UTF-8 text and apply transforms to.
-TEXT_SUFFIXES = frozenset(
-    {
-        ".md",
-        ".mdc",
-        ".sh",
-        ".bash",
-        ".json",
-        ".yaml",
-        ".yml",
-        ".txt",
-        ".toml",
-        ".gitignore",
-        ".tmpl",
-    }
-)
-
-# Filenames without a listed suffix but still text (e.g. Makefile rarely; skills use SKILL.md)
-TEXT_NAMES = frozenset({"SKILL.md", "LICENSE", "Makefile"})
 
 # Skill-tree source files copied verbatim into the Cursor bundle. They describe or check
 # all three deployment targets literally, so blind replacements (.claude-plugin/ →
@@ -72,12 +51,6 @@ VERBATIM_SKILL_FILES = frozenset(
         "init/scripts/rules-report.sh",
     }
 )
-
-
-def should_transform_text(path: Path) -> bool:
-    if path.name in TEXT_NAMES:
-        return True
-    return path.suffix.lower() in TEXT_SUFFIXES
 
 
 def apply_skills_text_transforms(s: str, *, rewrite_plugin_root: bool = True) -> str:
@@ -234,23 +207,6 @@ def transform_text_content(content: str, rel: Path) -> str:
     return out
 
 
-def copy_mode(src: Path, dst: Path) -> None:
-    try:
-        st = src.stat()
-        mode = stat.S_IMODE(st.st_mode)
-        dst.chmod(mode)
-    except OSError:
-        pass
-
-
-def iter_source_files(root: Path) -> list[Path]:
-    files: list[Path] = []
-    for p in sorted(root.rglob("*")):
-        if p.is_file():
-            files.append(p)
-    return files
-
-
 def write_tree(dest: Path, dry_run: bool) -> set[Path]:
     """Write transformed tree under dest. Returns set of relative paths (files)."""
     if not SRC_DIR.is_dir():
@@ -280,7 +236,7 @@ def write_tree(dest: Path, dry_run: bool) -> set[Path]:
 
         dst_file.parent.mkdir(parents=True, exist_ok=True)
 
-        if should_transform_text(src_file):
+        if should_transform_text(src_file, python=False):
             try:
                 text = src_file.read_text(encoding="utf-8")
             except UnicodeDecodeError:
@@ -332,19 +288,12 @@ def prune_orphans(dest: Path, source_rels: set[Path]) -> None:
 
 
 def run_check() -> int:
-    with tempfile.TemporaryDirectory() as tmp:
-        tpath = Path(tmp)
-        write_tree(tpath, dry_run=False)
-        diffs = compare_trees(tpath, DST_DIR)
-        if diffs:
-            print(
-                "Cursor skills are out of date. Run: ./scripts/generate-cursor-skills.sh",
-                file=sys.stderr,
-            )
-            for line in diffs:
-                print(f"  {line}", file=sys.stderr)
-            return 1
-    return 0
+    return check_tree(
+        "Cursor skills are out of date. Run: ./scripts/generate-cursor-skills.sh",
+        write_tree,
+        DST_DIR,
+        lambda root, target, _: compare_trees(root, target),
+    )
 
 
 def main() -> None:
