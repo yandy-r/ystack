@@ -78,6 +78,40 @@ artifact_text() {
   printf '%s' "${body%x}" | sed -E -e 's/^([[:space:]]*)\* /\1- /' -e 's/\\([][])/\1/g'
 }
 
+# Match a plan heading, ignoring Markdown examples inside fenced code.
+artifact_has_worktree_setup() {
+  awk '
+    {
+      line = $0
+      if (listIndent && line ~ /[^[:space:]]/) {
+        if (match(line, /^ */) && RLENGTH >= listIndent)
+          line = substr(line, listIndent + 1)
+        else
+          fence = listIndent = ""
+      }
+      if (fence) {
+        sub(/^ ? ? ?/, "", line)
+        if (index(line, fence) == 1 && line ~ /^(`+|~+)[[:space:]]*$/)
+          fence = listIndent = ""
+        next
+      }
+      if (match(line, /^ ? ? ?([-+*]|[0-9]+[.)]) +/)) {
+        listIndent = RLENGTH
+        line = substr(line, listIndent + 1)
+      }
+      sub(/^ ? ? ?/, "", line)
+      if (match(line, /^````*|^~~~~*/)) {
+        marker = substr(line, 1, RLENGTH)
+        if (marker ~ /^~/ || index(substr(line, length(marker) + 1), "`") == 0)
+          fence = marker
+      }
+      if (!fence) listIndent = ""
+      if (line ~ /^##[[:blank:]]+Worktree Setup([[:space:]]+#+)?[[:space:]]*$/) found = 1
+    }
+    END { exit !found }
+  '
+}
+
 if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
   artifact_body "$@"
 fi

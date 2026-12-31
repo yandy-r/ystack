@@ -46,10 +46,10 @@ case " $ARGUMENTS " in
   *" --store=local "*) STORE_FLAG=--store=local ;;
 esac
 if [ -n "$STORE_FLAG" ]; then ARGUMENTS="${ARGUMENTS//$STORE_FLAG/}"; fi
-# Default ON; pass --no-worktree to opt out. --worktree accepted as legacy no-op.
 WORKTREE_MODE=true
+WORKTREE_FLAG=""
 case " $ARGUMENTS " in
-  *" --no-worktree "*) WORKTREE_MODE=false ;;
+  *" --no-worktree "*) WORKTREE_MODE=false; WORKTREE_FLAG=--no-worktree ;;
 esac
 ARGUMENTS="${ARGUMENTS//--no-worktree/}"
 ARGUMENTS="${ARGUMENTS//--worktree/}"  # legacy no-op
@@ -293,7 +293,7 @@ OUT="$(bash "../../shared/scripts/resolve-artifact-store.sh" ${STORE_FLAG} --ens
 mkdir -p "$(dirname "$OUT")"
 ```
 
-Before writing in linear mode, follow artifact-store.md **Planning skills**: if document or task identity is missing, run Lookup steps 3–6 and Load any hit, preserving identity and using Conflict for replacement. Write progressively to this same absolute `$OUT`; use it throughout validation, visualization, and handoff, never a second destination.
+In linear mode apply the artifact-store.md **Opt-out replay guard** before plan Lookup/Load, then follow **Planning skills**: if document or task identity is missing, run Lookup steps 3–6 and Load any hit, preserving identity and using Conflict for replacement. For local `--no-worktree`, retain the resolved destination as `PLAN_DEST` and set `OUT` to a unique temporary sibling via `mktemp`. Use this draft for all chunks, fixes and validation.
 
 ### Step 1: Read the template
 
@@ -347,10 +347,10 @@ Follow `../../shared/references/worktree-strategy.md` for the full naming scheme
 
 ## Phase 6.5 — VALIDATE
 
-After writing the plan file, run the structural validator:
+After writing the plan file, run the structural validator. Retain `WORKTREE_FLAG` from parsing (`--no-worktree` when disabled, empty otherwise) for every validation attempt. With `--no-worktree`, remove any `## Worktree Setup` section including its contents from the draft before the first Save. Stop without saving or creating task issues if the opt-out check still fails.
 
 ```bash
-scripts/validate-prp-plan.sh "$OUT"
+scripts/validate-prp-plan.sh "$OUT" ${WORKTREE_FLAG}
 ```
 
 ### On errors (exit 1)
@@ -370,7 +370,7 @@ Include a brief note in the report: "Plan validated with N warning(s) — see va
 
 **Do NOT loop more than once.** One fix pass maximum.
 
-After the validation/fix pass, Save the final `$OUT` in linear mode through artifact-store.md **Planning skills**, including its task sub-issues and dependency relations. Preserve existing identity frontmatter while editing. Local mode stops after the file write and validation.
+With `--no-worktree`, require a passing validation before publication, even after the one fix pass. On failure discard only the temporary local draft and stop. On success atomically rename the local opt-out draft to `PLAN_DEST` and restore `OUT` to that path before handoff. After the validation/fix pass, Save the final `$OUT` in linear mode through artifact-store.md **Planning skills**, including its task sub-issues and dependency relations. Preserve existing identity frontmatter while editing. Local mode stops after the file write and validation.
 
 ---
 
