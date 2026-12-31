@@ -86,6 +86,7 @@ Each plan Document owns one exclusive parent tracking issue and its task sub-iss
 4. Before any issue writes or status replay, verify each cached task belongs directly to the bound parent. Discard foreign mappings and their timestamps, report them and rebuild only from that parent's direct children. With no verified parent, ignore all cached mappings and skip parent and task writes. Stop on duplicate child ids for one heading. Scope dependencies, cancellation and status sync to this verified set.
 
 Within that parent:
+
 - `tasks` maps the literal task heading id (`1.1`, `Task 1`) to its Linear issue id. Warn that renumbering headings remaps ids and can associate issues with different tasks.
 - The plan owns only each task issue's title, description, and `blocks` relations. Relations mirror dependency batches.
 - Re-save updates mapped issues, creates only new task ids, and rebuilds a missing map from existing sub-issues by literal heading id before creating anything.
