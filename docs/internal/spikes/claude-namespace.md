@@ -3,7 +3,8 @@
 - **Date:** 2026-10-15
 - **Issue:** `YAN-1121`
 - **Target CLIs:** `@anthropic-ai/claude-code` floor `2.1.143` (`2.1.143 (Claude Code)`) and `latest` (`2.1.300 (Claude Code)`)
-- **Harness:** `scripts/test-claude-namespace-spike.sh` (removed in YAN-2600; recover with `git show ea293a236:<path>`) + `scripts/claude_namespace_fake_api.py` (removed in YAN-3455; recover from git history) + typed assertions in `scripts/claude_namespace_checks.py` (removed in YAN-3455; recover from git history)
+- **Historical harness:** `scripts/test-claude-namespace-spike.sh` + `scripts/claude_namespace_fake_api.py` + typed assertions in `scripts/claude_namespace_checks.py`
+  For the original commands below, see the scripts at `3f8dc598`. YAN-2600 and YAN-3455 removed the harness.
 
 > **Removed tooling.** The namespace harness and the hidden v7 split tooling described below were deleted in YAN-3455 until v7 is scheduled (see ADR 0001). This document stays as the historical record; recover the scripts from git history before v7 work starts.
 

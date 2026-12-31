@@ -205,7 +205,7 @@ The gates and feature switches are listed in
   `ycc-agents:<frontmatter-name>`. `scripts/test-claude-agents-split.sh` was the opt-in live
   dispatch proof. Results are in the namespace spike's "Production prep" section. The hidden
   prep (builder, smoke driver, namespace-check harness and their tests) was deleted in
-  YAN-3455 until v7 is scheduled; recover it from git history when v7 starts.
+  YAN-3455 until v7 is scheduled; see `4874641e` for the last revision with the tooling.
 - **opencode.** The npm package is optional and experimental. The file copy stays primary.
   On v2.0.29, the tested local-file config `instructions` entry did not reach the model.
   Plugin-delivered instructions can use the verified context hook. Discovered global and
@@ -249,7 +249,8 @@ unlisted at the time. The paragraphs after the bullets record those landings.
 
 YAN-1131 later implemented the Codex generator split and explicit external native export. It did
 not rename the checked-in Codex catalog, list any package, or change installer migration.
-Its harness (`scripts/test-codex-native-packages.sh`) installed `ycc@ycc` and `ycc-mcp@ycc`
+The harness (`scripts/test-codex-native-packages.sh`, last present at `4b1996ac`
+before removal in YAN-3456) installed `ycc@ycc` and `ycc-mcp@ycc`
 on codex-cli 0.161.0 from full and sparse local Git fixtures and ran a cache-resolved bundled
 helper. It did not exercise public GitHub transport or codex-cli 0.160.
 YAN-1163 subsequently verified anonymous public GitHub HTTPS full and sparse installation

@@ -4,7 +4,8 @@
 - **Issue:** `YAN-1182` (spike + ADR), gate `YAN-1181`; GitHub [#517](https://github.com/yandy-r/ystack/issues/517)
 - **Target CLI:** `@earendil-works/pi-coding-agent` `1.5.0` (`pi --version` prints `1.5.0`), Node `v24.22.1`
 - **Upstream:** [`earendil-works/pi`](https://github.com/earendil-works/pi) tag `v1.5.0`, commit `f9a26365568127461c47a07a37dcb42c140a3ac5` (2026-11-02)
-- **Harness:** [`scripts/test-pi-runtime-contract-spike.sh`](../../../scripts/test-pi-runtime-contract-spike.sh) with fixtures and assertions in [`scripts/pi_runtime_spike.py`](../../../scripts/pi_runtime_spike.py)
+- **Historical harness:** `scripts/test-pi-runtime-contract-spike.sh` with fixtures and assertions in `scripts/pi_runtime_spike.py`
+  For the original commands below, see the scripts at `4b1996ac`. YAN-3456 removed the harness.
 - **Decision record:** [ADR 0003](../adr/0003-pi-runtime-contract.md)
 - **ycc inventory:** worktree at `91131c1e` (main, v6.1.1): 49 skills plus `skills/_shared/{references,scripts}`, 55 agents, `ycc/rules/{common,golang,python,rust,typescript,web}` (37 rule files), and the packages in `ycc/settings/packages.json`.
 

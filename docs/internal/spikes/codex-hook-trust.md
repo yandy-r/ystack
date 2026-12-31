@@ -3,7 +3,8 @@
 - **Date:** 2026-10-16
 - **Issue:** `YAN-1149` / GitHub #332 (target `v6.0.0`, `main`, no backport)
 - **Target CLI:** `codex-cli 0.160.0` (exact), official Linux x86_64 musl binary, SHA-256 `12eb3e81114588aca3b7998f4f19e8997b056aca08e57a7ca7c8a3ec8c652aad`
-- **Harness:** `scripts/codex_hook_trust_smoke.py` — removed in YAN-2600; recover with `git show ea293a236:<path>`
+- **Historical harness:** `scripts/codex_hook_trust_smoke.py`
+  For the original commands below, see the scripts at `3f8dc598`. YAN-2600 removed the harness.
 - **Follows:** [`codex-marketplace.md`](codex-marketplace.md) (YAN-1123), which left the trust grant and runtime dispatch unverified; and [`codex-public-fork-install.md`](codex-public-fork-install.md) (YAN-1163) for the pinned binary and public fixture.
 
 ## Verdict
