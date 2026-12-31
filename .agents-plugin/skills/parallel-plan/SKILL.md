@@ -22,7 +22,7 @@ allowed-tools:
 - Bash(~/.agents/skills/plan-workflow/scripts/persist-or-fail.sh:*)
 - Bash(~/.agents/skills/plan-workflow/scripts/validate-analysis-artifacts.sh:*)
 - Bash(~/.agents/skills/plan-workflow/scripts/validate-workflow-plan.sh:*)
-- Bash(~/.agents/ycc-shared/scripts/resolve-artifact-store.sh:*)
+- Bash(bash "${HOME}/.agents/ycc-shared/scripts/resolve-artifact-store.sh":*)
 ---
 
 ## Plan-only mode

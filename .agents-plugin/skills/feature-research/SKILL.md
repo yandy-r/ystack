@@ -22,7 +22,7 @@ allowed-tools:
 - Bash(mkdir:*)
 - Bash(~/.agents/skills/feature-research/scripts/validate-research.sh:*)
 - Bash(~/.agents/skills/feature-research/scripts/validate-spec.sh:*)
-- Bash(~/.agents/ycc-shared/scripts/resolve-artifact-store.sh:*)
+- Bash(bash "${HOME}/.agents/ycc-shared/scripts/resolve-artifact-store.sh":*)
 ---
 
 # Feature Research

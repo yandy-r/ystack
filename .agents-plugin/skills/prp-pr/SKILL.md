@@ -15,9 +15,9 @@ allowed-tools:
 - Bash(find:*)
 - mcp__github__*
 - Bash(~/.agents/ycc-shared/scripts/ci-monitor.sh:*)
-- Bash(~/.agents/ycc-shared/scripts/collect-linear-keys.sh:*)
-- Bash(~/.agents/ycc-shared/scripts/pr-guard.sh:*)
-- Bash(~/.agents/ycc-shared/scripts/resolve-artifact-store.sh:*)
+- Bash(bash "${HOME}/.agents/ycc-shared/scripts/collect-linear-keys.sh":*)
+- Bash(bash ~/.agents/ycc-shared/scripts/pr-guard.sh:*)
+- Bash(bash "${HOME}/.agents/ycc-shared/scripts/resolve-artifact-store.sh":*)
 ---
 
 # Create Pull Request

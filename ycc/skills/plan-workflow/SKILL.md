@@ -25,7 +25,7 @@ allowed-tools:
   - 'Bash(${CLAUDE_PLUGIN_ROOT}/skills/plan-workflow/scripts/validate-research-artifacts.sh:*)'
   - 'Bash(${CLAUDE_PLUGIN_ROOT}/skills/plan-workflow/scripts/validate-shared.sh:*)'
   - 'Bash(${CLAUDE_PLUGIN_ROOT}/skills/plan-workflow/scripts/validate-workflow-plan.sh:*)'
-  - 'Bash(${CLAUDE_PLUGIN_ROOT}/skills/_shared/scripts/resolve-artifact-store.sh:*)'
+  - 'Bash(bash "${CLAUDE_PLUGIN_ROOT}/skills/_shared/scripts/resolve-artifact-store.sh":*)'
 ---
 
 # Unified Planning Workflow

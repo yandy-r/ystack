@@ -22,9 +22,11 @@ allowed-tools:
   - Bash(git:*)
   - 'Bash(${CURSOR_PLUGIN_ROOT}/skills/implement-plan/scripts/check-prerequisites.sh:*)'
   - 'Bash(${CURSOR_PLUGIN_ROOT}/skills/implement-plan/scripts/parse-dependencies.sh:*)'
-  - 'Bash(${CURSOR_PLUGIN_ROOT}/skills/_shared/scripts/list-worktrees.sh:*)'
-  - 'Bash(${CURSOR_PLUGIN_ROOT}/skills/_shared/scripts/move-plan-to-worktree.sh:*)'
-  - 'Bash(${CURSOR_PLUGIN_ROOT}/skills/_shared/scripts/resolve-artifact-store.sh:*)'
+  - 'Bash(bash ${CURSOR_PLUGIN_ROOT}/skills/_shared/scripts/list-worktrees.sh:*)'
+  - 'Bash(bash ${CURSOR_PLUGIN_ROOT}/skills/_shared/scripts/move-plan-to-worktree.sh:*)'
+  - 'Bash(bash ${CURSOR_PLUGIN_ROOT}/skills/_shared/scripts/prepare-feature-branch.sh:*)'
+  - 'Bash(bash ${CURSOR_PLUGIN_ROOT}/skills/_shared/scripts/setup-worktree.sh:*)'
+  - 'Bash(bash "${CURSOR_PLUGIN_ROOT}/skills/_shared/scripts/resolve-artifact-store.sh":*)'
 ---
 
 # Parallel Plan Executor

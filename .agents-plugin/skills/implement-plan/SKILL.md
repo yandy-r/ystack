@@ -23,9 +23,11 @@ allowed-tools:
 - Bash(git:*)
 - Bash(~/.agents/skills/implement-plan/scripts/check-prerequisites.sh:*)
 - Bash(~/.agents/skills/implement-plan/scripts/parse-dependencies.sh:*)
-- Bash(~/.agents/ycc-shared/scripts/list-worktrees.sh:*)
-- Bash(~/.agents/ycc-shared/scripts/move-plan-to-worktree.sh:*)
-- Bash(~/.agents/ycc-shared/scripts/resolve-artifact-store.sh:*)
+- Bash(bash ~/.agents/ycc-shared/scripts/list-worktrees.sh:*)
+- Bash(bash ~/.agents/ycc-shared/scripts/move-plan-to-worktree.sh:*)
+- Bash(bash ~/.agents/ycc-shared/scripts/prepare-feature-branch.sh:*)
+- Bash(bash ~/.agents/ycc-shared/scripts/setup-worktree.sh:*)
+- Bash(bash "${HOME}/.agents/ycc-shared/scripts/resolve-artifact-store.sh":*)
 ---
 
 # Parallel Plan Executor

@@ -35,8 +35,8 @@ allowed-tools:
 - Bash(python:*)
 - Bash(python3:*)
 - Bash(make:*)
-- Bash(~/.agents/ycc-shared/scripts/check-review-fix.sh:*)
-- Bash(~/.agents/ycc-shared/scripts/check-review-head.sh:*)
+- Bash(bash "${HOME}/.agents/ycc-shared/scripts/check-review-fix.sh":*)
+- Bash(bash "${HOME}/.agents/ycc-shared/scripts/check-review-head.sh":*)
 - Bash(~/.agents/ycc-shared/scripts/resolve-artifact-store.sh:*)
 - Bash(~/.agents/ycc-shared/scripts/setup-worktree.sh:*)
 ---

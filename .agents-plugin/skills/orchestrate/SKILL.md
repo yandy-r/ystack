@@ -18,9 +18,9 @@ allowed-tools:
 - Bash(cat:*)
 - Bash(test:*)
 - Bash(mkdir:*)
-- Bash(~/.agents/ycc-shared/scripts/setup-worktree.sh:*)
-- Bash(~/.agents/ycc-shared/scripts/list-worktrees.sh:*)
-- Bash(~/.agents/ycc-shared/scripts/prepare-feature-branch.sh:*)
+- Bash(bash ~/.agents/ycc-shared/scripts/setup-worktree.sh:*)
+- Bash(bash ~/.agents/ycc-shared/scripts/list-worktrees.sh:*)
+- Bash(bash ~/.agents/ycc-shared/scripts/prepare-feature-branch.sh:*)
 - Bash(~/.agents/ycc-shared/scripts/resolve-artifact-store.sh:*)
 ---
 

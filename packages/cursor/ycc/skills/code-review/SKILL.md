@@ -33,7 +33,7 @@ allowed-tools:
   - Bash(make:*)
   - Bash(mkdir:*)
   - 'mcp__github__*'
-  - 'Bash(${CURSOR_PLUGIN_ROOT}/skills/_shared/scripts/resolve-artifact-store.sh:*)'
+  - 'Bash(bash "${CURSOR_PLUGIN_ROOT}/skills/_shared/scripts/resolve-artifact-store.sh":*)'
   - 'Bash(${CURSOR_PLUGIN_ROOT}/skills/_shared/scripts/setup-worktree.sh:*)'
 ---
 

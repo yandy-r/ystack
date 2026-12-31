@@ -33,7 +33,7 @@ allowed-tools:
 - Bash(make:*)
 - Bash(mkdir:*)
 - mcp__github__*
-- Bash(~/.agents/ycc-shared/scripts/resolve-artifact-store.sh:*)
+- Bash(bash "${HOME}/.agents/ycc-shared/scripts/resolve-artifact-store.sh":*)
 - Bash(~/.agents/ycc-shared/scripts/setup-worktree.sh:*)
 ---
 

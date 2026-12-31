@@ -34,8 +34,8 @@ allowed-tools:
   - Bash(python:*)
   - Bash(python3:*)
   - Bash(make:*)
-  - 'Bash(${CLAUDE_PLUGIN_ROOT}/skills/_shared/scripts/check-review-fix.sh:*)'
-  - 'Bash(${CLAUDE_PLUGIN_ROOT}/skills/_shared/scripts/check-review-head.sh:*)'
+  - 'Bash(bash "${CLAUDE_PLUGIN_ROOT}/skills/_shared/scripts/check-review-fix.sh":*)'
+  - 'Bash(bash "${CLAUDE_PLUGIN_ROOT}/skills/_shared/scripts/check-review-head.sh":*)'
   - 'Bash(${CLAUDE_PLUGIN_ROOT}/skills/_shared/scripts/resolve-artifact-store.sh:*)'
   - 'Bash(${CLAUDE_PLUGIN_ROOT}/skills/_shared/scripts/setup-worktree.sh:*)'
 ---

@@ -23,7 +23,7 @@ allowed-tools:
   - Bash(mkdir:*)
   - Bash(git:*)
   - 'Bash(${CURSOR_PLUGIN_ROOT}/skills/prp-plan/scripts/validate-prp-plan.sh:*)'
-  - 'Bash(${CURSOR_PLUGIN_ROOT}/skills/_shared/scripts/resolve-artifact-store.sh:*)'
+  - 'Bash(bash "${CURSOR_PLUGIN_ROOT}/skills/_shared/scripts/resolve-artifact-store.sh":*)'
 ---
 
 # PRP Plan

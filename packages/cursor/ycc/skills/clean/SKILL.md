@@ -25,7 +25,7 @@ allowed-tools:
   - 'Bash(${CURSOR_PLUGIN_ROOT}/skills/clean/scripts/detect-project-type.sh:*)'
   - 'Bash(${CURSOR_PLUGIN_ROOT}/skills/clean/scripts/generate-report.sh:*)'
   - 'Bash(${CURSOR_PLUGIN_ROOT}/skills/clean/scripts/validate-safety.sh:*)'
-  - 'Bash(${CURSOR_PLUGIN_ROOT}/skills/clean/scripts/*.py:*)'
+  - 'Bash(${CURSOR_PLUGIN_ROOT}/skills/clean/scripts/planning_docs.py:*)'
 ---
 
 # Project File Cleaner

@@ -235,10 +235,10 @@ class TestSkillRules(Fixture):
 
     def test_s9_shell_helper_prefixes(self) -> None:
         base = "${CLAUDE_PLUGIN_ROOT}/skills/demo/scripts/"
-        for path in ("*.sh", "**/*.sh"):
+        for path in ("*.sh", "**/*.sh", "*/run.sh", "*.py", "*"):
             write_skill(self.root, sk(allowed=[f"Bash({base}{path}:*)"]))
             self.assertTrue(any("wildcard" in i for i in self.rep().hard_errors))
-        write_skill(self.root, sk(allowed=[f"Bash({base}run.sh:*)"]))
+        write_skill(self.root, sk(allowed=[f"Bash({base}run.sh:*)", f"Bash(bash {base}run.sh:*)", "Bash(git diff *)"]))
         self.assertEqual(self.rep().hard_errors, [])
 
     def test_s9_malformed_tools(self) -> None:

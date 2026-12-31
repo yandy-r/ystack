@@ -16,7 +16,7 @@ allowed-tools:
 - Bash(python3:*)
 - Bash(ffmpeg:*)
 - Bash(hyperfine:*)
-- Bash(~/.agents/skills/pr-evidence/scripts/*:*)
+- Bash(~/.agents/skills/pr-evidence/scripts/classify-change.sh:*)
 ---
 
 # PR Evidence

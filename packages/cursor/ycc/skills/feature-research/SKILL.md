@@ -21,7 +21,7 @@ allowed-tools:
   - Bash(mkdir:*)
   - 'Bash(${CURSOR_PLUGIN_ROOT}/skills/feature-research/scripts/validate-research.sh:*)'
   - 'Bash(${CURSOR_PLUGIN_ROOT}/skills/feature-research/scripts/validate-spec.sh:*)'
-  - 'Bash(${CURSOR_PLUGIN_ROOT}/skills/_shared/scripts/resolve-artifact-store.sh:*)'
+  - 'Bash(bash "${CURSOR_PLUGIN_ROOT}/skills/_shared/scripts/resolve-artifact-store.sh":*)'
 ---
 
 # Feature Research

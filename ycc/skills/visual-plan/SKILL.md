@@ -13,8 +13,8 @@ allowed-tools:
   - Bash(env:*)
   - Bash(mktemp:*)
   - Bash(npx:*)
-  - 'Bash(${CLAUDE_PLUGIN_ROOT}/skills/visual-plan/scripts/derive-visual-dir.sh:*)'
-  - 'Bash(${CLAUDE_PLUGIN_ROOT}/skills/_shared/scripts/resolve-artifact-store.sh:*)'
+  - 'Bash(bash "${CLAUDE_PLUGIN_ROOT}/skills/visual-plan/scripts/derive-visual-dir.sh":*)'
+  - 'Bash(bash "${CLAUDE_PLUGIN_ROOT}/skills/_shared/scripts/resolve-artifact-store.sh":*)'
   - 'Bash(${CLAUDE_PLUGIN_ROOT}/skills/_shared/scripts/visual-egress-guard.sh:*)'
 ---
 

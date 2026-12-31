@@ -14,9 +14,9 @@ allowed-tools:
   - Bash(find:*)
   - 'mcp__github__*'
   - 'Bash(${CURSOR_PLUGIN_ROOT}/skills/_shared/scripts/ci-monitor.sh:*)'
-  - 'Bash(${CURSOR_PLUGIN_ROOT}/skills/_shared/scripts/collect-linear-keys.sh:*)'
-  - 'Bash(${CURSOR_PLUGIN_ROOT}/skills/_shared/scripts/pr-guard.sh:*)'
-  - 'Bash(${CURSOR_PLUGIN_ROOT}/skills/_shared/scripts/resolve-artifact-store.sh:*)'
+  - 'Bash(bash "${CURSOR_PLUGIN_ROOT}/skills/_shared/scripts/collect-linear-keys.sh":*)'
+  - 'Bash(bash ${CURSOR_PLUGIN_ROOT}/skills/_shared/scripts/pr-guard.sh:*)'
+  - 'Bash(bash "${CURSOR_PLUGIN_ROOT}/skills/_shared/scripts/resolve-artifact-store.sh":*)'
 ---
 
 # Create Pull Request
