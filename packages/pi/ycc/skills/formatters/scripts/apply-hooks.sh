@@ -179,14 +179,15 @@ install_lefthook() {
     local backup="${dest}.bak.$$"
     cp "$dest" "$backup"
 
-    if merge_lefthook_yaml "$dest" "$tpl"; then
+    local merge_status=0
+    merge_lefthook_yaml "$dest" "$tpl" || merge_status=$?
+    if (( merge_status == 0 )); then
         info "merged managed pre-commit commands into $dest (backup at $backup)"
         warn "run 'lefthook install' to activate the updated hooks"
         warn "bypass a single commit with: git commit --no-verify"
         return 0
     fi
 
-    local merge_status=$?
     # Restore original and surface a manual-merge instruction.
     mv "$backup" "$dest"
     if [[ "$merge_status" == "2" ]]; then

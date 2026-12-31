@@ -175,6 +175,35 @@ for expected in "Skipped: 1" "Failed: 0" "Merge the Ruff/Black settings from scr
   }
 done
 
+# Distinguish a missing PyYAML import from a failed merge without depending on host Python.
+(
+  mkdir "$tmp_root/lefthook"
+  cd "$tmp_root/lefthook"
+  echo 'has_git=true' > profile
+  echo 'pre-push: {}' > original
+  cp original lefthook.yml
+  cat > python3 <<'EOF'
+#!/bin/sh
+if [ "$1" = "-c" ]; then
+  exit "$import_status"
+fi
+echo partial > "$2"
+exit 1
+EOF
+  chmod +x python3
+  for import_status in 1 0; do
+    PATH="$PWD:$PATH" import_status="$import_status" \
+      "${BUNDLE_ROOT}/../apply-hooks.sh" --target . --profile-file profile --tool=lefthook 2> warnings
+    cmp original lefthook.yml
+    grep -q 'manual merge required' warnings
+    expected='python merge failed'
+    if [[ "$import_status" == 1 ]]; then
+      expected='PyYAML not found'
+    fi
+    grep -q "$expected" warnings || { cat warnings >&2; exit 1; }
+  done
+)
+
 # Run the installed Husky hook through Git with an unrelated tracked edit.
 (
   git init -q "$tmp_root/husky"
