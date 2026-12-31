@@ -120,7 +120,7 @@ Build `init_args`:
 
 - Mode flag: `--sync` or `--copy` per Phase 1.
 - `--target "$TARGET"`.
-- Per-stack flags: for each enabled stack, append `--rust|--ts|--python|--go|--docs|--shell` as appropriate.
+- Build `stack_args` from Phase 1 and append them to `init_args`. For each enabled stack, include `--rust|--ts|--python|--go|--docs|--shell` as appropriate.
 - Overwrite policy: `--force` if `FORCE=true`, `--yes` if `YES=true`, `--dry-run` never (dry-run is handled in Phase 3).
 
 Run:
@@ -131,9 +131,9 @@ Run:
 
 Surface its stdout. If it exits non-zero, STOP and surface the error verbatim.
 
-### Phase 5 — Aliases, docs, CI, hooks (parallel-safe, sequential-ok)
+### Phase 5 — Aliases, CI, hooks, then docs
 
-Unless suppressed, run each applier. Each writes to a distinct file so they can run sequentially with no conflicts. For each, prefer `--force` when `FORCE=true`.
+Run the applicable steps in order. Use the same resolved `stack_args` as init for CI and docs (for example, `--profile=ts-node` becomes `--ts --docs`). Keep the original profile for project metadata. Pass `--force` when `FORCE=true`.
 
 1. **Aliases** (skipped if `NO_ALIASES=true`):
 
@@ -141,27 +141,27 @@ Unless suppressed, run each applier. Each writes to a distinct file so they can 
    ../formatters/scripts/apply-aliases.sh --target "$TARGET" [--force]
    ```
 
-2. **Docs** (skipped if `NO_DOCS=true`):
+2. **CI** (only when `CI=true`):
 
    ```
-   ../formatters/scripts/apply-docs.sh --target "$TARGET" --profile-file "$PROFILE_FILE" [--force]
-   ```
-
-3. **CI** (only when `CI=true`):
-
-   ```
-   ../formatters/scripts/apply-ci.sh --target "$TARGET" --profile-file "$PROFILE_FILE" [--force] [--no-autofix]
+   ../formatters/scripts/apply-ci.sh --target "$TARGET" --profile-file "$PROFILE_FILE" ${stack_args[@]+"${stack_args[@]}"} [--force] [--no-autofix]
    ```
 
    Pass `--no-autofix` when `NO_AUTOFIX=true` to install only the check workflow. The check workflow runs on every PR and on pushes to the default branch and `release/**`. The autofix workflow runs on same-repo PRs to the default branch (`origin/HEAD`, falling back to `main`) as two jobs. The `format` job checks out the PR head without persisted credentials, runs `./scripts/style.sh format` + `lint --fix` with a read-only `GITHUB_TOKEN` and no secrets, and uploads any fixes as a patch artifact. The `push` job never checks out or runs PR code: it validates the patch (in-place text edits to existing files only; anything else, including any path under `.github/` such as `.github/workflows/`, fails the job without pushing), mints a GitHub App installation token with Contents write only (`actions/create-github-app-token`), applies the patch in a fresh repository with hooks disabled, and pushes. It uses an App token because a push made with `GITHUB_TOKEN` leaves every check on the fix commit waiting for approval. It reads the App's client ID from the `AUTOFIX_APP_CLIENT_ID` variable and its private key from the `AUTOFIX_APP_PRIVATE_KEY` secret; without them, or if minting fails, it reports the fixes in a warning and the job summary instead of pushing. Fork PRs are skipped by both jobs because the workflow cannot push to them.
 
-4. **Hooks** (run when `HOOKS=true`, OR when the target already has a `lefthook.yml` / `.husky/pre-commit` — i.e., `has_lefthook=true` or `has_husky=true` in the profile):
+3. **Hooks** (run when `HOOKS=true`, OR when the target already has a `lefthook.yml` / `.husky/pre-commit` — i.e., `has_lefthook=true` or `has_husky=true` in the profile):
 
    ```
    ../formatters/scripts/apply-hooks.sh --target "$TARGET" --profile-file "$PROFILE_FILE" [--force]
    ```
 
    The auto-trigger keeps managed `style-lint` / `style-format` commands in sync on every `--sync` re-run without forcing first-time hook installation on users who never asked for it. `apply-hooks.sh` is idempotent: when managed commands are already present, it logs a no-op; otherwise it merges them in (lefthook) or skips if a non-empty `.husky/pre-commit` exists without `--force` (husky).
+
+4. **Docs** after CI and hooks finish (skipped if `NO_DOCS=true`):
+
+   ```
+   ../formatters/scripts/apply-docs.sh --target "$TARGET" --profile-file "$PROFILE_FILE" ${stack_args[@]+"${stack_args[@]}"} [--force]
+   ```
 
 If any applier exits non-zero, report the failure and continue with the remaining ones — do not let a single applier abort the whole run.
 

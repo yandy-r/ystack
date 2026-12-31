@@ -5,6 +5,7 @@
 #   README.md  >  CONTRIBUTING.md  >  AGENTS.md  >  AGENTS.md
 #
 # Usage: apply-docs.sh --target <dir> --profile-file <path>
+#                      [--rust] [--go] [--ts] [--python] [--docs] [--shell]
 #                      [--template-dir <dir>] [--dry-run] [--force]
 
 set -euo pipefail
@@ -14,6 +15,7 @@ DEFAULT_TEMPLATE_DIR="${SCRIPT_DIR}/../references/templates"
 
 target=""
 profile_file=""
+stacks=()
 template_dir="$DEFAULT_TEMPLATE_DIR"
 dry_run=false
 force=false
@@ -21,6 +23,7 @@ force=false
 usage() {
     cat >&2 <<'EOF'
 Usage: apply-docs.sh --target <dir> --profile-file <path>
+                     [--rust] [--go] [--ts] [--python] [--docs] [--shell]
                      [--template-dir <dir>] [--dry-run] [--force]
 EOF
 }
@@ -33,6 +36,8 @@ while [[ $# -gt 0 ]]; do
         --profile-file=*) profile_file="${1#*=}"; shift ;;
         --template-dir)   template_dir="$2"; shift 2 ;;
         --template-dir=*) template_dir="${1#*=}"; shift ;;
+        --rust|--go|--ts|--python|--docs|--shell)
+            stacks+=("${1#--}"); shift ;;
         --dry-run)        dry_run=true; shift ;;
         --force)          force=true; shift ;;
         -h|--help)        usage; exit 0 ;;
@@ -78,7 +83,7 @@ export APPLY_DOCS_DRY_RUN="$dry_run"
 export APPLY_DOCS_FORCE="$force"
 export APPLY_DOCS_CREATED_FRESH="$created_fresh"
 
-python3 <<'PYEOF'
+python3 - ${stacks[@]+"${stacks[@]}"} <<'PYEOF'
 import os
 import re
 import sys
@@ -106,21 +111,26 @@ pkg_mgr = profile.get("package_manager", "") or "npm"
 if pkg_mgr == "none":
     pkg_mgr = "npm"
 
+# The detection snapshot predates CI and hook installation.
+root = dest_path.parent
+ci = (root / ".github/workflows/lint.yml").is_file()
+hooks = any((root / path).is_file() for path in (
+    "lefthook.yml", "lefthook.yaml", ".lefthook.yml", ".lefthook.yaml", ".husky/pre-commit",
+))
+selected = set(sys.argv[1:])
 flags = {
+    f"IF_{stack.upper()}": stack in selected if selected else profile.get(f"detect_{stack}") == "true"
+    for stack in ("rust", "go", "ts", "python", "docs", "shell")
+}
+flags.update({
     "IF_PACKAGE_JSON":         pflag("has_package_json"),
     "IF_MAKEFILE":             pflag("has_makefile"),
     "IF_JUSTFILE":             pflag("has_justfile"),
-    "IF_RUST":                 pflag("detect_rust"),
-    "IF_GO":                   pflag("detect_go"),
-    "IF_TS":                   pflag("detect_ts"),
-    "IF_PYTHON":               pflag("detect_python"),
-    "IF_DOCS":                 pflag("detect_docs"),
-    "IF_SHELL":                pflag("detect_shell"),
-    "IF_CI_INSTALLED":         pflag("has_lint_workflow"),
-    "IF_CI_NOT_INSTALLED":     not pflag("has_lint_workflow"),
-    "IF_HOOKS_INSTALLED":      pflag("has_lefthook") or pflag("has_husky"),
-    "IF_HOOKS_NOT_INSTALLED":  not (pflag("has_lefthook") or pflag("has_husky")),
-}
+    "IF_CI_INSTALLED":         ci,
+    "IF_CI_NOT_INSTALLED":     not ci,
+    "IF_HOOKS_INSTALLED":      hooks,
+    "IF_HOOKS_NOT_INSTALLED":  not hooks,
+})
 
 text = tpl_path.read_text(encoding="utf-8")
 
