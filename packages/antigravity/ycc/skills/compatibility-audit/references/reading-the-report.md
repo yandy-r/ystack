@@ -25,11 +25,10 @@ for Claude, Cursor and Codex; `packages` for pi). Runs the per-target validators
 generated bundle is stale: a skill, agent, or rule file is missing or no longer matches the
 `ycc/` source. A failure here means the bundle cannot be trusted for release.
 
-**Install assumptions** — output of `audit-install-assumptions.sh`. Verifies that every
-artifact uses the expected install-path convention, has a valid shebang where required,
-and that plugin-root variable references are rewritten target-appropriately (kept as
-`${CLAUDE_PLUGIN_ROOT}` in the Claude source tree; rewritten to the installed plugin's
-absolute path in generated Cursor and Codex bundles). For `omp`, `OM1` passes while the root
+**Install assumptions** — output of `audit-install-assumptions.sh`. Checks vary by
+target. Claude checks marketplace and plugin metadata. Cursor checks the package
+layout and scans selected code and config files for Claude references. Codex checks
+manifest and marketplace JSON, optional MCP JSON, and the skills path. For `omp`, `OM1` passes while the root
 `.omp-plugin/` is absent only if the matrix marks `INSTALL_PATH:omp` `unsupported` or `partial`
 (`partial` with no listed OMP package: installed by `install.sh --target omp` from a generated
 export); once the catalog exists, `OM2` requires a valid `.omp-plugin/marketplace.json`. For
@@ -93,11 +92,12 @@ Checks are keyed by short codes. One-liner remediation per group:
 
 **Claude (C1-C4)**
 
-- `C1` — `plugin.json` missing or malformed; fix and validate with
-  `python3 -m json.tool ycc/.claude-plugin/plugin.json`.
-- `C2` — version mismatch between `plugin.json` and `marketplace.json`; align them.
-- `C3` — skill or agent directory missing its required `.md` file; create or restore it.
-- `C4` — script not executable; run `chmod +x` on the flagged file.
+- `C1` — Restore or fix `.claude-plugin/marketplace.json` so it parses as JSON.
+- `C2` — In the marketplace `plugins` array, ensure the `ycc` entry has
+  `"source": "./ycc"`.
+- `C3` — Restore or fix `ycc/.claude-plugin/plugin.json` so it parses as JSON.
+- `C4` — Supply a nonempty plugin `version`. If the marketplace entry specifies
+  a version, make sure the two versions match.
 
 **Cursor (CR1-CR4)**
 
@@ -134,8 +134,8 @@ Partial human-format report with inline annotations above each subsection.
 # --- Target: cursor ---
 # Validator sweep: two skills were added to ycc/ but not yet propagated to .cursor-plugin/.
 - Validation: FAILED — drift: 2 skills missing from .cursor-plugin/ (bundle-author, compatibility-audit)
-# Install assumptions: one script was not rewritten by the generator.
-- Install assumptions: 1 script missing executable bit (audit-install-assumptions.sh)
+# Install assumptions: CR2 found a missing rules directory.
+- Install assumptions: CR2 failed — missing packages/cursor/ycc-rules/rules/
 # Feature-vs-matrix: COMMANDS is "partial" on Cursor — expected per the capability matrix.
 - Feature gaps: slash commands not supported on Cursor (expected, per capability matrix)
 
@@ -146,7 +146,7 @@ Verdict: FAIL
 # --- Target: codex ---
 # Validator sweep: all codex validators passed and the bundle matches the source tree.
 - Validation: passed (no drift)
-# Install assumptions: path conventions correct, no leaked variables.
+# Install assumptions: JSON and skills path checks passed.
 - Install assumptions: all checks passed
 # Feature-vs-matrix: HOOKS.* are "unsupported" on Codex — expected per the capability matrix.
 - Feature gaps: hooks not supported on Codex (expected, per capability matrix)

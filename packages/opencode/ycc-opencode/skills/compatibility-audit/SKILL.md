@@ -13,8 +13,8 @@ This skill audits the health of every generated compatibility target for the
 `ycc` plugin — Claude, Cursor, Codex, opencode, omp (oh-my-pi), pi, Antigravity, and
 Muse — and produces a structured,
 per-target triage report. It detects bundle drift between the `ycc/` source
-tree and the generated bundles, validates install assumptions (path conventions,
-shebang lines, executable bits), and surfaces feature-capability gaps using the
+tree and the generated bundles, checks target-specific install assumptions such as manifest
+validity and bundle layout, and surfaces feature-capability gaps using the
 shared capability matrix. It never bumps versions, never commits, and never
 modifies any file.
 
@@ -103,10 +103,10 @@ For each target `<t>`, invoke:
 {{package-root}}/skills/compatibility-audit/scripts/audit-install-assumptions.sh --target=<t> --format=json
 ```
 
-This script checks path conventions, shebang lines, executable permissions, and
-plugin-root variable reference consistency for all artifacts belonging to
-`<t>`. Capture JSON output. On non-zero exit, surface stderr. If `--fail-fast`
-is active, STOP after the first failure.
+Checks vary by target. For example, Claude checks marketplace and plugin
+metadata, while Cursor checks package directories and scans code and config
+for leftover Claude references. Capture JSON output. On non-zero exit,
+surface stderr. If `--fail-fast` is active, STOP after the first failure.
 
 ### Phase 4: Audit target feature gaps (global)
 
@@ -177,7 +177,7 @@ Verdict: PASS
 ### cursor
 
 - Validation: FAILED — drift: 2 skills missing from .cursor-plugin/ (bundle-author, compatibility-audit)
-- Install assumptions: 1 script missing executable bit (audit-install-assumptions.sh)
+- Install assumptions: CR2 failed — missing packages/cursor/ycc-rules/rules/
 - Feature gaps: slash commands not supported on Cursor (expected, per capability matrix)
 
 Verdict: FAIL
