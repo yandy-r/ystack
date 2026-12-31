@@ -90,8 +90,7 @@ The `**Parent**:` path is absolute on the machine that ran `$code-review`. A
 Loaded review may name a path that does not exist here, or one that belongs to
 another clone. Resolve it in Phase 1, before any file is read or edited:
 
-1. For `pr-<N>`, run
-   `gh pr view <N> --json headRefName,isCrossRepository,headRefOid`. Set
+1. For `pr-<N>`, reuse Phase 1’s `PR_META`. Set
    `PR_BRANCH` to `headRefName` and `RESOLVE_ARGS=(--head <headRefOid>)`; add
    `--fork` for a cross-repository PR. For any other review id, or when `gh`
    fails, set `PR_BRANCH=$PARENT_BRANCH` and leave `RESOLVE_ARGS` empty: only
