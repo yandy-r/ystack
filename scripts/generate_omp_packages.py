@@ -46,13 +46,11 @@ import stat
 import sys
 import tempfile
 from collections.abc import Callable, Iterable, Mapping
-from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlencode, urlsplit, urlunsplit
 
-from generate_package_common import guard_managed_paths as guard_paths
-from generate_package_common import native_entries, read_json
+from generate_package_common import PackageOutput, Payload, json_payload, native_entries, read_json
 from generate_package_common import native_version as shared_version
 from generate_tree_common import report_drift
 from mcp_secret_audit import audit_no_secret_literals, load_mcp_config
@@ -102,15 +100,6 @@ SCOPE_SCHEMA_VERSION = 1
 EXTENSION_ENTRIES = [f"./{SCOPE_GUARD.as_posix()}"]
 
 
-@dataclass(frozen=True)
-class Payload:
-    content: bytes
-    # Permission bits written to disk. Component files keep the mode their generator
-    # produced so this generator and generate_omp_{skills,agents,commands} never fight
-    # over it; drift checks compare bytes and executable bits only (see check_payloads).
-    mode: int = 0o644
-
-
 ComponentSource = Callable[[Path], dict[Path, Payload]]
 GuardSource = Callable[[Path, list[str]], dict[Path, Payload]]
 
@@ -150,10 +139,6 @@ def native_packages(packages: Iterable[Package]) -> tuple[Package, ...]:
         package_root(package)
         selected.append(package)
     return tuple(selected)
-
-
-def json_payload(value: Any) -> Payload:
-    return Payload((json.dumps(value, indent=2, ensure_ascii=False) + "\n").encode("utf-8"))
 
 
 def native_version(model: PackageModel, repo_root: Path = REPO_ROOT) -> str:
@@ -341,7 +326,7 @@ def component_payloads(root: Path) -> dict[Path, Payload]:
         agents.write_tree(staging / "agents", dry_run=False)
         commands.write_tree(staging / "commands", dry_run=False)
         return {
-            root / path.relative_to(staging): Payload(path.read_bytes(), stat.S_IMODE(path.stat().st_mode))
+            root / path.relative_to(staging): Payload(path.read_bytes(), mode=stat.S_IMODE(path.stat().st_mode))
             for path in sorted(staging.rglob("*"))
             if path.is_file()
         }
@@ -392,88 +377,9 @@ def build_output(
     return output, roots
 
 
-# --- output plumbing (guard, write, prune, check) --------------------------
-
-
-def guard_managed_paths(dest_root: Path, inventory: Iterable[Path], roots: Iterable[Path]) -> None:
-    guard_paths(dest_root, (*inventory, MARKETPLACE_PATH), roots, scan_extra=(CATALOG_DIR,))
-
-
-def owned_files(dest_root: Path, roots: Iterable[Path]) -> set[Path]:
-    """Every file under the owned package roots and the generator-owned catalog directory."""
-    files: set[Path] = set()
-    for rel in (*roots, CATALOG_DIR):
-        if (dest_root / rel).is_dir():
-            files.update(path.relative_to(dest_root) for path in (dest_root / rel).rglob("*") if path.is_file())
-    return files
-
-
-def extras(dest_root: Path, inventory: set[Path], roots: Iterable[Path]) -> set[Path]:
-    found = owned_files(dest_root, roots) - inventory
-    for rel in (*roots, CATALOG_DIR):
-        root = dest_root / rel
-        if not root.is_dir():
-            continue
-        for directory in (root, *root.rglob("*")):
-            relative = directory.relative_to(dest_root)
-            if directory.is_dir() and not any(relative in path.parents for path in inventory):
-                found.add(relative)
-    return found
-
-
-def prune(dest_root: Path, inventory: set[Path], roots: Iterable[Path]) -> None:
-    for rel in sorted(owned_files(dest_root, roots) - inventory):
-        (dest_root / rel).unlink()
-    for rel in (*roots, CATALOG_DIR):
-        root = dest_root / rel
-        if not root.is_dir():
-            continue
-        for path in sorted(root.rglob("*"), key=lambda p: len(p.parts), reverse=True):
-            if path.is_dir() and not any(path.iterdir()):
-                path.rmdir()
-        if not any(root.iterdir()):
-            root.rmdir()
-
-
-def write_payloads(dest_root: Path, output: dict[Path, Payload], roots: tuple[Path, ...], dry_run: bool) -> set[Path]:
-    inventory = set(output)
-    guard_managed_paths(dest_root, inventory, roots)
-    if dry_run:
-        for rel in sorted(output):
-            print(f"Would write {rel}")
-        for rel in sorted(extras(dest_root, inventory, roots)):
-            print(f"Would remove {rel}")
-        return inventory
-    for rel, payload in sorted(output.items()):
-        path = dest_root / rel
-        path.parent.mkdir(parents=True, exist_ok=True)
-        if not path.is_file() or path.read_bytes() != payload.content:
-            path.write_bytes(payload.content)
-        path.chmod(payload.mode)
-    prune(dest_root, inventory, roots)
-    return inventory
-
-
-def check_payloads(dest_root: Path, output: dict[Path, Payload], roots: tuple[Path, ...]) -> list[str]:
-    """Byte, executable-bit and extra-file drift for every generated OMP file.
-
-    Like validate-omp-skills.sh, mode drift compares every execute bit, not the full mode:
-    read/write bits follow the checkout umask.
-    """
-    inventory = set(output)
-    guard_managed_paths(dest_root, inventory, roots)
-    diffs: list[str] = []
-    for rel, payload in sorted(output.items()):
-        path = dest_root / rel
-        if not path.is_file():
-            diffs.append(f"missing file: {rel}")
-            continue
-        if path.read_bytes() != payload.content:
-            diffs.append(f"drift: {rel}")
-        if (path.stat().st_mode ^ payload.mode) & 0o111:
-            diffs.append(f"executable-bit drift: {rel}")
-    diffs.extend(f"extra in output: {rel}" for rel in sorted(extras(dest_root, inventory, roots)))
-    return diffs
+OUTPUT = PackageOutput(owned_files=(MARKETPLACE_PATH,), extra_roots=(CATALOG_DIR,), execute_mask=0o111)
+write_payloads = OUTPUT.write_payloads
+check_payloads = OUTPUT.check_payloads
 
 
 def expected_output(*, include_unlisted: bool = False) -> tuple[dict[Path, Payload], tuple[Path, ...]]:

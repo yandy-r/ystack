@@ -349,6 +349,23 @@ class NativeExportTests(unittest.TestCase):
             self.assertEqual(self.snapshot(dest), before)
             self.assertEqual(self.snapshot(target), {Path("sentinel"): b"outside sentinel\n"})
 
+    def test_managed_conflicts_fail_before_any_destination_writes(self) -> None:
+        for rel in (CATALOG, SKILLS_ROOT / "skills/plan/SKILL.md", Path(".agents/plugins")):
+            with self.subTest(rel=rel):
+                dest = self.tmp / rel.name
+                conflict = dest / rel
+                if rel == CATALOG.parent:
+                    conflict.parent.mkdir(parents=True)
+                    conflict.write_bytes(b"keep")
+                else:
+                    conflict.mkdir(parents=True)
+                before = set(dest.rglob("*"))
+                for flags in (("--dry-run",), ("--check",), ()):
+                    result = self.cli(dest, *flags)
+                    self.assertEqual(result.returncode, 2, result.stderr)
+                    self.assertIn("managed", result.stderr)
+                    self.assertEqual(set(dest.rglob("*")), before)
+
     def test_regular_file_package_roots_have_explicit_lifecycle(self) -> None:
         root = self.dest / MCP_ROOT
         root.parent.mkdir(parents=True)

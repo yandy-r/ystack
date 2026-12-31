@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import os
 import stat
 import sys
 import tempfile
@@ -18,9 +17,10 @@ from typing import Any
 
 from codex_marketplace import validate_marketplace_catalog
 from generate_codex_common import CODEX_PLUGIN_CONTAINER, SOURCE_PLUGIN_PATH
-from generate_codex_mcp import CODEX_MCP_PATH, build_codex_mcp_config, write_codex_mcp_config
+from generate_codex_mcp import CODEX_MCP_PATH, build_codex_mcp_config
 from generate_codex_skills import write_tree
-from package_model import Package, PackageModel, load_package_model
+from generate_package_common import PackageOutput, Payload, native_entries
+from package_model import Package, PackageModel, RuntimePackage, load_package_model
 
 REPOSITORY_URL = "https://github.com/yandy-r/ystack"
 REPO_ROOT = CODEX_PLUGIN_CONTAINER.parent
@@ -72,12 +72,14 @@ def base_manifest(name: str, version: str) -> dict[str, Any]:
     }
 
 
+def codex_runtime(package: Package) -> RuntimePackage | None:
+    return next((entry for entry in package.runtimes if entry.runtime == "codex"), None)
+
+
 def native_package_roots(packages: Iterable[Package]) -> tuple[Path, ...]:
     """Own all modeled native Codex roots, including excluded/deferred packages."""
     roots = []
-    for package in packages:
-        if not any(entry.runtime == "codex" and entry.mechanism == "native" for entry in package.runtimes):
-            continue
+    for package, _ in native_entries(packages, codex_runtime):
         if Path(package.key).name != package.key or package.key in {".", ".."}:
             raise ValueError(f"unsafe native Codex package name: {package.key}")
         roots.append(Path(".codex-plugin") / package.key)
@@ -87,9 +89,8 @@ def native_package_roots(packages: Iterable[Package]) -> tuple[Path, ...]:
 def native_packages(packages: Iterable[Package]) -> tuple[Package, ...]:
     """Select supported included/native Codex payloads, independent of listing."""
     selected: list[Package] = []
-    for package in packages:
-        runtime = next((entry for entry in package.runtimes if entry.runtime == "codex"), None)
-        if runtime is None or runtime.status != "included" or runtime.mechanism != "native":
+    for package, runtime in native_entries(packages, codex_runtime):
+        if runtime.status != "included":
             continue
         if frozenset(runtime.components) not in NATIVE_COMPONENTS:
             raise ValueError(f"unsupported included native Codex components for {package.key}: {runtime.components}")
@@ -163,35 +164,6 @@ def native_metadata(model: PackageModel, packages: Iterable[Package]) -> dict[Pa
     return output
 
 
-def guard_managed_paths(
-    dest_root: Path,
-    managed_paths: Iterable[Path],
-    owned_roots: Iterable[Path],
-    selected_roots: Iterable[Path],
-) -> None:
-    """Reject symlinks on managed paths/owned trees and non-directory selected roots."""
-    for rel in (*managed_paths, *owned_roots):
-        for depth in range(1, len(rel.parts) + 1):
-            prefix = Path(*rel.parts[:depth])
-            if (dest_root / prefix).is_symlink():
-                raise ValueError(f"managed-path symlink is not allowed: {prefix}")
-    for rel in owned_roots:
-        root = dest_root / rel
-        for directory, dirs, files in os.walk(root, followlinks=False):
-            for name in dirs + files:
-                path = Path(directory) / name
-                if path.is_symlink():
-                    raise ValueError(f"managed-path symlink is not allowed: {path.relative_to(dest_root)}")
-    for rel in selected_roots:
-        if (dest_root / rel).exists() and not (dest_root / rel).is_dir():
-            raise ValueError(f"selected package root is not a directory: {rel}")
-
-
-def selected_roots(inventory: Iterable[Path], roots: tuple[Path, ...]) -> tuple[Path, ...]:
-    files = tuple(inventory)
-    return tuple(root for root in roots if any(root in path.parents for path in files))
-
-
 def preflight_native_destination(dest_root: Path) -> Path:
     """Reject an export destination that overlaps the checkout; write_all guards managed paths."""
     dest_root = dest_root.resolve()
@@ -205,115 +177,43 @@ def preflight_native_destination(dest_root: Path) -> Path:
     return dest_root
 
 
-def native_owned_files(dest_root: Path, roots: tuple[Path, ...]) -> set[Path]:
-    return {path.relative_to(dest_root) for rel in roots for path in (dest_root / rel).rglob("*") if path.is_file()}
+OUTPUT = PackageOutput(allow_stale_root_files=True)
 
 
-def native_extras(dest_root: Path, inventory: set[Path], roots: tuple[Path, ...]) -> set[Path]:
-    extras = native_owned_files(dest_root, roots) - inventory
-    extras.update(
-        root for root in roots if (dest_root / root).exists() and not any(root in path.parents for path in inventory)
-    )
-    return extras
-
-
-def prune_native_output(dest_root: Path, inventory: set[Path], roots: tuple[Path, ...]) -> None:
-    for rel in sorted(native_owned_files(dest_root, roots) - inventory):
-        (dest_root / rel).unlink()
-    for rel in roots:
-        if (dest_root / rel).is_file() and rel not in selected_roots(inventory, roots):
-            (dest_root / rel).unlink()
-    for rel in roots:
-        root = dest_root / rel
-        for path in sorted(root.rglob("*"), key=lambda path: len(path.parts), reverse=True):
-            if path.is_dir() and not any(path.iterdir()):
-                path.rmdir()
-        if root.is_dir() and not any(root.iterdir()) and not any(rel in path.parents for path in inventory):
-            root.rmdir()
-
-
-def write_json(path: Path, payload: dict[str, Any]) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    serialized = json.dumps(payload, indent=2) + "\n"
-    if path.exists():
-        existing = path.read_text(encoding="utf-8")
-        if existing == serialized:
-            return
-    path.write_text(serialized, encoding="utf-8")
-
-
-def write_all(dest_root: Path, dry_run: bool) -> set[Path]:
-    """Write every included native payload, the catalog and the Codex MCP config under ``dest_root``."""
+def expected_output() -> tuple[dict[Path, Payload], tuple[Path, ...]]:
+    """Stage skills so the guard sees every output before the destination changes."""
     model = load_package_model()
     packages = native_packages(model.packages)
-    roots = native_package_roots(model.packages)
     metadata = native_metadata(model, packages)
     metadata[NATIVE_MARKETPLACE] = build_native_marketplace(packages)
-    mcp_config = CODEX_MCP_PATH.relative_to(REPO_ROOT)
-    announced = {*metadata, mcp_config}
-    files = set(announced)
-    guard_managed_paths(dest_root, files, roots, selected_roots(files, roots))
-
-    # generate_codex_skills also writes this tree during sync; owning it here keeps
-    # standalone, --check and --native-output runs complete.
+    metadata[CODEX_MCP_PATH.relative_to(REPO_ROOT)] = build_codex_mcp_config()
+    # Codex JSON historically escapes non-ASCII characters.
+    output = {rel: Payload((json.dumps(value, indent=2) + "\n").encode()) for rel, value in metadata.items()}
     for package in packages:
         runtime = next(entry for entry in package.runtimes if entry.runtime == "codex")
         if set(runtime.components) == {"skills", "shared"}:
             root = Path(".codex-plugin") / package.key
-            files.update(root / path for path in write_tree(dest_root / root, dry_run))
-
-    if dry_run:
-        for path in sorted(announced):
-            print(f"Would write {path}")
-        for rel in sorted(native_extras(dest_root, files, roots)):
-            print(f"Would remove {rel}")
-        return files
-
-    for rel, payload in metadata.items():
-        write_json(dest_root / rel, payload)
-    write_codex_mcp_config(dest_root / mcp_config)
-    prune_native_output(dest_root, files, roots)
-    return files
+            with tempfile.TemporaryDirectory() as tmp:
+                staging = Path(tmp)
+                for rel in write_tree(staging, dry_run=False):
+                    path = staging / rel
+                    output[root / rel] = Payload(path.read_bytes(), mode=stat.S_IMODE(path.stat().st_mode))
+    return output, native_package_roots(model.packages)
 
 
-def compare_files(generated_root: Path, repo_root: Path, files: set[Path]) -> list[str]:
-    diffs: list[str] = []
-    for rel in sorted(files):
-        generated = generated_root / rel
-        repo = repo_root / rel
-        if not repo.is_file():
-            diffs.append(f"missing file: {rel}")
-            continue
-        if generated.read_bytes() != repo.read_bytes():
-            diffs.append(f"drift: {rel}")
-        elif is_owner_executable(generated) != is_owner_executable(repo):
-            diffs.append(f"executable-bit drift: {rel}")
-    return diffs
-
-
-def is_owner_executable(path: Path) -> bool:
-    """Match Git's tracked executable bit rather than full permission bits."""
-    return bool(path.stat().st_mode & stat.S_IXUSR)
+def write_all(dest_root: Path, dry_run: bool) -> set[Path]:
+    output, roots = expected_output()
+    return OUTPUT.write_payloads(dest_root, output, roots, dry_run)
 
 
 def run_check(repo_root: Path | None = None) -> int:
-    if repo_root is None:
-        repo_root = REPO_ROOT
-    roots = native_package_roots(load_package_model().packages)
-    with tempfile.TemporaryDirectory() as tmp:
-        temp_root = Path(tmp)
-        files = write_all(temp_root, dry_run=False)
-        guard_managed_paths(repo_root, files, roots, selected_roots(files, roots))
-        diffs = compare_files(temp_root, repo_root, files)
-        diffs.extend(f"extra in output: {rel}" for rel in sorted(native_extras(repo_root, files, roots)))
-        if diffs:
-            print(
-                "Codex plugin metadata is out of date. Run: ./scripts/generate-codex-plugin.sh",
-                file=sys.stderr,
-            )
-            for diff in diffs:
-                print(f"  {diff}", file=sys.stderr)
-            return 1
+    output, roots = expected_output()
+    diffs = OUTPUT.check_payloads(REPO_ROOT if repo_root is None else repo_root, output, roots)
+    if diffs:
+        print("Codex plugin metadata is out of date. Run: ./scripts/generate-codex-plugin.sh", file=sys.stderr)
+        for diff in diffs:
+            print(f"  {diff}", file=sys.stderr)
+        return 1
     return 0
 
 

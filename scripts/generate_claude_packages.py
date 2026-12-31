@@ -11,11 +11,9 @@ from collections.abc import Iterable
 from pathlib import Path
 from typing import Any
 
-from generate_package_common import Payload, json_payload, native_entries
-from generate_package_common import guard_managed_paths as guard_paths
+from generate_package_common import PackageOutput, Payload, json_payload, native_entries
 from generate_package_common import native_version as shared_version
 from generate_package_common import read_json as read_json
-from generate_package_common import write_payloads as write_inventory
 from package_model import Package, PackageModel, RuntimePackage, load_package_model
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -101,54 +99,14 @@ def native_payloads(model: PackageModel, packages: Iterable[Package]) -> dict[Pa
     return output
 
 
-def guard_managed_paths(dest_root: Path, inventory: Iterable[Path], owned_roots: Iterable[Path]) -> None:
-    guard_paths(dest_root, inventory, owned_roots)
-
-
-def native_owned_files(dest_root: Path, roots: Iterable[Path]) -> set[Path]:
-    files: set[Path] = set()
-    for rel in roots:
-        root = dest_root / rel
-        if root.is_file():
-            files.add(rel)
-        files.update(path.relative_to(dest_root) for path in root.rglob("*") if path.is_file())
-    return files
-
-
-def native_extras(dest_root: Path, inventory: set[Path], roots: Iterable[Path]) -> set[Path]:
-    extras = native_owned_files(dest_root, roots) - inventory
-    for rel in roots:
-        root = dest_root / rel
-        if root.exists() and not any(rel in path.parents for path in inventory):
-            extras.add(rel)
-        for directory in root.rglob("*"):
-            relative = directory.relative_to(dest_root)
-            if directory.is_dir() and not any(relative in path.parents for path in inventory):
-                extras.add(relative)
-    return extras
-
-
-def prune_native_output(dest_root: Path, inventory: set[Path], roots: tuple[Path, ...]) -> None:
-    for rel in sorted(native_owned_files(dest_root, roots) - inventory):
-        (dest_root / rel).unlink()
-    for rel in roots:
-        root = dest_root / rel
-        for path in sorted(root.rglob("*"), key=lambda path: len(path.parts), reverse=True):
-            if path.is_dir() and not any(path.iterdir()):
-                path.rmdir()
-        if root.is_dir() and not any(root.iterdir()) and not any(rel in path.parents for path in inventory):
-            root.rmdir()
+OUTPUT = PackageOutput()
 
 
 def write_all(dest_root: Path, dry_run: bool = False) -> set[Path]:
     model = load_package_model()
     roots = native_package_roots(model.packages)
     output = native_payloads(model, native_packages(model.packages))
-    inventory = set(output)
-    guard_managed_paths(dest_root, inventory, roots)
-    return write_inventory(
-        dest_root, output, roots, dry_run, native_extras=native_extras, prune_native_output=prune_native_output
-    )
+    return OUTPUT.write_payloads(dest_root, output, roots, dry_run)
 
 
 def run_check(repo_root: Path | None = None) -> int:
@@ -156,19 +114,7 @@ def run_check(repo_root: Path | None = None) -> int:
     model = load_package_model()
     roots = native_package_roots(model.packages)
     output = native_payloads(model, native_packages(model.packages))
-    inventory = set(output)
-    guard_managed_paths(dest_root, inventory, roots)
-    diffs: list[str] = []
-    for rel, payload in sorted(output.items()):
-        path = dest_root / rel
-        if not path.is_file():
-            diffs.append(f"missing file: {rel}")
-            continue
-        if path.read_bytes() != payload.content:
-            diffs.append(f"drift: {rel}")
-        if bool(path.stat().st_mode & stat.S_IXUSR) != payload.executable:
-            diffs.append(f"executable-bit drift: {rel}")
-    diffs.extend(f"extra in output: {rel}" for rel in sorted(native_extras(dest_root, inventory, roots)))
+    diffs = OUTPUT.check_payloads(dest_root, output, roots)
     if diffs:
         print("Claude native packages are out of date. Run: ./scripts/generate-claude-packages.sh", file=sys.stderr)
         for diff in diffs:

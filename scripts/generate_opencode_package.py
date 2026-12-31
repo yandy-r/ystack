@@ -61,10 +61,8 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
-from generate_package_common import Payload, json_payload, read_json
-from generate_package_common import guard_managed_paths as guard_paths
+from generate_package_common import PackageOutput, Payload, json_payload, read_json
 from generate_package_common import native_version as shared_version
-from generate_package_common import write_payloads as write_inventory
 from generate_tree_common import report_drift
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -629,73 +627,7 @@ def adapter_payload(root: Path) -> dict[Path, Payload]:
     return {root / "index.js": Payload(TEMPLATE_PATH.read_bytes())}
 
 
-# --- output plumbing (guard, write, prune, check) ----------------------------
-
-
-def guard_managed_paths(dest_root: Path, inventory: set[Path], owned_roots: tuple[Path, ...]) -> None:
-    guard_paths(dest_root, inventory, owned_roots)
-
-
-def owned_files(dest_root: Path, roots: tuple[Path, ...]) -> set[Path]:
-    files: set[Path] = set()
-    for rel in roots:
-        root = dest_root / rel
-        if root.is_file():
-            files.add(rel)
-        if root.is_dir():
-            files.update(path.relative_to(dest_root) for path in root.rglob("*") if path.is_file())
-    return files
-
-
-def extra_paths(dest_root: Path, inventory: set[Path], roots: tuple[Path, ...]) -> set[Path]:
-    found = owned_files(dest_root, roots) - inventory
-    for rel in roots:
-        root = dest_root / rel
-        if root.exists() and not any(rel in path.parents for path in inventory):
-            found.add(rel)
-        if root.is_dir():
-            for directory in root.rglob("*"):
-                relative = directory.relative_to(dest_root)
-                if directory.is_dir() and not any(relative in path.parents for path in inventory):
-                    found.add(relative)
-    return found
-
-
-def prune_output(dest_root: Path, inventory: set[Path], roots: tuple[Path, ...]) -> None:
-    for rel in sorted(owned_files(dest_root, roots) - inventory):
-        (dest_root / rel).unlink()
-    for rel in roots:
-        root = dest_root / rel
-        for path in sorted(root.rglob("*"), key=lambda path: len(path.parts), reverse=True) if root.is_dir() else []:
-            if path.is_dir() and not any(path.iterdir()):
-                path.rmdir()
-        if root.is_dir() and not any(root.iterdir()) and not any(rel in path.parents for path in inventory):
-            root.rmdir()
-
-
-def write_payloads(dest_root: Path, output: dict[Path, Payload], roots: tuple[Path, ...], dry_run: bool) -> set[Path]:
-    inventory = set(output)
-    guard_managed_paths(dest_root, inventory, roots)
-    return write_inventory(
-        dest_root, output, roots, dry_run, native_extras=extra_paths, prune_native_output=prune_output
-    )
-
-
-def check_payloads(dest_root: Path, output: dict[Path, Payload], roots: tuple[Path, ...]) -> list[str]:
-    inventory = set(output)
-    guard_managed_paths(dest_root, inventory, roots)
-    diffs: list[str] = []
-    for rel, payload in sorted(output.items()):
-        path = dest_root / rel
-        if not path.is_file():
-            diffs.append(f"missing file: {rel}")
-            continue
-        if path.read_bytes() != payload.content:
-            diffs.append(f"drift: {rel}")
-        if bool(path.stat().st_mode & stat.S_IXUSR) != payload.executable:
-            diffs.append(f"executable-bit drift: {rel}")
-    diffs.extend(f"extra in output: {rel}" for rel in sorted(extra_paths(dest_root, inventory, roots)))
-    return diffs
+OUTPUT = PackageOutput()
 
 
 # --- build / write / check ----------------------------------------------------
@@ -767,13 +699,13 @@ def build_output() -> tuple[dict[Path, Payload], tuple[Path, ...]]:
 
 def write_all(dest_root: Path, dry_run: bool = False) -> set[Path]:
     output, roots = build_output()
-    return write_payloads(dest_root, output, roots, dry_run)
+    return OUTPUT.write_payloads(dest_root, output, roots, dry_run)
 
 
 def run_check(dest_root: Path | None = None) -> int:
     target = REPO_ROOT if dest_root is None else dest_root
     output, roots = build_output()
-    diffs = check_payloads(target, output, roots)
+    diffs = OUTPUT.check_payloads(target, output, roots)
     return report_drift("opencode npm package drift; run ./scripts/generate-opencode-package.sh", diffs)
 
 
