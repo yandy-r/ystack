@@ -3,7 +3,8 @@
 - **Date:** 2026-10-15
 - **Issue:** `YAN-1125` (GitHub #290); target release `v6.0.0`
 - **Question:** Can an OpenCode plugin natively register skills, agents, commands, MCP and instructions on the installed **opencode v2.0.29**? The original issue assumed a V1 `config` hook on opencode 1.19, but V1 support was dropped (Linear YAN-1118 canceled; the generated config is V2-only), so the decision is made against the installed V2 binary and V1 is only a negative control.
-- **Harness:** [`scripts/test-opencode-config-hook-spike.sh`](../../../scripts/test-opencode-config-hook-spike.sh) + [`scripts/opencode_config_hook_spike.py`](../../../scripts/opencode_config_hook_spike.py) + fixtures/checks in [`scripts/opencode_config_hook_checks.py`](../../../scripts/opencode_config_hook_checks.py) (opt-in, not wired into CI)
+- **Historical harness:** `scripts/test-opencode-config-hook-spike.sh` + [`scripts/opencode_config_hook_spike.py`](../../../scripts/opencode_config_hook_spike.py) + fixtures/checks in [`scripts/opencode_config_hook_checks.py`](../../../scripts/opencode_config_hook_checks.py) (opt-in, not wired into CI)
+  For the original commands below, see the scripts at `4b1996ac`. YAN-3456 removed the shell driver.
 
 ## Executive verdict
 

@@ -3,7 +3,8 @@
 - **Date:** 2026-10-16
 - **Issue:** `YAN-1163` / GitHub #316 (target `v6.0.0`)
 - **Target CLI:** `codex-cli 0.160.0` (exact, public profile)
-- **Harness:** [`scripts/test-codex-native-packages.sh`](../../../scripts/test-codex-native-packages.sh) `--public` profile with [`scripts/codex_native_smoke.py`](../../../scripts/codex_native_smoke.py)
+- **Historical harness:** `scripts/test-codex-native-packages.sh` `--public` profile with `scripts/codex_native_smoke.py`
+  For the original commands below, see the scripts at `4b1996ac`. YAN-3456 removed the harness.
 
 ## Results
 
@@ -32,7 +33,7 @@ sha256sum codex-x86_64-unknown-linux-musl          # 12eb3e81114588aca3b7998f4f1
 # The public profile defaults to Codex >=0.160.0; --codex-exact pins the spike
 # baseline. Generator output must match the fixture bytes, so check out 0dbb571b
 # (the parent of #317) and copy scripts/test-codex-native-packages.sh and
-# scripts/codex_native_smoke.py from current main onto it (0dbb571b predates
+# scripts/codex_native_smoke.py from 4b1996ac onto it (0dbb571b predates
 # --public and --codex-exact). Later sources drift from this immutable fixture.
 CODEX_BIN=/path/to/codex-x86_64-unknown-linux-musl \
   ./scripts/test-codex-native-packages.sh --keep \
@@ -128,7 +129,7 @@ The results and sanitized public-install excerpts above remain historical eviden
 - A current public replay on official `0.160.0` successfully fetched the documented immutable `a0df68c5862180947bd4fb207861f1a87d718a24` SHA, then exited 1 at fixture proof: its payload bytes/executable bits no longer match the current native export, including changed MCP configuration. Transcript: `/tmp/codex-native-packages.GDfRzT/transcript.log`. It did not reach current public staged-checkout/install proof. This is a stale immutable-fixture limitation, not a successful current public replay or evidence of a transport failure.
 - No fixture-proof bypass or refresh of the separate public fixture repository was made. No production catalogs or installer routing changed; the closed gates above remain closed. All retained `/tmp` paths are ephemeral.
 
-Default local-fixture replay and checkout-checker unit tests (commands for replay; the evidence above is from the retained harness runs):
+Historical local-fixture replay and checkout-checker unit tests at `4b1996ac`:
 
 ```bash
 ./scripts/test-codex-native-packages.sh --keep

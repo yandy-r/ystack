@@ -85,8 +85,8 @@ reading credentials.
   A foreign `sessionStart` recorder also fired, and a foreign command file
   survived. These prove user-file loading and coexistence, not account-native
   plugin activation or an installer test suite.
-- The opt-in `scripts/cursor_live_smoke.py` (removed in v6.3.0 with the file-copy
-  carrier) also passed end to end on `2026.10.14-941492e`: the then-current package
+- The opt-in `scripts/cursor_live_smoke.py` (last present at `25d4e725`, removed
+  in v6.3.0 with the file-copy carrier) also passed end to end on `2026.10.14-941492e`: the then-current package
   installer delivered the canonical executable hook and an absolute-path command
   wrapper; `/go-patterns` read the installed skill and returned its
   `Go Development Patterns` heading; the installed hook's `pane.report_agent_session`
