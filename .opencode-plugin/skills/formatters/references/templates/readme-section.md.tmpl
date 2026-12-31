@@ -113,6 +113,6 @@ Run `formatters --hooks` to wire a pre-commit hook that formats and lints only t
 
 ### Advanced
 
-- **Upgrade the bundle**: re-run `formatters --sync` from opencode. This prunes stale managed files and copies the latest scripts.
+- **Upgrade the bundle**: re-run `formatters --sync` from opencode. This replaces local edits to files listed in `scripts/.style-bundle-manifest` and removes stale managed files.
 - **Ignore paths**: add entries to `.prettierignore`, `.markdownlintignore`, `.gitignore`, or tool-native ignore keys (`ruff exclude`, `biome files.ignore`, `.golangci.yml issues.exclude-rules`).
 - **Modified-only mode** reads `git diff --name-only HEAD` — untracked files are included when `scripts/lib/modified-files.sh` sees them with `git status --porcelain`.
