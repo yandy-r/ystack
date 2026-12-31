@@ -21,10 +21,14 @@ line=$("$script" <<< "$input")
 
 git init -q -b process process
 cd process
+mkdir "$repo/src"
+touch "$repo/untracked"
+line=$("$script" <<< "$(jq -n --arg cwd "$repo/src" '{cwd: $cwd}')")
+[[ "$line" == *"🌱 session ?"* ]] || { echo "Missing untracked file outside session subtree" >&2; exit 1; }
+
 echo changed >> "$repo/tracked"
 git -C "$repo" add tracked
-touch "$repo/untracked"
-line=$("$script" <<< "$(jq -n --arg dir "$repo" '{workspace: {current_dir: $dir}, cwd: "."}')")
+line=$("$script" <<< "$(jq -n --arg dir "$repo/src" '{workspace: {current_dir: $dir}, cwd: "."}')")
 [[ "$line" == *"🌱 session !?+"* ]] || { echo "Wrong session status" >&2; exit 1; }
 
 git -C "$repo" checkout -q --detach

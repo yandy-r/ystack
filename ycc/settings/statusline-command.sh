@@ -19,7 +19,7 @@ if git -C "$cwd" rev-parse --git-dir > /dev/null 2>&1; then
         if ! git -C "$cwd" diff-index --quiet HEAD -- 2>/dev/null; then
             status_indicators="${status_indicators}!"
         fi
-        if [[ -n $(git -C "$cwd" ls-files --others --exclude-standard 2>/dev/null) ]]; then
+        if [[ -n $(git -C "$cwd" ls-files --others --exclude-standard -- ':/' 2>/dev/null) ]]; then
             status_indicators="${status_indicators}?"
         fi
         if ! git -C "$cwd" diff-index --cached --quiet HEAD -- 2>/dev/null; then
