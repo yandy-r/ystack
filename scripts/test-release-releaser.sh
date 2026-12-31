@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 #
-# Behavioral tests for the release-model branch check used by ycc:releaser:
+# Behavioral tests for project detection and release branch checks in ycc:releaser:
+#   ycc/skills/releaser/scripts/detect-project.sh
 #   ycc/skills/releaser/scripts/check-release-branch.sh
 #
 # Every test runs in throwaway git repos under a temp dir with an isolated git
@@ -10,6 +11,7 @@ set -uo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 CHECK="${REPO_ROOT}/ycc/skills/releaser/scripts/check-release-branch.sh"
+DETECT="${REPO_ROOT}/ycc/skills/releaser/scripts/detect-project.sh"
 
 # shellcheck source=scripts/lib/test-assert.sh
 source "${SCRIPT_DIR}/lib/test-assert.sh"
@@ -95,6 +97,17 @@ run_check() {
 }
 
 # ---------------------------------------------------------------------------
+
+test_bun_lockfiles() {
+  local repo lock build_system
+  for lock in bun.lock bun.lockb; do
+    repo="$(mkrepo)"
+    echo '{}' >"${repo}/package.json"
+    touch "${repo}/${lock}"
+    build_system="$(cd "$repo" && "$DETECT" | python3 -c 'import json, sys; print(json.load(sys.stdin)["build_system"])')"
+    assert_eq "$build_system" "bun" "detect Bun from $lock"
+  done
+}
 
 test_no_releasing() {
   local repo
@@ -285,6 +298,7 @@ test_bad_input() {
 
 # ---------------------------------------------------------------------------
 
+test_bun_lockfiles
 test_no_releasing
 test_minor_on_trunk
 test_major_on_trunk
