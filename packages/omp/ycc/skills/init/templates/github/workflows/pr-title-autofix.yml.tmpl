@@ -71,14 +71,14 @@ jobs:
           # word must be whitespace.
           cleaned="$(
             printf '%s' "$cleaned" | sed -E \
-              's/^[[:space:]]*(feat|fix|docs|refactor|perf|test|build|ci|chore|style)[[:space:]]+([^[:space:]].*)$/\L\1\E: \2/I'
+              's/^[[:space:]]*(feat|fix|docs|refactor|perf|test|build|ci|chore|style|revert)[[:space:]]+([^[:space:]].*)$/\L\1\E: \2/I'
           )"
 
           # Pass 2b: lowercase a leading capitalized type prefix with colon,
           # e.g. "Refactor: X" -> "refactor: X", "Feat(auth): X" -> "feat(auth): X".
           cleaned="$(
             printf '%s' "$cleaned" | sed -E \
-              's/^[[:space:]]*(feat|fix|docs|refactor|perf|test|build|ci|chore|style)(\([^)]+\))?(!?):/\L\1\E\2\3:/I'
+              's/^[[:space:]]*(feat|fix|docs|refactor|perf|test|build|ci|chore|style|revert)(\([^)]+\))?(!?):/\L\1\E\2\3:/I'
           )"
 
           if [[ "$cleaned" == "$PR_TITLE" ]]; then
