@@ -232,10 +232,25 @@ done
 # Check for code blocks
 echo ""
 echo "Checking code blocks..."
-code_blocks=$(echo "$CONTENT" | grep -c '```' || true)
+# Only opening fences carry language tags. A shorter run inside a longer
+# fence is example content, not a closing fence.
+counts=$(awk '
+    /^ ? ? ?```/ {
+        sub(/^ */, "")
+        match($0, /^```+/)
+        rest = substr($0, RLENGTH + 1)
+        if (width) {
+            if (RLENGTH >= width && rest ~ /^[[:space:]]*$/) width = 0
+        } else if (rest !~ /`/) {
+            width = RLENGTH
+            blocks++
+            if (rest ~ /^[[:space:]]*$/) untagged++
+        }
+    }
+    END { print blocks + 0, untagged + 0 }
+' <<<"$CONTENT")
+read -r code_blocks untagged <<<"$counts"
 if [[ $code_blocks -gt 0 ]]; then
-    # Check if code blocks have language tags
-    untagged=$(echo "$CONTENT" | grep -c '^```$' || true)
     if [[ $untagged -gt 0 ]]; then
         log_warning "Found $untagged code blocks without language tags"
     else

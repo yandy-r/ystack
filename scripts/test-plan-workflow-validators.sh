@@ -567,6 +567,25 @@ else
   printf '%s\n' "$out_spec"
 fi
 
+check_spec_fences() {
+  local expected="$1" output
+  shift
+  printf '%s\n' "$@" >"${specdir}/feature-spec.md"
+  output="$(bash "$VAL_SPEC" "${specdir}/feature-spec.md" 2>&1)"
+  if [[ "$output" == *"$expected"* ]]; then
+    ok "validate-spec: $expected"
+  else
+    bad "validate-spec: expected $expected"
+    printf '%s\n' "$output"
+  fi
+}
+
+check_spec_fences 'All code blocks have language tags' '```bash' 'echo hello' '```'
+check_spec_fences 'Found 1 code blocks without language tags' \
+  '```bash' 'echo hello' '```' '```' 'plain text' '```' '```json' '{}' '```'
+check_spec_fences 'All code blocks have language tags' '  ````markdown' '```' '  ````'
+check_spec_fences 'No code blocks found' 'Inline ``` is not a fence.'
+
 # --- M1: check-prerequisites / check-state agree on feature names ---
 CHECK_PREREQ="${SCRIPT_DIR}/check-prerequisites.sh"
 CHECK_STATE_M1="${SCRIPT_DIR}/check-state.sh"
