@@ -47,6 +47,10 @@ const BREAKDOWN: SessionContextBreakdown = {
 
 const world = (on: On) => {
   mock.store(on)
+  on('ui.render', { component: 'AbovePrompt' }, ($, e) => {
+    const { Text } = $.ui.resolve(e)
+    return h(Text, { key: 'engine' }, 'engine band') as RenderElement
+  })
   mock.clock(on, { now: 1_700_000_000_000 })
   on('session.start', (_$, e) => ({ cwd: e.cwd }))
   on('session.model', () => ({ value: 'claude-opus-5-5' }))
@@ -122,10 +126,6 @@ test('band shows tool calls, tallies and errors on every surface', async ($, on)
 
 test('/status-bar prints a summary and toggles the view', async ($, on) => {
   world(on)
-  on('ui.render', { component: 'AbovePrompt' }, ($, e) => {
-    const { Text } = $.ui.resolve(e)
-    return h(Text, { key: 'engine' }, 'engine band') as RenderElement
-  })
   await $.session.start({ cwd: '/tmp', surface: 'terminal', isInteractive: true })
   const presentation = { isFullscreen: false, columns: 120 }
   const summary = await $.command.run({ command: 'status-bar', args: '', presentation } as never)
@@ -135,3 +135,29 @@ test('/status-bar prints a summary and toggles the view', async ($, on) => {
   expect(await ui.find({ key: 'mode' })).toBeUndefined()
   expect(await ui.find({ text: 'engine band' })).toBeDefined()
 })
+
+for (const [initial, button, expected] of [
+  ['full', 'mode', 'compact'],
+  ['compact', 'mode', 'full'],
+  ['full', 'hide', 'hidden'],
+] as const) {
+  test(`the ${button} button restores ${expected} on session start`, async ($, on) => {
+    world(on)
+    const session = { cwd: '/tmp', surface: 'terminal', isInteractive: true } as const
+    await $.session.start(session)
+    const presentation = { isFullscreen: false, columns: 120 }
+    await $.command.run({ command: 'status-bar', args: initial, presentation } as never)
+    const band = { plugin: 'status-bar', surface: 'terminal', ...BAND } as const
+    const ui = await $.ui.mount(band)
+    await ui.press({ key: button })
+    await ui.unmount()
+
+    await $.session.start(session)
+    const restored = await $.ui.mount(band)
+    const visible = await restored.find({ key: 'mode' })
+    const legend = await restored.find({ type: 'Text', text: /Messages 80k/ })
+    expect(visible !== undefined).toBe(expected !== 'hidden')
+    expect(legend !== undefined).toBe(expected === 'full')
+    await restored.unmount()
+  })
+}
