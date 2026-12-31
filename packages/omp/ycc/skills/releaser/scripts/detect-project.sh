@@ -84,7 +84,7 @@ if [[ -f "package.json" ]]; then
         BUILD_SYSTEM="pnpm"
     elif [[ -f "yarn.lock" ]]; then
         BUILD_SYSTEM="yarn"
-    elif [[ -f "bun.lockb" ]]; then
+    elif [[ -f "bun.lock" ]] || [[ -f "bun.lockb" ]]; then
         BUILD_SYSTEM="bun"
     else
         BUILD_SYSTEM="npm"
