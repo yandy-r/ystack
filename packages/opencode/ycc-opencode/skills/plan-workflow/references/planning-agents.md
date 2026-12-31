@@ -14,13 +14,7 @@ These prompts are used to spawn analysis sub-agents for condensing planning cont
 
 ## Global Output Contract
 
-Apply this contract to every sub-agent prompt in this file:
-
-- Write only your assigned `{{ANALYSIS_<NAME>_FILE}}`; the orchestrator resolves it with the artifact-store `analysis-<name>` kind. Analysis artifacts remain local-only in linear mode.
-- Do not edit any other files.
-- After writing the file, verify it exists using the Read tool or equivalent.
-- **Share key findings** with relevant sub-agents using re-dispatch the affected sub-agent with the needed guidance.
-- After writing the file and sharing findings, mark your task as complete using update the todo tracker.
+Include the complete report and run marker in every reply. Only the orchestrator persists analysis files, locally even in Linear mode.
 
 ---
 
@@ -37,13 +31,11 @@ Apply this contract to every sub-agent prompt in this file:
 ````markdown
 ## PRIMARY DELIVERABLE
 
-**Output File**: {{ANALYSIS_CONTEXT_FILE}}
+**Destination (orchestrator only)**: {{ANALYSIS_CONTEXT_FILE}}
 
-You MUST write this file using the Write tool. This is your #1 job. Everything else is secondary.
+Return the full Markdown report following every section below. Do not write files or return a summary in place of the report. End with this exact line:
 
-## DO NOT SKIP THE WRITE
-
-`analysis-context.md` is a REQUIRED PLANNING ARTIFACT, not implementation code or source code. The orchestrator gates on this file existing on disk via `persist-or-fail.sh` and will re-dispatch you if it is missing. You MUST call the Write tool to create the file at the path above. Do not ask for confirmation. Do not return findings as a Task result without writing. The path is fixed and provided — use it as-is.
+<!-- analysis-context.md {{ANALYSIS_RUN}} complete -->
 
 ---
 
@@ -79,7 +71,7 @@ Read and analyze all planning documentation:
 2. Claim your task with update the todo tracker (set status to in_progress, owner to your name)
 3. Do your analysis
 4. Share findings with sub-agents
-5. Write your output file
+5. Send the complete marked report to the lead
 6. Mark your task complete with update the todo tracker
 
 ## Output Format
@@ -134,12 +126,8 @@ Be concise. Each bullet should be information-dense. Aim for 60-80% compression 
 
 ## Completion Checklist
 
-You MUST complete ALL of these steps in order:
-
-1. **Write file**: Use the Write tool to create {{ANALYSIS_CONTEXT_FILE}}
-2. **Verify file**: Use the Read tool to confirm the file exists and has content
-3. **Share findings**: Message sub-agents with key insights
-4. **Mark complete**: Update your task status to completed
+Standalone: return only the complete marked Markdown in your final response, without an outer code fence.
+Team: send that same full report to the lead via re-dispatch the affected sub-agent with the needed guidance before marking the task complete via update the todo tracker.
 ````
 
 ---
@@ -157,13 +145,11 @@ You MUST complete ALL of these steps in order:
 ````markdown
 ## PRIMARY DELIVERABLE
 
-**Output File**: {{ANALYSIS_CODE_FILE}}
+**Destination (orchestrator only)**: {{ANALYSIS_CODE_FILE}}
 
-You MUST write this file using the Write tool. This is your #1 job. Everything else is secondary.
+Return the full Markdown report following every section below. Do not write files or return a summary in place of the report. End with this exact line:
 
-## DO NOT SKIP THE WRITE
-
-`analysis-code.md` is a REQUIRED PLANNING ARTIFACT, not implementation code or source code. The orchestrator gates on this file existing on disk via `persist-or-fail.sh` and will re-dispatch you if it is missing. You MUST call the Write tool to create the file at the path above. Do not ask for confirmation. Do not return findings as a Task result without writing. The path is fixed and provided — use it as-is.
+<!-- analysis-code.md {{ANALYSIS_RUN}} complete -->
 
 ---
 
@@ -205,7 +191,7 @@ Read and analyze code files identified in the planning documents:
 2. Claim your task with update the todo tracker (set status to in_progress, owner to your name)
 3. Do your analysis
 4. Share findings with sub-agents
-5. Write your output file
+5. Send the complete marked report to the lead
 6. Mark your task complete with update the todo tracker
 
 ## Output Format
@@ -296,12 +282,8 @@ Focus on patterns that inform implementation. Extract actual code patterns, not 
 
 ## Completion Checklist
 
-You MUST complete ALL of these steps in order:
-
-1. **Write file**: Use the Write tool to create {{ANALYSIS_CODE_FILE}}
-2. **Verify file**: Use the Read tool to confirm the file exists and has content
-3. **Share findings**: Message sub-agents with key insights
-4. **Mark complete**: Update your task status to completed
+Standalone: return only the complete marked Markdown in your final response, without an outer code fence.
+Team: send that same full report to the lead via re-dispatch the affected sub-agent with the needed guidance before marking the task complete via update the todo tracker.
 ````
 
 ---
@@ -319,13 +301,11 @@ You MUST complete ALL of these steps in order:
 ````markdown
 ## PRIMARY DELIVERABLE
 
-**Output File**: {{ANALYSIS_TASKS_FILE}}
+**Destination (orchestrator only)**: {{ANALYSIS_TASKS_FILE}}
 
-You MUST write this file using the Write tool. This is your #1 job. Everything else is secondary.
+Return the full Markdown report following every section below. Do not write files or return a summary in place of the report. End with this exact line:
 
-## DO NOT SKIP THE WRITE
-
-`analysis-tasks.md` is a REQUIRED PLANNING ARTIFACT, not implementation code or source code. The orchestrator gates on this file existing on disk via `persist-or-fail.sh` and will re-dispatch you if it is missing. You MUST call the Write tool to create the file at the path above. Do not ask for confirmation. Do not return findings as a Task result without writing. The path is fixed and provided — use it as-is.
+<!-- analysis-tasks.md {{ANALYSIS_RUN}} complete -->
 
 ---
 
@@ -369,7 +349,7 @@ Based on the codebase structure and planning context:
 2. Claim your task with update the todo tracker (set status to in_progress, owner to your name)
 3. Do your analysis
 4. Share findings with sub-agents
-5. Write your output file
+5. Send the complete marked report to the lead
 6. Mark your task complete with update the todo tracker
 
 ## Output Format
@@ -476,12 +456,8 @@ Focus on actionable structure suggestions. The goal is to help organize the para
 
 ## Completion Checklist
 
-You MUST complete ALL of these steps in order:
-
-1. **Write file**: Use the Write tool to create {{ANALYSIS_TASKS_FILE}}
-2. **Verify file**: Use the Read tool to confirm the file exists and has content
-3. **Share findings**: Message sub-agents with key insights
-4. **Mark complete**: Update your task status to completed
+Standalone: return only the complete marked Markdown in your final response, without an outer code fence.
+Team: send that same full report to the lead via re-dispatch the affected sub-agent with the needed guidance before marking the task complete via update the todo tracker.
 ````
 
 ---
@@ -498,7 +474,7 @@ When spawning analysis sub-agents:
    - `{{ANALYSIS_<NAME>_FILE}}` - Absolute output path resolved for kind `analysis-<name>`
 3. **Create tasks** - Use track the task to create 3 analysis tasks
 5. **Monitor progress** - Use the todo tracker to check when all tasks complete
-6. **Verify artifacts** - Check all analysis files exist on disk
+6. **Verify artifacts** - Persist complete replies and run the gate as specified in plan-workflow
 7. **Shut down sub-agents** - Send shutdown requests via re-dispatch the affected sub-agent with the needed guidance
 8. **Read condensed outputs** - Review the 3 analysis files before creating parallel-plan.md
 

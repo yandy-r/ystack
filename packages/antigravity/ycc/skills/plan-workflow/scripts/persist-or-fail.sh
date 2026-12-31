@@ -1,22 +1,6 @@
 #!/usr/bin/env bash
-# Pre-generation gate: blocks plan generation if analysis files are missing.
-# Usage: persist-or-fail.sh <feature-dir> [--optimized]
-#
-# Modes:
-#   default      Standard plan-workflow / parallel-plan: requires
-#                analysis-context.md, analysis-code.md, analysis-tasks.md.
-#   --optimized  plan-workflow --optimized: requires the 5 unified analyst
-#                outputs — analysis-architecture.md, analysis-patterns.md,
-#                analysis-integration.md, analysis-docs.md, analysis-tasks.md.
-#
-# Exit 0 = all required analysis files present and non-empty, safe to generate plan
-# Exit 1 = prints MISSING_FILES list and ACTION_REQUIRED message
-#
-# This is the critical chokepoint that runs immediately before plan generation.
-# Unlike validate-analysis-artifacts.sh (which checks quality), this script
-# is a binary pass/fail gate: files exist and are non-empty, or plan generation
-# is blocked.
-
+# Stage complete agent replies in a fresh directory, publish them, then
+# compare the canonical reports with those replies before plan generation.
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")" && pwd)"
@@ -34,7 +18,7 @@ YELLOW='\033[1;33m'
 NC='\033[0m'
 
 if [[ $# -lt 1 ]]; then
-    echo "Usage: $0 <feature-dir> [--optimized] [--store=linear|local]"
+    echo "Usage: $0 <feature-dir> [--begin | --run=ID [--publish] | --optimized --resume] [--optimized] [--store=linear|local]"
     echo ""
     echo "Pre-generation gate: ensures all analysis files exist before plan generation."
     echo "  default      Standard 3-file set (analysis-context/code/tasks)"
@@ -44,12 +28,23 @@ if [[ $# -lt 1 ]]; then
     exit 1
 fi
 
+run=""
+action=verify
 feature_dir=""
 optimized="false"
 store_flag=""
 
 while [[ $# -gt 0 ]]; do
     case "$1" in
+        --begin|--publish|--resume)
+            [[ "$action" == verify ]] || exit 1
+            action="${1#--}"
+            shift
+            ;;
+        --run=*)
+            run="${1#--run=}"
+            shift
+            ;;
         --optimized)
             optimized="true"
             shift
@@ -111,14 +106,42 @@ else
     )
 fi
 
-declare -a missing_files=()
+# Bound scratch space to one batch per feature. Rotate the ID before dispatch
+# so neither a prior reply nor a prior gate command can satisfy a fresh run.
+batch="$feature_dir/.analysis-replies"
+[[ ! -L "$batch" ]] || exit 1
+if [[ "$action" == begin ]]; then
+    mkdir -p "$batch"
+    marker=$(mktemp "$batch/run-XXXXXXXXXXXX")
+    run=${marker##*/}
+    echo "$run" >"$marker"
+    mv -f "$marker" "$batch/current"
+    echo "$run"
+    exit 0
+fi
 
+if [[ "$action" == resume ]]; then
+    [[ "$optimized" == true && -z "$run" ]] || exit 1
+    run=$(cat "$batch/current")
+fi
+
+if [[ ! "$run" =~ ^run-[[:alnum:]]{12}$ || ! -f "$batch/current" || "$run" != "$(<"$batch/current")" ]]; then
+    echo "ACTION_REQUIRED: supply the current --run ID from --begin" >&2
+    exit 1
+fi
+
+declare -a missing_files=()
 for file in "${required_files[@]}"; do
-    path="${feature_dir}/${file}"
-    if [[ ! -f "$path" ]]; then
-        missing_files+=("$file")
-    elif [[ ! -s "$path" ]]; then
-        missing_files+=("$file (empty)")
+    reply="$batch/$file"
+    path="$feature_dir/$file"
+    if [[ ! -f "$reply" || -L "$reply" || "$reply" -ef "$path" || "$(tail -n 1 "$reply")" != "<!-- $file $run complete -->" ]]; then
+        missing_files+=("$file (missing or incomplete reply)")
+    elif ! awk '/^## / { sections++ } END { exit (sections < 4) }' "$reply"; then
+        missing_files+=("$file (summary only)")
+    elif [[ -L "$path" || ( -e "$path" && ! -f "$path" ) ]]; then
+        missing_files+=("$file (invalid destination)")
+    elif [[ "$action" != publish ]] && ! cmp -s "$reply" "$path"; then
+        missing_files+=("$file (missing or differs from reply)")
     fi
 done
 
@@ -128,6 +151,16 @@ if [[ "$optimized" == "true" ]]; then
 fi
 
 if [[ ${#missing_files[@]} -eq 0 ]]; then
+    args=()
+    if [[ "$optimized" == true ]]; then
+        args+=(--optimized)
+    fi
+    "$SCRIPT_DIR/validate-analysis-artifacts.sh" "$batch" "${args[@]}"
+    if [[ "$action" == publish ]]; then
+        for file in "${required_files[@]}"; do
+            cp "$batch/$file" "$feature_dir/$file"
+        done
+    fi
     echo -e "${GREEN}GATE PASSED${NC} (${mode_label}): All analysis files present in ${feature_dir}"
     for file in "${required_files[@]}"; do
         size=$(wc -c < "${feature_dir}/${file}" | tr -d ' ')
@@ -142,7 +175,7 @@ else
         echo -e "  ${RED}-${NC} ${file}"
     done
     echo ""
-    echo -e "${YELLOW}ACTION_REQUIRED${NC}: Re-dispatch the failing agent(s) to write the missing files to ${feature_dir}/."
+    echo -e "${YELLOW}ACTION_REQUIRED${NC}: Request complete marked replies from failing analysts and republish."
     echo "Do NOT have the orchestrator write these files itself from captured agent summaries — that bypasses the contract."
     echo "Do NOT proceed to plan generation until this gate passes (exit 0)."
     exit 1

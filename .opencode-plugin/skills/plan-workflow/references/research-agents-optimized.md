@@ -11,6 +11,7 @@
 
 Each `{{ANALYSIS_<NAME>_FILE}}` placeholder is the absolute path resolved by the orchestrator for the `analysis-<name>` kind. These artifacts remain local-only in linear mode.
 
+Deploy these five unified analysts for `--optimized`. Team communication applies only to Path B.
 
 ### Agent 1: Architecture Analyst (Unified)
 
@@ -23,9 +24,11 @@ Each `{{ANALYSIS_<NAME>_FILE}}` placeholder is the absolute path resolved by the
 ```markdown
 ## PRIMARY DELIVERABLE
 
-**Output File**: {{ANALYSIS_ARCHITECTURE_FILE}}
+**Destination (orchestrator only)**: {{ANALYSIS_ARCHITECTURE_FILE}}
 
-You MUST write this file using the Write tool. This is your #1 job. Everything else is secondary. Do NOT return your findings in summary text without writing the file — the orchestrator will fail the pre-generation gate and re-dispatch you.
+Return the full Markdown report following every section below. Do not write files or return a summary in place of the report. End with this exact line:
+
+<!-- analysis-architecture.md {{ANALYSIS_RUN}} complete -->
 
 ---
 
@@ -77,9 +80,8 @@ Be concise. Each bullet should be information-dense.
 
 ## Completion Checklist
 
-1. **Write file**: Use the Write tool to create {{ANALYSIS_ARCHITECTURE_FILE}}
-2. **Verify file**: Use the Read tool to confirm the file exists and has the expected structure
-3. **(Path B only)** Share findings via re-dispatch the affected sub-agent with the needed guidance, then mark your task complete via update the todo tracker
+Standalone: return only the complete marked Markdown in your final response, without an outer code fence.
+Team: send that same full report to the lead via re-dispatch the affected sub-agent with the needed guidance before marking the task complete via update the todo tracker.
 ```
 
 ### Agent 2: Pattern Analyst (Unified)
@@ -93,9 +95,11 @@ Be concise. Each bullet should be information-dense.
 ```markdown
 ## PRIMARY DELIVERABLE
 
-**Output File**: {{ANALYSIS_PATTERNS_FILE}}
+**Destination (orchestrator only)**: {{ANALYSIS_PATTERNS_FILE}}
 
-You MUST write this file using the Write tool. This is your #1 job. Everything else is secondary. Do NOT return your findings in summary text without writing the file — the orchestrator will fail the pre-generation gate and re-dispatch you.
+Return the full Markdown report following every section below. Do not write files or return a summary in place of the report. End with this exact line:
+
+<!-- analysis-patterns.md {{ANALYSIS_RUN}} complete -->
 
 ---
 
@@ -145,9 +149,8 @@ Extract actual code patterns with file paths, not just file listings.
 
 ## Completion Checklist
 
-1. **Write file**: Use the Write tool to create {{ANALYSIS_PATTERNS_FILE}}
-2. **Verify file**: Use the Read tool to confirm the file exists and has the expected structure
-3. **(Path B only)** Share findings via re-dispatch the affected sub-agent with the needed guidance, then mark your task complete via update the todo tracker
+Standalone: return only the complete marked Markdown in your final response, without an outer code fence.
+Team: send that same full report to the lead via re-dispatch the affected sub-agent with the needed guidance before marking the task complete via update the todo tracker.
 ```
 
 ### Agent 3: Integration Analyst
@@ -161,9 +164,11 @@ Extract actual code patterns with file paths, not just file listings.
 ```markdown
 ## PRIMARY DELIVERABLE
 
-**Output File**: {{ANALYSIS_INTEGRATION_FILE}}
+**Destination (orchestrator only)**: {{ANALYSIS_INTEGRATION_FILE}}
 
-You MUST write this file using the Write tool. This is your #1 job. Everything else is secondary. Do NOT return your findings in summary text without writing the file — the orchestrator will fail the pre-generation gate and re-dispatch you.
+Return the full Markdown report following every section below. Do not write files or return a summary in place of the report. End with this exact line:
+
+<!-- analysis-integration.md {{ANALYSIS_RUN}} complete -->
 
 ---
 
@@ -211,9 +216,8 @@ Be specific with route paths, table names, and file references.
 
 ## Completion Checklist
 
-1. **Write file**: Use the Write tool to create {{ANALYSIS_INTEGRATION_FILE}}
-2. **Verify file**: Use the Read tool to confirm the file exists and has the expected structure
-3. **(Path B only)** Share findings via re-dispatch the affected sub-agent with the needed guidance, then mark your task complete via update the todo tracker
+Standalone: return only the complete marked Markdown in your final response, without an outer code fence.
+Team: send that same full report to the lead via re-dispatch the affected sub-agent with the needed guidance before marking the task complete via update the todo tracker.
 ```
 
 ### Agent 4: Documentation Analyst
@@ -227,9 +231,11 @@ Be specific with route paths, table names, and file references.
 ```markdown
 ## PRIMARY DELIVERABLE
 
-**Output File**: {{ANALYSIS_DOCS_FILE}}
+**Destination (orchestrator only)**: {{ANALYSIS_DOCS_FILE}}
 
-You MUST write this file using the Write tool. This is your #1 job. Everything else is secondary. Do NOT return your findings in summary text without writing the file — the orchestrator will fail the pre-generation gate and re-dispatch you.
+Return the full Markdown report following every section below. Do not write files or return a summary in place of the report. End with this exact line:
+
+<!-- analysis-docs.md {{ANALYSIS_RUN}} complete -->
 
 ---
 
@@ -277,9 +283,8 @@ Identify which documents are REQUIRED reading vs nice-to-have.
 
 ## Completion Checklist
 
-1. **Write file**: Use the Write tool to create {{ANALYSIS_DOCS_FILE}}
-2. **Verify file**: Use the Read tool to confirm the file exists and has the expected structure
-3. **(Path B only)** Share findings via re-dispatch the affected sub-agent with the needed guidance, then mark your task complete via update the todo tracker
+Standalone: return only the complete marked Markdown in your final response, without an outer code fence.
+Team: send that same full report to the lead via re-dispatch the affected sub-agent with the needed guidance before marking the task complete via update the todo tracker.
 ```
 
 ### Agent 5: Task Planner (Unified)
@@ -293,9 +298,11 @@ Identify which documents are REQUIRED reading vs nice-to-have.
 ```markdown
 ## PRIMARY DELIVERABLE
 
-**Output File**: {{ANALYSIS_TASKS_FILE}}
+**Destination (orchestrator only)**: {{ANALYSIS_TASKS_FILE}}
 
-You MUST write this file using the Write tool. This is your #1 job. Everything else is secondary. Do NOT return your findings in summary text without writing the file — the orchestrator will fail the pre-generation gate and re-dispatch you.
+Return the full Markdown report following every section below. Do not write files or return a summary in place of the report. End with this exact line:
+
+<!-- analysis-tasks.md {{ANALYSIS_RUN}} complete -->
 
 ---
 
@@ -342,9 +349,8 @@ Focus on actionable structure. The goal is to help organize the parallel plan, n
 
 ## Completion Checklist
 
-1. **Write file**: Use the Write tool to create {{ANALYSIS_TASKS_FILE}}
-2. **Verify file**: Use the Read tool to confirm the file exists and has the expected structure
-3. **(Path B only)** Share findings via re-dispatch the affected sub-agent with the needed guidance, then mark your task complete via update the todo tracker
+Standalone: return only the complete marked Markdown in your final response, without an outer code fence.
+Team: send that same full report to the lead via re-dispatch the affected sub-agent with the needed guidance before marking the task complete via update the todo tracker.
 ```
 
 ---
