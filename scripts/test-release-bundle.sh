@@ -658,6 +658,11 @@ if OUT="$(YCC_REPO_ROOT="${FIX}" "${SCRIPTS}/draft-notes.sh" 6.0.0 2>&1)"; then
   assert_contains "notes: included listed omp rules package" "${NOTES}" "| ycc-rules | omp | included | native | yes | 6.0.0 |"
   assert_contains "notes: excluded omp target" "${NOTES}" "| ycc-hooks | omp | excluded | native | no | target v6.1.0 |"
   assert_contains "notes: deferred pi row" "${NOTES}" "| ycc | pi | deferred |"
+  for runtime in antigravity muse; do
+    for package in ycc ycc-mcp ycc-rules; do
+      assert_contains "notes: native ${runtime} ${package}" "${NOTES}" "| ${package} | ${runtime} | included | native | no | 6.0.0 |"
+    done
+  done
   assert_not_contains "notes: no included pi row" "${NOTES}" "| pi | included |"
   assert_contains "notes: opencode npm release" "${NOTES}" "| @yandy-r/ycc-opencode | opencode | included | npm | no | 6.0.0 |"
   assert_not_contains "notes: opencode npm row is not marked unpublished" "${NOTES}" "not yet published"
