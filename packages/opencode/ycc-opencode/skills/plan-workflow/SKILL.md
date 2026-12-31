@@ -68,6 +68,8 @@ WORKTREE_MODE=true
 case " $ARGUMENTS " in
   *" --no-worktree "*) WORKTREE_MODE=false ;;
 esac
+WORKTREE_FLAG=""
+if [[ "$WORKTREE_MODE" == false ]]; then WORKTREE_FLAG=--no-worktree; fi
 ARGUMENTS="${ARGUMENTS//--no-worktree/}"
 ARGUMENTS="${ARGUMENTS//--worktree/}"  # legacy no-op
 
@@ -374,8 +376,10 @@ Fix issues: correct invalid file paths, resolve circular dependencies, add missi
 
 After all fixes, run once on the final artifact (before visual/completion):
 
+Retain `WORKTREE_FLAG` from parsing (`--no-worktree` when disabled, empty otherwise) for every validation attempt. With `--no-worktree`, remove any `## Worktree Setup` section including its contents from the draft before the first Save. Stop without saving or creating task issues if the opt-out check still fails.
+
 ```bash
-{{package-root}}/skills/plan-workflow/scripts/validate-workflow-plan.sh "${parallel_plan_file}" ${STORE_FLAG}
+{{package-root}}/skills/plan-workflow/scripts/validate-workflow-plan.sh "${parallel_plan_file}" ${STORE_FLAG} ${WORKTREE_FLAG}
 ```
 
 Fix any structural errors it reports (missing `### Phase` is an error); do not proceed until it exits 0.

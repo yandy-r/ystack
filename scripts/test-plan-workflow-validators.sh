@@ -243,6 +243,29 @@ else
   printf '%s\n' "$out_prp"
 fi
 
+# Check the first-save guard on otherwise valid drafts in both stores.
+check_worktree_opt_out() {
+  local validator=$1 draft=$2 mode=$3 result
+  printf '\n~~~md\n## Worktree Setup\n~~~\n' >>"$draft"
+  if ! bash "$validator" "$draft" "--store=$mode" --no-worktree >/dev/null; then
+    bad "clean opt-out draft rejected ($mode)"
+  fi
+  printf '\n## Worktree Setup\n' >>"$draft"
+  if ! bash "$validator" "$draft" "--store=$mode" >/dev/null; then
+    bad "default worktree rejected ($mode)"
+  fi
+  if result=$(bash "$validator" "$draft" "--store=$mode" --no-worktree 2>&1) ||
+    ! grep -q 'Worktree Setup' <<<"$result"; then
+    bad "worktree section escaped opt-out validation ($mode)"
+  else
+    ok "opt-out blocks Worktree Setup before save ($mode)"
+  fi
+}
+sed '/^## Worktree Setup/,/^-/d' "${TMP}/good.md" >"${TMP}/workflow-opt.md"
+cp "$prp_fm" "${TMP}/prp-opt.md"
+check_worktree_opt_out "$VAL_PLAN" "${TMP}/workflow-opt.md" local
+check_worktree_opt_out "$VAL_PRP" "${TMP}/prp-opt.md" linear
+
 # A zero-row batch table must reach the diagnostic and summary under pipefail.
 printf '\n## Batches\n' >>"$prp_fm"
 out_prp="$(bash "$VAL_PRP" "$prp_fm" 2>&1)"

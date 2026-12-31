@@ -51,6 +51,8 @@ WORKTREE_MODE=true
 case " $ARGUMENTS " in
   *" --no-worktree "*) WORKTREE_MODE=false ;;
 esac
+WORKTREE_FLAG=""
+if [[ "$WORKTREE_MODE" == false ]]; then WORKTREE_FLAG=--no-worktree; fi
 ARGUMENTS="${ARGUMENTS//--no-worktree/}"
 ARGUMENTS="${ARGUMENTS//--worktree/}"  # legacy no-op
 
@@ -349,8 +351,10 @@ Follow `~/.local/share/ycc/muse/ycc/ycc-shared/references/worktree-strategy.md` 
 
 After writing the plan file, run the structural validator:
 
+Retain `WORKTREE_FLAG` from parsing (`--no-worktree` when disabled, empty otherwise) for every validation attempt. With `--no-worktree`, remove any `## Worktree Setup` section including its contents from the draft before the first Save. Stop without saving or creating task issues if the opt-out check still fails.
+
 ```bash
-~/.local/share/ycc/muse/ycc/skills/prp-plan/scripts/validate-prp-plan.sh "$OUT"
+~/.local/share/ycc/muse/ycc/skills/prp-plan/scripts/validate-prp-plan.sh "$OUT" ${WORKTREE_FLAG}
 ```
 
 ### On errors (exit 1)
@@ -370,7 +374,7 @@ Include a brief note in the report: "Plan validated with N warning(s) — see va
 
 **Do NOT loop more than once.** One fix pass maximum.
 
-After the validation/fix pass, Save the final `$OUT` in linear mode through artifact-store.md **Planning skills**, including its task sub-issues and dependency relations. Preserve existing identity frontmatter while editing. Local mode stops after the file write and validation.
+With `--no-worktree`, require a passing validation before Save, even after the one fix pass. After the validation/fix pass, Save the final `$OUT` in linear mode through artifact-store.md **Planning skills**, including its task sub-issues and dependency relations. Preserve existing identity frontmatter while editing. Local mode stops after the file write and validation.
 
 ---
 

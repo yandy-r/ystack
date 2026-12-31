@@ -98,6 +98,7 @@ then report the missing perspective. Follow
 ### Step 2.5 — Validate the plan before relaying
 
 Read `~/.config/opencode/skills/plan/references/plan-validation.md` after planner return/merge; run all four checks. Missing required structure or parallel annotations: re-dispatch with missing-section directive. Missing expected sections/paths/perspectives: append visible validation notes.
+With `--no-worktree`, check the merged draft for `## Worktree Setup` and remove the entire section before relay or first Save.
 
 
 

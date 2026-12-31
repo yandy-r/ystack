@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Validate PRP plan artifact structure, task completeness, and file paths
-# Usage: validate-prp-plan.sh <plan-file>
+# Usage: validate-prp-plan.sh <plan-file> [--no-worktree]
 #
 # Validates:
 #   - Required sections from the PRP plan template
@@ -58,8 +58,10 @@ success() {
 
 PLAN_FILE=""
 STORE_FLAG=""
+NO_WORKTREE=false
 while [[ $# -gt 0 ]]; do
   case "$1" in
+    --no-worktree) NO_WORKTREE=true ;;
     --store=*)
       STORE_FLAG="$1"
       ;;
@@ -67,7 +69,7 @@ while [[ $# -gt 0 ]]; do
       if [[ -z "$PLAN_FILE" ]]; then
         PLAN_FILE="$1"
       else
-        echo "Usage: validate-prp-plan.sh <plan-file> [--store=linear|local]" >&2
+        echo "Usage: validate-prp-plan.sh <plan-file> [--no-worktree] [--store=linear|local]" >&2
         exit 1
       fi
       ;;
@@ -84,7 +86,7 @@ if [[ -n "$STORE_FLAG" ]]; then
 fi
 
 if [[ -z "$PLAN_FILE" ]]; then
-  echo "Usage: validate-prp-plan.sh <plan-file> [--store=linear|local]"
+  echo "Usage: validate-prp-plan.sh <plan-file> [--no-worktree] [--store=linear|local]"
   echo ""
   echo "Validates the structure and content of a PRP plan artifact."
   exit 1
@@ -112,6 +114,10 @@ echo ""
 # Read file content minus any leading frontmatter block (linear-mode identity
 # metadata is not body; see _shared/references/artifact-store.md, Frontmatter).
 CONTENT=$(artifact_text "$PLAN_FILE")
+if [[ "$NO_WORKTREE" == true ]] && artifact_has_worktree_setup <<<"$CONTENT"; then
+  error "Remove the Worktree Setup section before saving with --no-worktree"
+  exit 1
+fi
 
 # --- Title check ---
 echo "Checking document structure..."

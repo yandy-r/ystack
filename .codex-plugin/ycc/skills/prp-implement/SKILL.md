@@ -111,10 +111,13 @@ Branch on `EXECUTION_MODE` chosen in Phase 1. In linear mode, read `references/l
 
 Process each task from Step-by-Step Tasks in order:
 
-1. Read the MIRROR reference source before writing code; understand the convention.
-2. Implement following the pattern exactly, applying GOTCHA warnings and specified IMPORTS.
-3. After every file change run the Phase 0 type-check. Fix errors before the next file.
-4. Print `[done] Task N: [task name] — complete`.
+1. In Linear mode, resolve **this task’s** issue before any work. Skip completed or canceled tasks. Move a backlog, unstarted, or triage issue to `started` now. Leave an already started issue in progress. Run missing issues as untracked tasks.
+2. Read the MIRROR reference source before writing code and understand the convention.
+3. Implement following the pattern exactly, applying GOTCHA warnings and specified IMPORTS.
+4. After every file change run the Phase 0 type-check. Fix errors before the next file.
+5. Once this task passes validation, move its tracked Linear issue to `completed` before printing `[done] Task N: [task name] — complete` or starting the next task. On failure leave it started and follow the failure rule in `references/linear-sync.md`.
+
+Repeat both transitions for each tracked task. Never defer them to the final report. If offline, record each failed transition immediately in order per `references/linear-sync.md`.
 
 ### Parallel Batch Execution
 
