@@ -26,7 +26,6 @@ SCRIPT = REPO_ROOT / "scripts/generate_claude_packages.py"
 MCP_ROOT = Path("packages/claude/ycc-mcp")
 HOOKS_ROOT = Path("packages/claude/ycc-hooks")
 ALL_ROOT = Path("packages/claude/ycc-all")
-AGENTS_ROOT = Path("packages/claude/ycc-agents")
 CANONICAL_ROOT = Path("packages/claude/ycc")
 HOOK_SCRIPT = Path("hooks/worktree-create.sh")
 HOOK_REGISTRATIONS = Path("hooks/hooks.json")
@@ -87,7 +86,6 @@ class ClaudeNativePackageTests(unittest.TestCase):
         self.assertEqual(set(snapshot), inventory)
         self.assertEqual({Path(*rel.parts[:3]) for rel in inventory}, {MCP_ROOT, HOOKS_ROOT, ALL_ROOT})
         self.assertFalse((self.dest / CANONICAL_ROOT).exists())
-        self.assertFalse((self.dest / AGENTS_ROOT).exists())
         for content in snapshot.values():
             self.assertNotIn(b"SENTINEL", content)
         mcp_source = (REPO_ROOT / generator.SOURCE_MCP_PATH).read_bytes()
@@ -212,11 +210,13 @@ class ClaudeNativePackageTests(unittest.TestCase):
         self.assertEqual(set(self.snapshot(self.dest)), inventory | set(neighbors))
 
     def test_stale_deferred_root_is_removed_including_empty_root(self) -> None:
+        deferred = with_claude_runtime(load_package_model(), "ycc-all", status="deferred")
+        self.enterContext(patch.object(generator, "load_package_model", return_value=deferred))
         generator.write_all(self.dest)
         neighbor = self.dest / "packages/claude/foreign/keep.txt"
         neighbor.parent.mkdir(parents=True)
         neighbor.write_bytes(b"neighbor\n")
-        stale_root = self.dest / AGENTS_ROOT
+        stale_root = self.dest / ALL_ROOT
         for populated in (False, True):
             with self.subTest(populated=populated):
                 stale_root.mkdir()
@@ -225,10 +225,10 @@ class ClaudeNativePackageTests(unittest.TestCase):
                 before = self.snapshot(self.dest)
                 with contextlib.redirect_stderr(io.StringIO()) as errors:
                     self.assertEqual(generator.run_check(self.dest), 1)
-                self.assertIn(f"extra in output: {AGENTS_ROOT}", errors.getvalue())
+                self.assertIn(f"extra in output: {ALL_ROOT}", errors.getvalue())
                 with contextlib.redirect_stdout(io.StringIO()) as output:
                     generator.write_all(self.dest, dry_run=True)
-                self.assertIn(f"Would remove {AGENTS_ROOT}", output.getvalue())
+                self.assertIn(f"Would remove {ALL_ROOT}", output.getvalue())
                 self.assertTrue(stale_root.exists())
                 self.assertEqual(self.snapshot(self.dest), before)
                 generator.write_all(self.dest)
@@ -246,7 +246,7 @@ class ClaudeNativePackageTests(unittest.TestCase):
             MCP_ROOT / "nested-link",
             MCP_ROOT / MCP_CONFIG,
             HOOKS_ROOT / HOOK_SCRIPT,
-            AGENTS_ROOT,
+            ALL_ROOT,
         )
         for index, rel in enumerate(managed):
             with self.subTest(rel=rel):
@@ -262,7 +262,7 @@ class ClaudeNativePackageTests(unittest.TestCase):
 
     def test_regular_file_at_any_owned_root_is_rejected_without_mutation(self) -> None:
         neighbor = Path("packages/claude/foreign/keep.txt")
-        for index, rel in enumerate((MCP_ROOT, HOOKS_ROOT, ALL_ROOT, AGENTS_ROOT)):
+        for index, rel in enumerate((MCP_ROOT, HOOKS_ROOT, ALL_ROOT)):
             with self.subTest(root=rel):
                 dest = self.tmp / f"file-root-case-{index}"
                 (dest / neighbor).parent.mkdir(parents=True)

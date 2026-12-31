@@ -35,9 +35,8 @@ LIST_LEAD = re.compile(r"^\s*(?:[-*]|\d+\.)\s+(?:\*\*)?`?")
 ARROW = re.compile(r"(?:→|->)\s*`?")
 NAME_CHAIN = re.compile(r"`?\s*(?:,|\+|\bor\b|/)\s*`?")
 SHELL_STRING = re.compile(r"\"([^\"\n]*)\"|'([^'\n]*)'")
-# `ycc:` is the canonical namespace; `ycc-agents:` is the v7 split's agent namespace (always an agent).
-MENTION = re.compile(r"(?<![\w/-])(/?)(ycc|ycc-agents):([a-z][a-z0-9-]*)(?![a-z0-9-]|:)")
-NAMESPACE = re.compile(r"^/?(?:ycc|ycc-agents):")
+MENTION = re.compile(r"(?<![\w/-])(/?)ycc:([a-z][a-z0-9-]*)(?![a-z0-9-]|:)")
+NAMESPACE = re.compile(r"^/?ycc:")
 # `ycc:<name>` followed by "agent(s)"/"sub-agent(s)" names the agent when a skill shares that name.
 AGENT_CONTEXT = re.compile(r"`?\s+(?:standalone\s+)?(?:sub-?)?agents?\b")
 PLUGIN_FILE = re.compile(r"\$\{CLAUDE_PLUGIN_ROOT(?:%/)?\}/skills/([^\s\"'`)]+)")
@@ -59,7 +58,7 @@ class Reference:
 
     @property
     def name(self) -> str:
-        """The referenced name without a leading `/`, `ycc:` or `ycc-agents:` namespace."""
+        """The referenced name without a leading `ycc:` or `/ycc:` namespace."""
         return NAMESPACE.sub("", self.token)
 
 
@@ -171,7 +170,7 @@ def _bare_agent_spans(line: str, pattern: re.Pattern[str] | None, shell: bool) -
 def iter_references(
     text: str, skills: Collection[str], agents: Collection[str], *, shell: bool = False
 ) -> list[Reference]:
-    """Find dispatch values, namespaced mentions and bare agent names; one detector for graph and split.
+    """Find dispatch values, namespaced mentions and bare agent names.
 
     A `ycc:` mention names a skill when slash-prefixed or a known skill, unless an agent of the
     same name is followed by "agent" context (`ycc:releaser` agent); other mentions name agents.
@@ -191,8 +190,8 @@ def iter_references(
             if any(start <= match.start() < end for start, end in taken):
                 continue
             taken.append((match.start(), match.end()))
-            name = match[3]
-            role = "skill" if match[2] == "ycc" and (match[1] or name in skills) else "agent"
+            name = match[2]
+            role = "skill" if match[1] or name in skills else "agent"
             if role == "skill" and not match[1] and name in agents and AGENT_CONTEXT.match(line, match.end()):
                 role = "agent"
             references.append(Reference(number, match.start(), match.end(), match[0], role))
