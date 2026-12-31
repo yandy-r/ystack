@@ -50,7 +50,6 @@ from generate_opencode_common import (
     SRC_AGENTS_DIR,
     apply_opencode_text_transforms,
     dump_frontmatter,
-    load_agent_aliases,
     normalize_agent_color,
     parse_frontmatter,
 )
@@ -292,7 +291,7 @@ def convert_tools_to_permissions(
     return permissions
 
 
-def transform_agent(stem: str, raw: str, aliases: dict[str, str], policy: SensitivePolicy | None = None) -> str:
+def transform_agent(stem: str, raw: str, policy: SensitivePolicy | None = None) -> str:
     """Translate one canonical Claude agent into OpenCode Markdown."""
     frontmatter, body = parse_frontmatter(raw)
 
@@ -300,7 +299,7 @@ def transform_agent(stem: str, raw: str, aliases: dict[str, str], policy: Sensit
     # last-resort placeholder so the generator never emits a frontmatter
     # missing the required field — a validator flags empty descriptions.
     description = str(frontmatter.get("description") or "").strip()
-    transformed_description = apply_opencode_text_transforms(description, aliases).strip()
+    transformed_description = apply_opencode_text_transforms(description).strip()
     transformed_description = project_opencode_dispatch_description(transformed_description)
     if not transformed_description:
         transformed_description = f"{stem} agent"
@@ -344,7 +343,7 @@ def transform_agent(stem: str, raw: str, aliases: dict[str, str], policy: Sensit
     if "disabled" not in payload and "disable" in frontmatter:
         payload["disabled"] = bool(frontmatter["disable"])
 
-    transformed_body = apply_opencode_text_transforms(body, aliases)
+    transformed_body = apply_opencode_text_transforms(body)
     transformed_body = _apply_agent_specific_text_transforms(stem, transformed_body)
     transformed_body = project_opencode_dispatch(transformed_body, f"agents/{stem}.md")
     return dump_frontmatter(payload) + transformed_body
@@ -352,13 +351,12 @@ def transform_agent(stem: str, raw: str, aliases: dict[str, str], policy: Sensit
 
 def write_all(dest: Path, dry_run: bool) -> set[Path]:
     """Generate every canonical agent under ``dest`` and return its paths."""
-    aliases = load_agent_aliases()
     policy = load_policy()
     written: set[Path] = set()
 
     for src in sorted(SRC_AGENTS_DIR.glob("*.md")):
         stem = src.stem
-        output = transform_agent(stem, src.read_text(encoding="utf-8"), aliases, policy)
+        output = transform_agent(stem, src.read_text(encoding="utf-8"), policy)
         target = dest / f"{stem}.md"
         written.add(target.relative_to(dest))
         if dry_run:

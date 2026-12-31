@@ -69,7 +69,7 @@ from generate_agents_common import (
     check_package_tree,
     dump_frontmatter,
     json_payload,
-    load_agent_aliases,
+    load_agent_names,
     parse_frontmatter,
     read_json,
     read_lockstep_version,
@@ -106,18 +106,18 @@ MUSE_SKILL_KEYS = ("argument-hint",)
 _AGENT_REFERENCE = re.compile(r"(?<![/\w])ycc:([a-z0-9-]+)\b")
 
 
-def muse_namespace(text: str, aliases: Mapping[str, str]) -> str:
+def muse_namespace(text: str, agent_names: set[str]) -> str:
     """Keep ``/ycc:<skill>`` (Muse's own spelling); ``ycc:<agent>`` -> ``ycc/<agent>``."""
-    return _AGENT_REFERENCE.sub(lambda m: f"ycc/{aliases[m.group(1)]}" if m.group(1) in aliases else m.group(0), text)
+    return _AGENT_REFERENCE.sub(lambda m: f"ycc/{m.group(1)}" if m.group(1) in agent_names else m.group(0), text)
 
 
-AGENT_ALIASES = load_agent_aliases()
+AGENT_NAMES = load_agent_names()
 SKILL_LAYOUT = SkillLayout(
     install_root=YCC_INSTALL_ROOT,
     worktree_default_line=WORKTREE_LINE,
     optional_keys=MUSE_SKILL_KEYS,
     emit_invocation_flag=True,
-    namespace_rewrite=lambda text: muse_namespace(text, AGENT_ALIASES),
+    namespace_rewrite=lambda text: muse_namespace(text, AGENT_NAMES),
 )
 
 # Claude tool -> Muse native tool names. Muse's validator also accepts Claude names
@@ -194,18 +194,17 @@ def map_tools(tools: list[str], agent: str) -> list[str]:
     return shared_map_tools(tools, agent, TOOL_MAP, "Muse")
 
 
-def muse_text(text: str, aliases: dict[str, str]) -> str:
+def muse_text(text: str, agent_names: set[str]) -> str:
     """The agents-target rewrite pass pointed at the owned Muse ycc copy."""
     return apply_agents_text_transforms(
         text,
-        aliases,
         install_root=YCC_INSTALL_ROOT,
         worktree_default_line=WORKTREE_LINE,
-        namespace_rewrite=lambda value: muse_namespace(value, aliases),
+        namespace_rewrite=lambda value: muse_namespace(value, agent_names),
     )
 
 
-def transform_agent(raw: str, aliases: dict[str, str], models: Mapping[str, str]) -> str:
+def transform_agent(raw: str, agent_names: set[str], models: Mapping[str, str]) -> str:
     frontmatter, body = parse_frontmatter(raw)
     name = str(frontmatter.get("name") or "").strip()
     description = " ".join(str(frontmatter.get("description") or "").split())
@@ -218,18 +217,17 @@ def transform_agent(raw: str, aliases: dict[str, str], models: Mapping[str, str]
         raise ValueError(f"agent {name}: model {source_model!r} has no targets.muse.agentModels entry")
     payload: dict[str, object] = {
         "name": name,
-        "description": muse_text(description, aliases).strip(),
+        "description": muse_text(description, agent_names).strip(),
         "tools": map_tools(source_tools(frontmatter.get("tools"), name), name),
     }
     if models[source_model] != "inherit":
         payload["model"] = models[source_model]
-    return dump_frontmatter(payload) + muse_text(body, aliases)
+    return dump_frontmatter(payload) + muse_text(body, agent_names)
 
 
 def agent_tree() -> Tree:
-    aliases = load_agent_aliases()
     models = agent_model_map()
-    return agent_files(SOURCE_AGENTS_DIR, lambda raw: transform_agent(raw, aliases, models))
+    return agent_files(SOURCE_AGENTS_DIR, lambda raw: transform_agent(raw, AGENT_NAMES, models))
 
 
 # ---------------------------------------------------------------------------

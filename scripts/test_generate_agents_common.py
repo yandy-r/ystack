@@ -20,13 +20,13 @@ class QuotedHomeSuffixTestCase(unittest.TestCase):
         # os.path.expanduser would not expand "${HOME}".
         # The input reaches the gate: the agents pass only rewrites "~/.agents/".
         raw = 'location = os.path.expanduser("~/.agents/state.json")\n'
-        transformed = apply_agents_text_transforms(raw, {}, output_suffix=".py")
+        transformed = apply_agents_text_transforms(raw, output_suffix=".py")
         self.assertIn('os.path.expanduser("~/.agents/state.json")', transformed)
         self.assertNotIn("${HOME}", transformed)
 
     def test_shell_output_expands_quoted_home(self) -> None:
         raw = '[[ -f "$LIB" ]] || LIB="~/.agents/ycc-shared/scripts/lib/forge.sh"\n'
-        transformed = apply_agents_text_transforms(raw, {}, output_suffix=".sh")
+        transformed = apply_agents_text_transforms(raw, output_suffix=".sh")
         self.assertIn('"${HOME}/.agents/ycc-shared/scripts/lib/forge.sh"', transformed)
         self.assertNotIn('"~/.agents/', transformed)
 

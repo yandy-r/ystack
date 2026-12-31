@@ -16,7 +16,7 @@ from generate_codex_common import VERBATIM_SKILL_FILES, parse_frontmatter  # noq
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
-# Fixture agents: file stem -> frontmatter name, as load_agent_aliases returns them.
+# Fixture agents: file stem -> frontmatter name for explicit OMP catalogs.
 ALIASES = {
     "implementor": "implementor",
     "helper-file": "helper-agent",

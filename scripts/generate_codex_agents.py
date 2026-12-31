@@ -15,7 +15,6 @@ from generate_codex_common import (
     PLUGIN_AGENTS_DIR,
     SRC_AGENTS_DIR,
     apply_codex_text_transforms,
-    load_agent_aliases,
     parse_frontmatter,
 )
 from practices_parse import parse_tools
@@ -53,7 +52,6 @@ def build_agent_toml(name: str, description: str, developer_instructions: str, *
 
 
 def write_all(dest: Path, dry_run: bool) -> set[Path]:
-    aliases = load_agent_aliases()
     written: set[Path] = set()
 
     for src in sorted(SRC_AGENTS_DIR.glob("*.md")):
@@ -61,9 +59,8 @@ def write_all(dest: Path, dry_run: bool) -> set[Path]:
         name = str(frontmatter.get("name") or src.stem)
         description = apply_codex_text_transforms(
             str(frontmatter.get("description") or "").strip(),
-            aliases,
         ).strip()
-        instructions = apply_codex_text_transforms(body, aliases).strip()
+        instructions = apply_codex_text_transforms(body).strip()
 
         target = dest / f"{name}.toml"
         written.add(target.relative_to(dest))

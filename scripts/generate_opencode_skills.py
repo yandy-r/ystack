@@ -28,7 +28,6 @@ from generate_opencode_common import (
     apply_opencode_text_transforms,
     compress_skill_description,
     dump_frontmatter,
-    load_agent_aliases,
     parse_frontmatter,
     rewrite_plugin_paths,
 )
@@ -82,7 +81,7 @@ def plugin_output_path(rel: Path) -> Path:
     return OPENCODE_SKILLS_DST / rel
 
 
-def transform_skill_markdown(raw: str, aliases: dict[str, str], source_path: str | Path = "SKILL.md") -> str:
+def transform_skill_markdown(raw: str, source_path: str | Path = "SKILL.md") -> str:
     """Rewrite a SKILL.md with opencode-strict frontmatter (`name` + required
     `description`, plus optional `license`, `compatibility`, `metadata`).
 
@@ -95,13 +94,11 @@ def transform_skill_markdown(raw: str, aliases: dict[str, str], source_path: str
     description = str(frontmatter.get("description") or "").strip()
     transformed_description = apply_opencode_text_transforms(
         rewrite_plugin_paths(description),
-        aliases,
     ).strip()
     transformed_description = project_opencode_dispatch_description(transformed_description)
     transformed_description = compress_skill_description(transformed_description)
     transformed_body = apply_opencode_text_transforms(
         rewrite_plugin_paths(body),
-        aliases,
     )
     transformed_body = project_opencode_dispatch(transformed_body, source_path)
 
@@ -150,7 +147,6 @@ OWNED_SUBDIRS = (
 
 
 def write_tree(dest_root: Path, dry_run: bool) -> set[Path]:
-    aliases = load_agent_aliases()
     written: set[Path] = set()
     for src in iter_source_files():
         rel = src.relative_to(SRC_SKILLS_DIR)
@@ -180,12 +176,11 @@ def write_tree(dest_root: Path, dry_run: bool) -> set[Path]:
                     # Version claims name the real product, not the target runtime.
                     text = text.replace("Claude Code", "\x00INIT_CLAUDE_CODE\x00")
             if src.name == "SKILL.md":
-                transformed = transform_skill_markdown(text, aliases, rel)
+                transformed = transform_skill_markdown(text, rel)
             else:
                 keeps_plugin_root = rel.as_posix() in REPOSITORY_LAYOUT_FILES
                 transformed = apply_opencode_text_transforms(
                     text if keeps_plugin_root else rewrite_plugin_paths(text),
-                    aliases,
                     rewrite_plugin_root=not keeps_plugin_root,
                     output_suffix=out.suffix,
                 )

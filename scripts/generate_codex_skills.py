@@ -28,7 +28,6 @@ from generate_codex_common import (
     drop_self_fallbacks,
     dump_frontmatter,
     expand_quoted_home,
-    load_agent_aliases,
     model_invocation_disabled,
     parse_frontmatter,
 )
@@ -189,7 +188,6 @@ def output_finalizer(output_path: Path) -> Callable[[str], str]:
 
 def transform_skill_markdown(
     raw: str,
-    aliases: dict[str, str],
     *,
     output_path: Path,
 ) -> str:
@@ -200,13 +198,11 @@ def transform_skill_markdown(
     finalize = output_finalizer(output_path)
     transformed_description = apply_codex_text_transforms(
         rewrite_plugin_paths(description),
-        aliases,
         finalize,
     ).strip()
     transformed_description = compress_skill_description(transformed_description)
     transformed_body = apply_codex_text_transforms(
         rewrite_plugin_paths(body),
-        aliases,
         finalize,
     )
     transformed_body = (
@@ -244,7 +240,6 @@ OWNED_SUBDIRS = (
 
 def write_tree(dest_root: Path, dry_run: bool) -> set[Path]:
     """Render the Codex skill tree under dest_root; return the relative paths written."""
-    aliases = load_agent_aliases()
     written: set[Path] = set()
     manual_skills: list[Path] = []
     for src in sorted(SRC_SKILLS_DIR.glob("*/SKILL.md")):
@@ -302,14 +297,12 @@ def write_tree(dest_root: Path, dry_run: bool) -> set[Path]:
                 if src.name == "SKILL.md":
                     transformed = transform_skill_markdown(
                         text,
-                        aliases,
                         output_path=out.relative_to(dest_root),
                     )
                 else:
                     keeps_plugin_root = rel.as_posix() in REPOSITORY_LAYOUT_FILES
                     transformed = apply_codex_text_transforms(
                         text if keeps_plugin_root else rewrite_plugin_paths(text),
-                        aliases,
                         output_finalizer(out.relative_to(dest_root)),
                     )
                 if rel.parts and rel.parts[0] == "bundle-release":

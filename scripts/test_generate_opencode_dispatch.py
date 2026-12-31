@@ -12,7 +12,6 @@ from generate_opencode_commands import discover_skills, transform_command
 from generate_opencode_common import (
     SRC_SKILLS_DIR,
     apply_opencode_text_transforms,
-    load_agent_aliases,
     rewrite_plugin_paths,
 )
 from generate_opencode_dispatch import (
@@ -28,7 +27,6 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 
 class OpenCodeDispatchProjectionTestCase(unittest.TestCase):
     def test_core_commands_preserve_description_boundaries(self) -> None:
-        aliases = load_agent_aliases()
         commands = (
             "plan-workflow",
             "parallel-plan",
@@ -42,7 +40,6 @@ class OpenCodeDispatchProjectionTestCase(unittest.TestCase):
                 rendered = transform_command(
                     command,
                     source_path.read_text(encoding="utf-8"),
-                    aliases,
                 )
                 self.assertEqual(
                     find_dispatch_residue(rendered, f"commands/{command}.md"),
@@ -50,7 +47,6 @@ class OpenCodeDispatchProjectionTestCase(unittest.TestCase):
                 )
 
     def test_core_workflows_render_with_all_required_contracts(self) -> None:
-        aliases = load_agent_aliases()
         core_skills = (
             "shared-context",
             "parallel-plan",
@@ -72,7 +68,6 @@ class OpenCodeDispatchProjectionTestCase(unittest.TestCase):
                 generated_path = f"skills/{skill}/SKILL.md"
                 rendered = transform_skill_markdown(
                     source_path.read_text(encoding="utf-8"),
-                    aliases,
                     Path(skill) / "SKILL.md",
                 )
 
@@ -88,12 +83,11 @@ class OpenCodeDispatchProjectionTestCase(unittest.TestCase):
             "implement-plan": "Execute a parallel implementation plan by deploying implementor agents",
             "orchestrate": "You are an orchestration expert coordinating multiple specialized agents",
         }
-        aliases = load_agent_aliases()
         for skill, intro in intros.items():
             with self.subTest(skill=skill):
                 source = (SRC_SKILLS_DIR / skill / "SKILL.md").read_text(encoding="utf-8")
                 self.assertIn(intro, source)
-                rendered = transform_skill_markdown(source, aliases, Path(skill) / "SKILL.md")
+                rendered = transform_skill_markdown(source, Path(skill) / "SKILL.md")
                 self.assertIn(intro, rendered)
                 self.assertIn("**Operational context:**", rendered)
 
@@ -153,7 +147,6 @@ class OpenCodeDispatchProjectionTestCase(unittest.TestCase):
         shared = render_standalone_dispatch_reference()
         destinations = set(re.findall(r"^#{2,3} (\d+(?:\.\d+)?)[. ]", shared, re.MULTILINE))
         self.assertTrue({"8", "8.1", "8.2", "8.3", "9", "9.1", "10"} <= destinations, sorted(destinations))
-        aliases = load_agent_aliases()
         number = r"(\d+(?:\.\d+)?)"
         pointer = re.compile(rf"(?:\u00a7+|\bsections?\s+){number}(?:\s*[\u2013\u2014-]\s*{number})?")
         for skill in ("plan", "plan-workflow", "implement-plan", "orchestrate", "prp-implement"):
@@ -161,10 +154,10 @@ class OpenCodeDispatchProjectionTestCase(unittest.TestCase):
                 relative = source_path.relative_to(SRC_SKILLS_DIR)
                 text = source_path.read_text(encoding="utf-8")
                 if source_path.name == "SKILL.md":
-                    rendered = transform_skill_markdown(text, aliases, relative)
+                    rendered = transform_skill_markdown(text, relative)
                 else:
                     rendered = project_opencode_dispatch(
-                        apply_opencode_text_transforms(rewrite_plugin_paths(text), aliases), relative
+                        apply_opencode_text_transforms(rewrite_plugin_paths(text)), relative
                     )
                 with self.subTest(source=relative.as_posix()):
                     dangling = []
@@ -355,14 +348,13 @@ Accept the choice → **Path A**, **Path B**, or **Path C**.
             "feature-research": "validate all `research-*.md` files",
             "deep-research": "All 8 personas deployed with distinct search strategies",
         }
-        aliases = load_agent_aliases()
         for skill, contract in stable_contracts.items():
             with self.subTest(skill=skill):
                 source = (SRC_SKILLS_DIR / skill / "SKILL.md").read_text(encoding="utf-8")
                 _, separator, body = source.partition("\n---\n")
                 self.assertTrue(separator)
                 source = f'---\nname: {skill}\ndescription: "Plans things. Use when planning."\n---\n{body}'
-                rendered = transform_skill_markdown(source, aliases, Path(skill) / "SKILL.md")
+                rendered = transform_skill_markdown(source, Path(skill) / "SKILL.md")
                 path = f"skills/{skill}/SKILL.md"
                 self.assertEqual(find_dispatch_residue(rendered, path), [])
                 self.assertIn(contract, rendered)
@@ -402,11 +394,9 @@ Accept the choice → **Path A**, **Path B**, or **Path C**.
             )
 
     def test_generated_commands_are_skill_dispatches(self) -> None:
-        aliases = load_agent_aliases()
         rendered = transform_command(
             "clean",
             (REPO_ROOT / "ycc" / "skills" / "clean" / "SKILL.md").read_text(encoding="utf-8"),
-            aliases,
         )
         self.assertIn("$ARGUMENTS", rendered)
         self.assertIn("clean", rendered)
@@ -418,11 +408,9 @@ Accept the choice → **Path A**, **Path B**, or **Path C**.
         self.assertNotIn("_shared", stems)
 
     def test_command_description_keeps_argument_hint(self) -> None:
-        aliases = load_agent_aliases()
         rendered = transform_command(
             "clean",
             (REPO_ROOT / "ycc" / "skills" / "clean" / "SKILL.md").read_text(encoding="utf-8"),
-            aliases,
         )
         self.assertNotIn("usage: none", rendered.lower())
 

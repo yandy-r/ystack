@@ -106,13 +106,13 @@ class CodexTest(unittest.TestCase):
 
 class OpenCodeTest(unittest.TestCase):
     def test_inserts_native_string_metadata(self) -> None:
-        transformed = opencode_transform(skill("metadata:\n  custom: keep\ndisable-model-invocation: true\n"), {})
+        transformed = opencode_transform(skill("metadata:\n  custom: keep\ndisable-model-invocation: true\n"))
         self.assertIn("custom: keep", transformed)
         self.assertIn("opencode/autoinvoke: 'false'", transformed)
         self.assertEqual(transformed.count("opencode/autoinvoke"), 1)
 
     def test_omitted_flag_keeps_metadata_unrestricted(self) -> None:
-        transformed = opencode_transform(skill("metadata:\n  custom: keep\n"), {})
+        transformed = opencode_transform(skill("metadata:\n  custom: keep\n"))
         self.assertIn("custom: keep", transformed)
         self.assertNotIn("opencode/autoinvoke", transformed)
 
@@ -120,7 +120,7 @@ class OpenCodeTest(unittest.TestCase):
         for marker in ("metadata:\n  opencode/autoinvoke: always\n", "metadata: nope\n"):
             with self.subTest(marker=marker):
                 with self.assertRaises(ValueError):
-                    opencode_transform(skill(marker + "disable-model-invocation: true\n"), {})
+                    opencode_transform(skill(marker + "disable-model-invocation: true\n"))
 
 
 SKILLS_DIR = Path(__file__).resolve().parent.parent / "ycc/skills"
@@ -206,15 +206,15 @@ class StrictPathsTest(unittest.TestCase):
         for marker in INVALID_MARKERS:
             with self.subTest(marker=marker):
                 with self.assertRaisesRegex(ValueError, "disable-model-invocation"):
-                    agents_transform(skill(marker), {})
+                    agents_transform(skill(marker))
         for marker in ("disable-model-invocation: false\n", ""):
             with self.subTest(marker=marker):
-                self.assertNotIn("disable-model-invocation", agents_transform(skill(marker), {}))
+                self.assertNotIn("disable-model-invocation", agents_transform(skill(marker)))
 
 
 class AgentsTest(unittest.TestCase):
     def test_omit_flag_and_keep_description(self) -> None:
-        transformed = agents_transform(skill("disable-model-invocation: true\n"), {})
+        transformed = agents_transform(skill("disable-model-invocation: true\n"))
         self.assertIn("description: Example", transformed)
         self.assertNotIn("disable-model-invocation", transformed)
 

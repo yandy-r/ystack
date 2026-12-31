@@ -20,7 +20,6 @@ from generate_opencode_common import (
     SRC_SKILLS_DIR,
     apply_opencode_text_transforms,
     dump_frontmatter,
-    load_agent_aliases,
     parse_frontmatter,
 )
 from generate_opencode_dispatch import project_opencode_dispatch_description
@@ -55,12 +54,11 @@ def description_budget_errors(commands_dir: Path) -> list[str]:
 def transform_command(
     stem: str,
     raw: str,
-    aliases: dict[str, str],
 ) -> str:
     frontmatter, _ = parse_frontmatter(raw)
 
     description = str(frontmatter.get("description") or "").strip()
-    transformed_description = apply_opencode_text_transforms(description, aliases).strip()
+    transformed_description = apply_opencode_text_transforms(description).strip()
     if not transformed_description:
         transformed_description = f"{stem} command"
 
@@ -96,7 +94,6 @@ def discover_skills(source: Path) -> list[Path]:
 
 
 def write_all(dest: Path, dry_run: bool) -> set[Path]:
-    aliases = load_agent_aliases()
     written: set[Path] = set()
 
     for src in discover_skills(SRC_SKILLS_DIR):
@@ -104,7 +101,6 @@ def write_all(dest: Path, dry_run: bool) -> set[Path]:
         output = transform_command(
             stem,
             src.read_text(encoding="utf-8"),
-            aliases,
         )
         target = dest / f"{stem}.md"
         written.add(target.relative_to(dest))

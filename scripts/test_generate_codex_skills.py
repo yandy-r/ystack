@@ -198,7 +198,7 @@ class NativeResourceTestCase(unittest.TestCase):
             "~/.codex/skills/git-workflow/SKILL.md. Keep ~/.codex/settings.json, "
             "~/.codex/session-data/ and ~/.codex/skills/not-a-bundled-skill/SKILL.md.\n"
         )
-        rendered = skills.transform_skill_markdown(raw, {}, output_path=Path("skills/sample/SKILL.md"))
+        rendered = skills.transform_skill_markdown(raw, output_path=Path("skills/sample/SKILL.md"))
         frontmatter, body = parse_frontmatter(rendered)
         self.assertIn("../../shared/references/branching-model.md", frontmatter["description"])
         self.assertIn("../../shared/references/branching-model.md", body)
@@ -292,9 +292,7 @@ class SelfFallbackTestCase(unittest.TestCase):
     def test_native_scripts_carry_no_dead_fallback(self) -> None:
         rel = Path("skills/research-to-issues/scripts/validate-prerequisites.sh")
         source = (SRC_SKILLS_DIR / "research-to-issues/scripts/validate-prerequisites.sh").read_text(encoding="utf-8")
-        rendered = skills.rewrite_native_paths(
-            apply_codex_text_transforms(skills.rewrite_plugin_paths(source), {}), rel
-        )
+        rendered = skills.rewrite_native_paths(apply_codex_text_transforms(skills.rewrite_plugin_paths(source)), rel)
         self.assertIn('FORGE_LIB="${SCRIPT_DIR}/../../../shared/scripts/lib/forge.sh"\n# shellcheck', rendered)
         self.assertNotIn("|| FORGE_LIB=", rendered)
 
@@ -312,21 +310,19 @@ class VerbatimQuotedHomeTestCase(unittest.TestCase):
     def test_shell_and_markdown_output_leave_verbatim_blocks_untouched(self) -> None:
         for rel in (Path("skills/demo/scripts/run.sh"), Path("skills/demo/references/notes.md")):
             with self.subTest(rel=rel):
-                rendered = apply_codex_text_transforms(self.SOURCE, {}, skills.output_finalizer(rel))
+                rendered = apply_codex_text_transforms(self.SOURCE, skills.output_finalizer(rel))
                 self.assertIn('ROOT="${HOME}/.codex/outside"', rendered)
                 self.assertIn('KEEP="~/.codex/inside"', rendered)
                 self.assertNotIn("ycc:verbatim-block", rendered)
 
     def test_skill_markdown_body_keeps_verbatim_blocks(self) -> None:
         raw = "---\nname: demo\ndescription: Demo skill.\n---\n" + self.SOURCE
-        rendered = skills.transform_skill_markdown(raw, {}, output_path=Path("skills/demo/SKILL.md"))
+        rendered = skills.transform_skill_markdown(raw, output_path=Path("skills/demo/SKILL.md"))
         self.assertIn('ROOT="${HOME}/.codex/outside"', rendered)
         self.assertIn('KEEP="~/.codex/inside"', rendered)
 
     def test_non_shell_output_keeps_the_tilde(self) -> None:
-        rendered = apply_codex_text_transforms(
-            self.SOURCE, {}, skills.output_finalizer(Path("skills/demo/config.json"))
-        )
+        rendered = apply_codex_text_transforms(self.SOURCE, skills.output_finalizer(Path("skills/demo/config.json")))
         self.assertIn('ROOT="~/.codex/outside"', rendered)
 
 

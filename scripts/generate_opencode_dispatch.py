@@ -6,7 +6,7 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-from generate_opencode_common import apply_opencode_text_transforms, load_agent_aliases
+from generate_opencode_common import apply_opencode_text_transforms
 from generate_opencode_dispatch_markdown import (
     _project_standalone_only_terms,
     _remove_empty_fenced_blocks,
@@ -71,7 +71,7 @@ def _project_standalone_workflow_sections(text: str) -> str:
     sections = _split_numbered_sections(text)
     body = "\n\n".join(sections[number] for number in (8, 9, 10))
     body = body.replace("Applies to standalone and `--team` runs.", "Applies to standalone runs.")
-    body = apply_opencode_text_transforms(body, load_agent_aliases())
+    body = apply_opencode_text_transforms(body)
     body = _translate_native_vocabulary(body)
     return _ensure_trailing_newline(body)
 
