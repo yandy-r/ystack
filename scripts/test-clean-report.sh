@@ -189,6 +189,9 @@ assert_eq "usage: missing findings dir exits 1" "1" "$RC"
 validate_findings() {
   local target
   target="$(new_target "$1")"
+  if [[ $# -eq 3 ]]; then
+    printf '%s' "$3" >"$target/.cleanupignore"
+  fi
   printf '# Code\nGenerated today\nTarget directory\n\n## Findings\n### %s\n\n## Summary\n### README.md\n' "$2" \
     >"${target}/.cleanup-analysis/findings/code-files.md"
   run "$target"
@@ -207,6 +210,16 @@ assert_eq "key alone: rejected" 1 "$RC"
 validate_findings safe 'old files/monkey.tmp'
 assert_eq "safe: accepted" 0 "$RC"
 assert_contains "safe: only the finding counted" "File count reasonable: 1 files" "$OUT"
+
+# --- 10. match .cleanupignore globs against report paths (YAN-3849) ----------
+rules=$'# ignored\n\n*.log\n/archive/*.bak\n/keep/\nnotes?.txt'
+validate_findings ignored $'old files/app.log\n### archive/old.bak\n### keep/sub/file.txt\n### notes1.txt' "$rules"
+assert_eq "ignored: cleanup blocked" 1 "$RC"
+for pattern in '*.log' '/archive/*.bak' '/keep/' 'notes?.txt'; do
+  assert_contains "ignored: $pattern" "Custom protected item found in removal list: $pattern" "$OUT"
+done
+validate_findings unmatched $'app.log.bak\n### archive/sub/old.bak\n### sub/keep/file.txt\n### notes12.txt\n### notes1Xtxt\n### keep' "$rules"
+assert_eq "unmatched: cleanup allowed" 0 "$RC"
 
 if [[ "$FAILED" -ne 0 ]]; then
   echo "test-clean-report.sh: FAILED" >&2

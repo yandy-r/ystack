@@ -357,18 +357,55 @@ echo "=========================================="
 echo "Safety Check 8: Project-Specific Rules"
 echo "=========================================="
 
+# A matching directory also protects its contents.
+# A leading or internal slash anchors a rule to the project root.
+matches_cleanupignore() {
+    local path=${1#"$TARGET_DIR"/} rule=$2 anchored=false
+    path=${path#./}
+    if [[ $rule == */ ]]; then
+        if [[ $path != */ && ! -d "$TARGET_DIR/$path" ]]; then
+            [[ $path == */* ]] || return 1
+            path=${path%/*}
+        fi
+        rule=${rule%/}
+    fi
+    path=${path%/}
+    if [[ $rule == */* ]]; then
+        anchored=true
+        rule=${rule#/}
+    fi
+    # Match one component at a time so * and ? cannot consume a slash.
+    while [[ -n $path ]]; do
+        # shellcheck disable=SC2254 # Each component is intentionally a glob.
+        case "${path%%/*}" in
+            ${rule%%/*})
+                [[ $rule == */* ]] || return 0
+                rule=${rule#*/}
+                ;;
+            *) [[ $anchored == false ]] || return 1 ;;
+        esac
+        [[ $path == */* ]] || break
+        path=${path#*/}
+    done
+    return 1
+}
+
 # Check for .cleanupignore
 if [[ -f "$TARGET_DIR/.cleanupignore" ]]; then
     echo "Found .cleanupignore file - checking custom protections..."
 
-    while IFS= read -r protected_item; do
+    while IFS= read -r protected_item || [[ -n $protected_item ]]; do
+        protected_item=${protected_item%$'\r'}
         if [[ "$protected_item" =~ ^#.*$ ]] || [[ -z "$protected_item" ]]; then
             continue
         fi
 
-        if grep -q "$protected_item" <<<"$FLAGGED_FILES"; then
-            log_violation "Custom protected item found in removal list: $protected_item"
-        fi
+        while IFS= read -r filepath; do
+            if matches_cleanupignore "$filepath" "$protected_item"; then
+                log_violation "Custom protected item found in removal list: $protected_item"
+                break
+            fi
+        done <<< "$FLAGGED_FILES"
     done < "$TARGET_DIR/.cleanupignore"
 
     log_success "Custom protection rules checked"
