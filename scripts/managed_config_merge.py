@@ -24,12 +24,10 @@ from managed_config_core import (
 )
 from managed_config_entries import is_derived, plan_keyed_list, retained_marketplaces, selection
 from managed_config_formats import (
-    check_cursor_hooks_ownership,
     load_json_config,
     load_yaml_config,
     load_yaml_destination,
     render_yaml,
-    validate_cursor_hooks_destination,
 )
 from managed_config_toml import apply_toml_updates, repair_duplicate_managed_toml, split_inline_deletions
 
@@ -202,20 +200,14 @@ def merge_json(
         destination = load_json_config(raw, destination_path, profile)
         if not isinstance(destination, dict):
             raise MergeError(f"{destination_path}: expected a JSON object at the root")
-        if profile.get("strict_hooks"):
-            validate_cursor_hooks_destination(destination)
     else:
         destination = {}
-    if profile.get("strict_hooks"):
-        check_cursor_hooks_ownership(source, destination)
 
     updates, conflicts, deletions, additions = plan_merge(profile, groups, source, destination, state_entry, force)
     if not updates and not deletions:
         return None, updates, conflicts, deletions, additions
 
     merged = json.loads(json.dumps(destination))
-    if profile.get("strict_hooks"):
-        merged.setdefault("version", 1)
     for path, value in updates:
         write_nested(merged, path, value)
     for path in deletions:

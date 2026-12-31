@@ -9,7 +9,6 @@ from __future__ import annotations
 
 import json
 import os
-import shlex
 import shutil
 import subprocess
 import sys
@@ -18,7 +17,6 @@ import tomllib
 import unittest
 from pathlib import Path
 from typing import Any
-from unittest.mock import patch
 
 import yaml
 from managed_config_core import ADDED_ITEMS_KEY, value_hash
@@ -114,14 +112,14 @@ class MergeHelperTestCase(MergeBase):
         self.assertEqual(env["FORCE_AUTOUPDATE_PLUGINS"], "1")
 
     def test_map_entries_preserve_unknown_entries(self) -> None:
-        source = self.write_json(self.tmp / "src.json", {"mcpServers": {"github": {"url": "https://example"}}})
-        destination = self.write_json(self.tmp / "dest.json", {"mcpServers": {"private": {"url": "https://local"}}})
+        source = self.write_json(self.tmp / "src.json", {"providers": {"github": {"url": "https://example"}}})
+        destination = self.write_json(self.tmp / "dest.json", {"providers": {"private": {"url": "https://local"}}})
 
-        self.run_merge("claude-mcp", source, destination, "mcp")
+        self.run_merge("opencode-config", source, destination, "settings")
 
-        servers = json.loads(destination.read_text())["mcpServers"]
-        self.assertIn("private", servers)
-        self.assertIn("github", servers)
+        providers = json.loads(destination.read_text())["providers"]
+        self.assertIn("private", providers)
+        self.assertIn("github", providers)
 
     def test_list_union_preserves_user_entries(self) -> None:
         source = self.write_json(self.tmp / "src.json", {"plugins": ["@repo/plugin"]})
@@ -296,18 +294,18 @@ class MergeHelperTestCase(MergeBase):
     def test_toml_updates_existing_nested_table_leaf(self) -> None:
         """Regression: nested managed tables must patch leaf-wise, not append."""
         source = self.tmp / "src.toml"
-        source.write_text('[mcp_servers.github]\nurl = "https://api.githubcopilot.com/mcp"\n', encoding="utf-8")
+        source.write_text('[plugins.github]\nurl = "https://example.com"\n', encoding="utf-8")
         destination = self.tmp / "dest.toml"
         destination.write_text(
-            '[mcp_servers.github]\nurl = "https://old"\nbearer_token_env_var = "MY_TOKEN"\n',
+            '[plugins.github]\nurl = "https://old"\nchannel = "stable"\n',
             encoding="utf-8",
         )
 
-        self.run_merge("codex-config", source, destination, "mcp", force=True)
+        self.run_merge("codex-config", source, destination, "plugins", force=True)
 
         parsed = tomllib.loads(destination.read_text())
-        self.assertEqual(parsed["mcp_servers"]["github"]["url"], "https://api.githubcopilot.com/mcp")
-        self.assertEqual(parsed["mcp_servers"]["github"]["bearer_token_env_var"], "MY_TOKEN")
+        self.assertEqual(parsed["plugins"]["github"]["url"], "https://example.com")
+        self.assertEqual(parsed["plugins"]["github"]["channel"], "stable")
 
     def test_toml_updates_existing_quoted_plugin_table(self) -> None:
         source = self.tmp / "src.toml"
@@ -394,16 +392,12 @@ class MergeHelperTestCase(MergeBase):
             encoding="utf-8",
         )
 
-        self.run_merge("codex-config", source, destination, "settings,mcp,plugins", force=True)
+        self.run_merge("codex-config", source, destination, "settings,plugins", force=True)
 
         parsed = tomllib.loads(destination.read_text())
         self.assertEqual(parsed["model"], "gpt-6-astra")
         self.assertEqual(parsed["agents"]["default_subagent_reasoning_effort"], "high")
-        self.assertEqual(
-            parsed["mcp_servers"]["github"]["command"],
-            "sh",
-        )
-        self.assertIn("mcp-remote https://api.githubcopilot.com/mcp/", parsed["mcp_servers"]["github"]["args"][1])
+        self.assertEqual(parsed["mcp_servers"], {"github": {"url": "https://old"}})
         self.assertEqual(parsed["projects"]["/home/me/work"]["trust_level"], "trusted")
 
     def test_provider_credentials_survive_model_variant_merge(self) -> None:
@@ -482,23 +476,21 @@ class MergeHelperTestCase(MergeBase):
         self.assertEqual(json.loads(destination.read_text())["experimental"]["subagent_depth"], 3)
 
     def test_opencode_accepts_jsonc_destination(self) -> None:
-        source = self.write_json(
-            self.tmp / "src.json", {"mcp": {"servers": {"github": {"type": "remote", "url": "u"}}}}
-        )
+        source = self.write_json(self.tmp / "src.json", {"providers": {"github": {"type": "remote", "url": "u"}}})
         destination = self.tmp / "opencode.json"
         destination.write_text(
-            '{\n  // mine\n  "mcp": {\n    "servers": {\n'
+            '{\n  // mine\n  "providers": {\n'
             '      "private": { "type": "remote", "url": "https://x/a,}//b" },\n'
-            "    }, /* block */\n  },\n}\n",
+            "    }, /* block */\n}\n",
             encoding="utf-8",
         )
 
-        result = self.run_merge("opencode-config", source, destination, "mcp")
+        result = self.run_merge("opencode-config", source, destination, "settings")
 
         self.assertIn("JSONC", result.stdout)
-        servers = json.loads(destination.read_text())["mcp"]["servers"]
-        self.assertEqual(servers["private"]["url"], "https://x/a,}//b")
-        self.assertIn("github", servers)
+        providers = json.loads(destination.read_text())["providers"]
+        self.assertEqual(providers["private"]["url"], "https://x/a,}//b")
+        self.assertIn("github", providers)
 
     def test_strict_json_profiles_reject_trailing_commas(self) -> None:
         source = self.write_json(self.tmp / "src.json", {"model": "claude-fable-5-1"})
@@ -613,265 +605,132 @@ class MergeHelperTestCase(MergeBase):
         self.assertEqual(merged["permissions"]["deny"], [])
         self.assertEqual(merged["model"]["modelId"], "claude-fable-5-1")
 
-    def test_cursor_hooks_merge_appends_and_preserves_foreign(self) -> None:
-        source = REPO_ROOT / "packages/cursor/ycc-hooks/hooks/hooks.json"
-        destination = self.write_json(
-            self.tmp / "hooks.json",
-            {
-                "version": 1,
-                "hooks": {
-                    "sessionStart": [{"command": "echo foreign"}],
-                    "afterShellExecution": [{"command": "echo other"}],
-                },
-                "custom": True,
-            },
-        )
-
-        self.run_merge("cursor-hooks", source, destination, "hooks")
-
-        merged = json.loads(destination.read_text())
-        self.assertEqual(merged["version"], 1)
-        self.assertEqual(merged["custom"], True)
-        self.assertEqual(merged["hooks"]["sessionStart"][0]["command"], "echo foreign")
-        self.assertEqual(merged["hooks"]["afterShellExecution"], [{"command": "echo other"}])
-        ycc = merged["hooks"]["sessionStart"][1]["command"]
-        self.assertEqual(ycc, f"bash {shlex.quote(str(Path.home() / '.cursor/hooks/herdr-session-start.sh'))} session")
-
-    def test_cursor_hooks_merge_is_idempotent(self) -> None:
-        source = REPO_ROOT / "packages/cursor/ycc-hooks/hooks/hooks.json"
-        destination = self.tmp / "hooks.json"
-
-        self.run_merge("cursor-hooks", source, destination, "hooks")
-        self.run_merge("cursor-hooks", source, destination, "hooks")
-
-        merged = json.loads(destination.read_text())
-        self.assertEqual(len(merged["hooks"]["sessionStart"]), 1)
-
-    def test_cursor_hooks_command_preserves_shell_sensitive_home(self) -> None:
-        source = REPO_ROOT / "packages/cursor/ycc-hooks/hooks/hooks.json"
-        for name in ("josé", "space and 'quote'", "$HOME", "`echo expanded`", "$(echo expanded)"):
-            with self.subTest(home=name):
-                home = self.tmp / name
-                script = home / ".cursor/hooks/herdr-session-start.sh"
-                script.parent.mkdir(parents=True)
-                script.write_text("printf '%s' \"$1\"\n", encoding="utf-8")
-                destination = home / ".cursor/hooks.json"
-                with patch.dict(os.environ, {"HOME": str(home)}):
-                    self.run_merge("cursor-hooks", source, destination, "hooks")
-                command = json.loads(destination.read_text())["hooks"]["sessionStart"][0]["command"]
-                result = subprocess.run(["sh", "-c", command], capture_output=True, text=True)
-                self.assertEqual(result.returncode, 0, result.stderr)
-                self.assertEqual(result.stdout, "session")
-
-    def test_cursor_hooks_remove_rejects_unowned_registration(self) -> None:
-        source = REPO_ROOT / "packages/cursor/ycc-hooks/hooks/hooks.json"
-        destination = self.tmp / "hooks.json"
-        self.run_merge("cursor-hooks", source, destination, "hooks")
-        before = destination.read_bytes()
-        self.state.unlink()
-
-        for extra in (("--remove", "--dry-run"), ("--remove",)):
-            result = self.run_merge("cursor-hooks", source, destination, "hooks", extra=extra, expect_success=False)
-            self.assertNotEqual(result.returncode, 0)
-            self.assertIn("registration still references the hook script", result.stderr)
-            self.assertEqual(destination.read_bytes(), before)
-            self.assertFalse(self.state.exists())
-
-        self.run_merge("cursor-hooks", source, destination, "hooks", force=True, extra=("--remove",))
-        if destination.exists():
-            self.assertEqual(json.loads(destination.read_text())["hooks"]["sessionStart"], [])
-
-    def test_cursor_hooks_remove_takes_back_only_own_entry(self) -> None:
-        source = REPO_ROOT / "packages/cursor/ycc-hooks/hooks/hooks.json"
-        destination = self.write_json(
-            self.tmp / "hooks.json",
-            {"version": 1, "hooks": {"sessionStart": [{"command": "echo foreign"}]}},
-        )
-        self.run_merge("cursor-hooks", source, destination, "hooks")
-
-        self.run_merge("cursor-hooks", source, destination, "hooks", extra=("--remove",))
-
-        merged = json.loads(destination.read_text())
-        self.assertEqual(merged["hooks"]["sessionStart"], [{"command": "echo foreign"}])
-
-    def test_cursor_hooks_invalid_destination_fails_closed(self) -> None:
-        source = REPO_ROOT / "packages/cursor/ycc-hooks/hooks/hooks.json"
-        destination = self.write_json(
-            self.tmp / "hooks.json",
-            {"version": 2, "hooks": {"sessionStart": "echo foreign"}},
-        )
-
-        result = self.run_merge("cursor-hooks", source, destination, "hooks", expect_success=False)
-
-        self.assertNotEqual(result.returncode, 0)
-        self.assertIn("invalid Cursor hooks.json", result.stderr)
-        self.assertEqual(json.loads(destination.read_text())["version"], 2)
-
-    def test_cursor_hooks_foreign_herdr_collision_fails_closed(self) -> None:
-        source = REPO_ROOT / "packages/cursor/ycc-hooks/hooks/hooks.json"
-        destination = self.write_json(
-            self.tmp / "hooks.json",
-            {
-                "version": 1,
-                "hooks": {"sessionStart": [{"command": "bash ~/.cursor/hooks/herdr-session-start.sh other"}]},
-            },
-        )
-
-        result = self.run_merge("cursor-hooks", source, destination, "hooks", expect_success=False)
-
-        self.assertNotEqual(result.returncode, 0)
-        self.assertIn("ownership collision", result.stderr)
-        self.assertEqual(len(json.loads(destination.read_text())["hooks"]["sessionStart"]), 1)
-
-    def test_cursor_hooks_symlinked_destination_refused(self) -> None:
-        source = REPO_ROOT / "packages/cursor/ycc-hooks/hooks/hooks.json"
-        real = self.write_json(self.tmp / "real.json", {"version": 1, "hooks": {}})
-        destination = self.tmp / "hooks.json"
-        destination.symlink_to(real)
-
-        result = self.run_merge("cursor-hooks", source, destination, "hooks", expect_success=False)
-
-        self.assertNotEqual(result.returncode, 0)
-        self.assertIn("symlinked", result.stderr)
-        self.assertTrue(destination.is_symlink())
-
-    def test_cursor_hooks_noncanonical_source_refused(self) -> None:
-        source = self.write_json(
-            self.tmp / "src.json",
-            {"version": 1, "hooks": {"sessionStart": [{"command": "echo anything"}]}},
-        )
-        destination = self.tmp / "hooks.json"
-
-        result = self.run_merge("cursor-hooks", source, destination, "hooks", expect_success=False)
-
-        self.assertNotEqual(result.returncode, 0)
-        self.assertIn("canonical herdr sessionStart command", result.stderr)
-        self.assertFalse(destination.exists())
-
     def test_removed_managed_leaf_is_cleaned_up(self) -> None:
         """Repo transport changes must not leave stale managed fields behind."""
         source = self.tmp / "src.json"
         destination = self.tmp / "dest.json"
-        self.write_json(source, {"mcpServers": {"svc": {"command": "npx", "args": ["-y", "old"]}}})
+        self.write_json(source, {"providers": {"svc": {"command": "npx", "args": ["-y", "old"]}}})
 
-        self.run_merge("claude-mcp", source, destination, "mcp")
-        self.write_json(source, {"mcpServers": {"svc": {"type": "http", "url": "https://example"}}})
-        self.run_merge("claude-mcp", source, destination, "mcp")
+        self.run_merge("opencode-config", source, destination, "settings")
+        self.write_json(source, {"providers": {"svc": {"type": "http", "url": "https://example"}}})
+        self.run_merge("opencode-config", source, destination, "settings")
 
-        svc = json.loads(destination.read_text())["mcpServers"]["svc"]
+        svc = json.loads(destination.read_text())["providers"]["svc"]
         self.assertEqual(svc, {"type": "http", "url": "https://example"})
 
     def test_removal_skips_locally_edited_leaf(self) -> None:
         source = self.tmp / "src.json"
         destination = self.tmp / "dest.json"
-        self.write_json(source, {"mcpServers": {"svc": {"command": "npx", "url": "https://old"}}})
-        self.run_merge("claude-mcp", source, destination, "mcp")
+        self.write_json(source, {"providers": {"svc": {"command": "npx", "url": "https://old"}}})
+        self.run_merge("opencode-config", source, destination, "settings")
 
         payload = json.loads(destination.read_text())
-        payload["mcpServers"]["svc"]["command"] = "my-local-launcher"
+        payload["providers"]["svc"]["command"] = "my-local-launcher"
         self.write_json(destination, payload)
 
-        self.write_json(source, {"mcpServers": {"svc": {"url": "https://old"}}})
-        self.run_merge("claude-mcp", source, destination, "mcp")
+        self.write_json(source, {"providers": {"svc": {"url": "https://old"}}})
+        self.run_merge("opencode-config", source, destination, "settings")
 
-        svc = json.loads(destination.read_text())["mcpServers"]["svc"]
+        svc = json.loads(destination.read_text())["providers"]["svc"]
         self.assertEqual(svc["command"], "my-local-launcher")
 
     def test_removal_never_touches_unmanaged_keys(self) -> None:
         source = self.tmp / "src.json"
         destination = self.tmp / "dest.json"
-        self.write_json(source, {"mcpServers": {"svc": {"url": "https://x"}}})
-        self.write_json(destination, {"mcpServers": {"mine": {"url": "https://mine"}}, "other": 1})
+        self.write_json(source, {"providers": {"svc": {"url": "https://x"}}})
+        self.write_json(destination, {"providers": {"mine": {"url": "https://mine"}}, "other": 1})
 
-        self.run_merge("claude-mcp", source, destination, "mcp")
-        self.run_merge("claude-mcp", source, destination, "mcp")
+        self.run_merge("opencode-config", source, destination, "settings")
+        self.run_merge("opencode-config", source, destination, "settings")
 
         merged = json.loads(destination.read_text())
-        self.assertEqual(merged["mcpServers"]["mine"], {"url": "https://mine"})
+        self.assertEqual(merged["providers"]["mine"], {"url": "https://mine"})
         self.assertEqual(merged["other"], 1)
 
     def test_toml_removed_managed_leaf_is_cleaned_up(self) -> None:
         source = self.tmp / "src.toml"
         destination = self.tmp / "dest.toml"
-        source.write_text('[mcp_servers.svc]\ncommand = "npx"\nurl = "https://old"\n', encoding="utf-8")
+        source.write_text('[plugins.svc]\ncommand = "npx"\nurl = "https://old"\n', encoding="utf-8")
         destination.write_text("# keep me\n", encoding="utf-8")
 
-        self.run_merge("codex-config", source, destination, "mcp")
-        source.write_text('[mcp_servers.svc]\nurl = "https://new"\n', encoding="utf-8")
-        self.run_merge("codex-config", source, destination, "mcp", force=True)
+        self.run_merge("codex-config", source, destination, "plugins")
+        source.write_text('[plugins.svc]\nurl = "https://new"\n', encoding="utf-8")
+        self.run_merge("codex-config", source, destination, "plugins", force=True)
 
         text = destination.read_text()
         parsed = tomllib.loads(text)
         self.assertIn("# keep me", text)
-        self.assertEqual(parsed["mcp_servers"]["svc"], {"url": "https://new"})
+        self.assertEqual(parsed["plugins"]["svc"], {"url": "https://new"})
 
-    def test_toml_preserves_unknown_mcp_servers(self) -> None:
+    def test_toml_preserves_unknown_plugins(self) -> None:
         source = self.tmp / "src.toml"
-        source.write_text('[mcp_servers.github]\nurl = "https://api.example/mcp"\n', encoding="utf-8")
+        source.write_text('[plugins.github]\nurl = "https://api.example"\n', encoding="utf-8")
         destination = self.tmp / "dest.toml"
-        destination.write_text('[mcp_servers.private]\nurl = "https://internal"\n', encoding="utf-8")
+        destination.write_text('[plugins.private]\nurl = "https://internal"\n', encoding="utf-8")
 
-        self.run_merge("codex-config", source, destination, "mcp")
+        self.run_merge("codex-config", source, destination, "plugins")
 
         parsed = tomllib.loads(destination.read_text())
-        self.assertIn("private", parsed["mcp_servers"])
-        self.assertIn("github", parsed["mcp_servers"])
+        self.assertIn("private", parsed["plugins"])
+        self.assertIn("github", parsed["plugins"])
 
     # -- --remove ---------------------------------------------------------
 
     def remove(self, source: Path, destination: Path, *extra: str, **kwargs: Any) -> subprocess.CompletedProcess[str]:
-        return self.run_merge("claude-mcp", source, destination, "mcp", extra=("--remove", *extra), **kwargs)
+        return self.run_merge("opencode-config", source, destination, "settings", extra=("--remove", *extra), **kwargs)
 
-    def mcp_source(self, servers: dict[str, Any]) -> Path:
-        return self.write_json(self.tmp / "src.json", {"mcpServers": servers})
+    def provider_source(self, providers: dict[str, Any]) -> Path:
+        return self.write_json(self.tmp / "src.json", {"providers": providers})
 
-    def test_remove_keeps_user_servers_and_other_keys(self) -> None:
-        source = self.mcp_source({"github": {"url": "https://gh"}, "svc": {"command": "x", "args": ["-y"]}})
+    def test_remove_keeps_user_providers_and_other_keys(self) -> None:
+        source = self.provider_source({"github": {"url": "https://gh"}, "svc": {"command": "x", "args": ["-y"]}})
         destination = self.write_json(
-            self.tmp / "dest.json", {"projects": {"a": 1}, "mcpServers": {"mine": {"url": "https://mine"}}}
+            self.tmp / "dest.json", {"projects": {"a": 1}, "providers": {"mine": {"url": "https://mine"}}}
         )
-        self.run_merge("claude-mcp", source, destination, "mcp")
+        self.run_merge("opencode-config", source, destination, "settings")
 
         result = self.remove(source, destination)
 
         self.assertIn("removed 2 managed entries", result.stdout)
         self.assertEqual(
-            json.loads(destination.read_text()), {"projects": {"a": 1}, "mcpServers": {"mine": {"url": "https://mine"}}}
+            json.loads(destination.read_text()), {"projects": {"a": 1}, "providers": {"mine": {"url": "https://mine"}}}
         )
         state = json.loads(self.state.read_text())
-        self.assertNotIn(f"claude-mcp:{destination}", state)
+        self.assertNotIn(f"opencode-config:{destination}", state)
 
-    def test_remove_skips_user_edited_server_unless_forced(self) -> None:
-        source = self.mcp_source({"svc": {"url": "https://repo"}})
+    def test_remove_skips_user_edited_provider_unless_forced(self) -> None:
+        source = self.provider_source({"svc": {"url": "https://repo"}})
         destination = self.tmp / "dest.json"
-        self.run_merge("claude-mcp", source, destination, "mcp")
-        self.write_json(destination, {"mcpServers": {"svc": {"url": "https://edited"}}})
+        self.run_merge("opencode-config", source, destination, "settings")
+        self.write_json(destination, {"providers": {"svc": {"url": "https://edited"}}})
 
         result = self.remove(source, destination)
-        self.assertIn("kept your local value at /mcpServers/svc", result.stdout)
-        self.assertIn("svc", json.loads(destination.read_text())["mcpServers"])
+        self.assertIn("kept your local value at /providers/svc", result.stdout)
+        self.assertIn("svc", json.loads(destination.read_text())["providers"])
 
         self.remove(source, destination, force=True)
         self.assertFalse(destination.exists())
 
-    def test_remove_drops_server_no_longer_in_repo(self) -> None:
+    def test_remove_drops_provider_no_longer_in_repo(self) -> None:
         destination = self.write_json(self.tmp / "dest.json", {"other": True})
-        self.run_merge("claude-mcp", self.mcp_source({"old": {"url": "https://old"}}), destination, "mcp")
+        self.run_merge(
+            "opencode-config", self.provider_source({"old": {"url": "https://old"}}), destination, "settings"
+        )
 
-        self.remove(self.mcp_source({}), destination)
+        self.remove(self.provider_source({}), destination)
 
         self.assertEqual(json.loads(destination.read_text()), {"other": True})
 
     def test_remove_missing_destination_is_noop(self) -> None:
         destination = self.tmp / "dest.json"
-        result = self.remove(self.mcp_source({"svc": {"url": "https://x"}}), destination)
+        result = self.remove(self.provider_source({"svc": {"url": "https://x"}}), destination)
         self.assertIn("nothing to remove", result.stdout)
         self.assertFalse(destination.exists())
 
     def test_remove_deletes_file_left_empty(self) -> None:
-        source = self.mcp_source({"svc": {"url": "https://x"}})
+        source = self.provider_source({"svc": {"url": "https://x"}})
         destination = self.tmp / "dest.json"
-        self.run_merge("claude-mcp", source, destination, "mcp")
+        self.run_merge("opencode-config", source, destination, "settings")
 
         result = self.remove(source, destination)
 
@@ -879,37 +738,37 @@ class MergeHelperTestCase(MergeBase):
         self.assertFalse(destination.exists())
 
     def test_remove_dry_run_writes_nothing(self) -> None:
-        source = self.mcp_source({"svc": {"url": "https://x"}})
+        source = self.provider_source({"svc": {"url": "https://x"}})
         destination = self.tmp / "dest.json"
-        self.run_merge("claude-mcp", source, destination, "mcp")
+        self.run_merge("opencode-config", source, destination, "settings")
         before = destination.read_text()
 
         result = self.remove(source, destination, "--dry-run")
 
-        self.assertIn("would remove /mcpServers/svc", result.stdout)
+        self.assertIn("would remove /providers/svc", result.stdout)
         self.assertIn(f"would remove {destination}", result.stdout)
         self.assertEqual(destination.read_text(), before)
 
     def test_remove_toml_keeps_comments_and_user_tables(self) -> None:
         source = self.tmp / "src.toml"
         source.write_text(
-            '[mcp_servers.svc]\nurl = "https://x"\n\n[mcp_servers.svc.tools.a]\napproval_mode = "approve"\n',
+            '[plugins.svc]\nurl = "https://x"\n\n[plugins.svc.tools.a]\napproval_mode = "approve"\n',
             encoding="utf-8",
         )
         destination = self.tmp / "dest.toml"
-        destination.write_text('# keep\nmodel = "m"\n\n[mcp_servers.mine]\nurl = "https://mine"\n', encoding="utf-8")
-        self.run_merge("codex-config", source, destination, "mcp")
+        destination.write_text('# keep\nmodel = "m"\n\n[plugins.mine]\nurl = "https://mine"\n', encoding="utf-8")
+        self.run_merge("codex-config", source, destination, "plugins")
 
-        self.run_merge("codex-config", source, destination, "mcp", extra=("--remove",))
+        self.run_merge("codex-config", source, destination, "plugins", extra=("--remove",))
 
         text = destination.read_text()
         self.assertIn("# keep", text)
-        self.assertEqual(tomllib.loads(text), {"model": "m", "mcp_servers": {"mine": {"url": "https://mine"}}})
+        self.assertEqual(tomllib.loads(text), {"model": "m", "plugins": {"mine": {"url": "https://mine"}}})
 
     # -- --remove: list-union ----------------------------------------------
     def test_remove_toml_noop_preserves_symlink_bytes_and_inode(self) -> None:
         source = self.tmp / "src.toml"
-        source.write_text('[mcp_servers.svc]\nurl = "https://x"\n', encoding="utf-8")
+        source.write_text('[plugins.svc]\nurl = "https://x"\n', encoding="utf-8")
         original = self.tmp / "original.toml"
         original.write_bytes(b'# no trailing newline\n[projects."/p"]\ntrust_level = "trusted"')
         destination = self.tmp / "dest.toml"
@@ -917,7 +776,7 @@ class MergeHelperTestCase(MergeBase):
         before = original.read_bytes()
         inode = original.stat().st_ino
 
-        result = self.run_merge("codex-config", source, destination, "mcp", extra=("--remove",))
+        result = self.run_merge("codex-config", source, destination, "plugins", extra=("--remove",))
 
         self.assertIn("nothing to remove", result.stdout)
         self.assertTrue(destination.is_symlink())

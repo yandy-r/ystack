@@ -20,12 +20,10 @@ from managed_config_core import (
     write_nested,
 )
 from managed_config_formats import (
-    check_cursor_hooks_ownership,
     load_json_config,
     load_yaml_config,
     load_yaml_destination,
     render_yaml,
-    validate_cursor_hooks_destination,
 )
 from managed_config_io import atomic_write, backup_before_rewrite, drop_ycc_only_backups, write_state
 from managed_config_remove_plan import plan_remove
@@ -51,18 +49,10 @@ def remove_json(
     destination = load_json_config(raw, destination_path, profile)
     if not isinstance(destination, dict):
         raise MergeError(f"{destination_path}: expected a JSON object at the root")
-    if profile.get("strict_hooks"):
-        validate_cursor_hooks_destination(destination)
-        check_cursor_hooks_ownership(source, destination)
 
     to_remove, rewrites, conflicts, stale_keys, owned_after, notes = plan_remove(
         profile, groups, source, destination, state_entry, force, owned_only=owned_only
     )
-    if profile.get("strict_hooks") and conflicts:
-        raise MergeError(
-            "Cursor sessionStart registration still references the hook script; "
-            "refusing removal without ownership (resolve it or re-run with --force)"
-        )
     if not to_remove and not rewrites:
         return None, [], conflicts, stale_keys, owned_after, notes
 

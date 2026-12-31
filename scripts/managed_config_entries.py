@@ -1,6 +1,6 @@
 """Entry selection for merge_managed_config.py (``--entries`` / ``--list-entries``).
 
-Map-shaped managed rules (``deep`` and ``map-entries``: MCP servers, plugin
+Map-shaped managed rules (``deep`` and ``map-entries``: providers, plugin
 tables) hold named entries. A ``list-union`` rule with an ``item_key`` holds
 keyed items (opencode plugin specifiers keyed by package name). Selecting
 entries narrows a run to just those names: the source is filtered to them, and

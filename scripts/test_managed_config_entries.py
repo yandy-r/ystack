@@ -22,7 +22,7 @@ from managed_config_entries import item_key, marketplace_of
 REPO_ROOT = Path(__file__).resolve().parent.parent
 HELPER = REPO_ROOT / "scripts" / "merge_managed_config.py"
 
-SERVERS = {
+PROVIDERS = {
     "github": {"url": "https://github"},
     "linear": {"url": "https://linear"},
     "stripe": {"url": "https://stripe"},
@@ -35,25 +35,25 @@ class EntrySelectionTestCase(unittest.TestCase):
         self.tmp = Path(self._tmp.name)
         self.state = self.tmp / "state.json"
         self.addCleanup(self._tmp.cleanup)
-        self.source = self.tmp / "mcp.json"
-        self.source.write_text(json.dumps({"mcpServers": SERVERS}), encoding="utf-8")
+        self.source = self.tmp / "opencode.json"
+        self.source.write_text(json.dumps({"providers": PROVIDERS}), encoding="utf-8")
         self.dest = self.tmp / "dest.json"
 
     def run_helper(
-        self, *extra: str, profile: str = "claude-mcp", source: Path | None = None, dest: Path | None = None
+        self, *extra: str, profile: str = "opencode-config", source: Path | None = None, dest: Path | None = None
     ) -> subprocess.CompletedProcess[str]:
         env = {**os.environ, "YCC_MANAGED_CONFIG_STATE": str(self.state)}
         argv = [
             sys.executable, str(HELPER), "--profile", profile,
             "--source", str(source or self.source),
             "--destination", str(dest or self.dest),
-            "--groups", "mcp", *extra,
+            "--groups", "plugins" if profile == "codex-config" else "settings", *extra,
         ]  # fmt: skip
         return subprocess.run(argv, capture_output=True, text=True, env=env)
 
-    def servers(self) -> dict[str, Any]:
-        servers: dict[str, Any] = json.loads(self.dest.read_text(encoding="utf-8")).get("mcpServers", {})
-        return servers
+    def providers(self) -> dict[str, Any]:
+        providers: dict[str, Any] = json.loads(self.dest.read_text(encoding="utf-8")).get("providers", {})
+        return providers
 
     def test_list_entries_prints_managed_names(self) -> None:
         result = self.run_helper("--list-entries")
@@ -64,13 +64,13 @@ class EntrySelectionTestCase(unittest.TestCase):
     def test_merge_only_selected_entries(self) -> None:
         result = self.run_helper("--entries", "github,linear")
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(sorted(self.servers()), ["github", "linear"])
+        self.assertEqual(sorted(self.providers()), ["github", "linear"])
 
     def test_partial_sync_does_not_prune_other_managed_entries(self) -> None:
         self.assertEqual(self.run_helper().returncode, 0)
         result = self.run_helper("--entries", "github")
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(sorted(self.servers()), ["github", "linear", "stripe"])
+        self.assertEqual(sorted(self.providers()), ["github", "linear", "stripe"])
         # Ownership of the unselected entries survives: a full remove still takes them.
         self.assertEqual(self.run_helper("--remove").returncode, 0)
         self.assertFalse(self.dest.exists())
@@ -86,18 +86,18 @@ class EntrySelectionTestCase(unittest.TestCase):
         self.assertEqual(self.run_helper().returncode, 0)
         result = self.run_helper("--remove", "--entries", "stripe")
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(sorted(self.servers()), ["github", "linear"])
+        self.assertEqual(sorted(self.providers()), ["github", "linear"])
 
     def test_toml_selection(self) -> None:
         source = self.tmp / "config.toml"
         source.write_text(
-            '[mcp_servers.github]\nurl = "https://github"\n\n[mcp_servers.playwright]\ncommand = "npx"\n',
+            '[plugins.github]\nurl = "https://github"\n\n[plugins.playwright]\ncommand = "npx"\n',
             encoding="utf-8",
         )
         dest = self.tmp / "dest.toml"
         result = self.run_helper("--entries", "playwright", profile="codex-config", source=source, dest=dest)
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(list(tomllib.loads(dest.read_text(encoding="utf-8"))["mcp_servers"]), ["playwright"])
+        self.assertEqual(list(tomllib.loads(dest.read_text(encoding="utf-8"))["plugins"]), ["playwright"])
 
 
 PACKAGE_RULE = {"path": ["plugins"], "policy": "list-union", "item_key": "package"}

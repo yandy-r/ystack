@@ -55,7 +55,6 @@ import argparse
 import json
 import os
 import re
-import shlex
 import sys
 import tomllib
 from pathlib import Path
@@ -70,7 +69,7 @@ from managed_config_entries import (
     select_source_entries,
     selected_state,
 )
-from managed_config_formats import load_source, validate_cursor_hooks_source
+from managed_config_formats import load_source
 from managed_config_io import (
     atomic_write,
     backup_before_rewrite,
@@ -112,7 +111,7 @@ def main() -> int:
     parser.add_argument("--remove", action="store_true", help="Remove managed entries instead of merging them")
     parser.add_argument(
         "--entries",
-        help="Comma-separated entry names (e.g. MCP servers) to restrict the run to; other entries are left alone",
+        help="Comma-separated entry names (e.g. plugins) to restrict the run to; other entries are left alone",
     )
     parser.add_argument(
         "--entry-groups",
@@ -216,31 +215,19 @@ def main() -> int:
     ):
         print(f"  [ok] nothing to remove: {destination_path} ({args.profile}: {', '.join(groups)})")
         return 0
-    # Cursor hooks also refuse symlinked parents. OMP refuses only a symlinked
+    # OMP refuses only a symlinked
     # config file (atomic_write would replace the link); a symlinked agent dir
     # or home (/home -> /var/home) is written through normally.
-    if (profile.get("strict_hooks") and any(p.is_symlink() for p in destination_path.parents)) or (
-        (profile.get("strict_hooks") or profile.get("refuse_symlink")) and destination_path.is_symlink()
-    ):
-        if profile.get("strict_hooks"):
-            print("merge_managed_config: refusing symlinked Cursor hooks destination", file=sys.stderr)
-        else:
-            snippet = source_path.read_text(encoding="utf-8")
-            print(
-                f"merge_managed_config: refusing to write through symlinked {destination_path}; "
-                f"add these keys yourself:\n{snippet}",
-                file=sys.stderr,
-            )
+    if profile.get("refuse_symlink") and destination_path.is_symlink():
+        snippet = source_path.read_text(encoding="utf-8")
+        print(
+            f"merge_managed_config: refusing to write through symlinked {destination_path}; "
+            f"add these keys yourself:\n{snippet}",
+            file=sys.stderr,
+        )
         return 1
     try:
         source = load_source(source_path, profile)
-        if profile.get("strict_hooks"):
-            validate_cursor_hooks_source(source)
-            expected = 'bash "${CURSOR_PLUGIN_ROOT}/hooks/herdr-session-start.sh" session'
-            if source["hooks"]["sessionStart"][0]["command"] != expected:
-                raise MergeError("Cursor hooks source must use the canonical herdr sessionStart command")
-            hook_script = Path.home() / ".cursor/hooks/herdr-session-start.sh"
-            source["hooks"]["sessionStart"][0]["command"] = f"bash {shlex.quote(str(hook_script))} session"
     except (MergeError, json.JSONDecodeError, tomllib.TOMLDecodeError) as error:
         print(f"merge_managed_config: {error}", file=sys.stderr)
         return 1
