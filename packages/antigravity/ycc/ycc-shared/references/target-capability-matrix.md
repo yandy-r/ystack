@@ -159,9 +159,11 @@ The Codex customization platform does not support a slash-command layer. Skills 
 via the plugin bundle; there is no Codex analog for slash commands.
 
 **AGENTS:cursor**
-Agents from `ycc/agents/` are adapted into `packages/cursor/ycc/agents/` and copied by
-the installer to `~/.cursor/agents/`. The same generated definitions are packaged in the
-native `ycc` package. Shell scope is not enforced (YAN-1276): Cursor subagent frontmatter
+Agents from `ycc/agents/` are generated under `packages/cursor/ycc/agents/`.
+Install the `ycc` package from the `ycc` marketplace in Cursor's `/plugins` to
+use them. The installer does not copy agents to `~/.cursor/agents/`.
+
+Shell scope is not enforced (YAN-1276): Cursor subagent frontmatter
 documents only `name`, `description`, `model`, `readonly` and `is_background`, so the copied
 `Bash(<prefix>:*)` entries in `tools:` are not a documented grant, and `readonly` cannot
 express "these validation commands only". Cursor's `beforeShellExecution` / `preToolUse` hook
@@ -244,12 +246,12 @@ Sources under `ycc/` generate `packages/cursor/ycc/{skills,agents,commands}/`,
 `packages/cursor/ycc-rules/rules/`, `packages/cursor/ycc-mcp/mcp.json`, and
 `packages/cursor/ycc-hooks/hooks/`. Canonical `ycc/settings/cursor/cli-config.json`
 is copied byte-for-byte to `packages/cursor/installer-fallback/config/cli-config.json`.
-`install.sh install --target cursor` runs `agent plugin marketplace add
-https://github.com/yandy-r/ystack` (also in local mode: Cursor rejects filesystem
-marketplaces) and prints the `/plugins` step naming the packages for the requested intents.
-Its only other step merges `cli-config.json` (`--global`). All four native packages are
-listed in the generated root `.cursor-plugin/marketplace.json`; native installation is
-interactive (`/plugins`). See `docs/internal/cursor-native-packages.md`.
+The Cursor base step registers the published `ycc` marketplace at
+`https://github.com/yandy-r/ystack` even in local mode. Without the `agent` CLI,
+add that URL in the IDE. Open `/plugins` in the CLI or IDE, choose the `ycc`
+marketplace, and install the packages named in the installer hint. The separate
+settings step merges `~/.cursor/cli-config.json` only with `--global`.
+See `docs/internal/cursor-native-packages.md`.
 
 **INSTALL_PATH:codex**
 `install.sh install --target codex` syncs custom agents to `~/.codex/agents/`, registers the
