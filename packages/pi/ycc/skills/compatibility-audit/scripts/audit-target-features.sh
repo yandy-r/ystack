@@ -44,6 +44,7 @@ Usage: audit-target-features.sh [--target=<t>|all] [--format=human|json] [--stri
 Parse the target capability matrix and cross-reference every ycc source surface
 (skills, agents) against it to emit per-(surface, capability, target)
 verdict lines.
+JSON lists only partial and unsupported findings. Summary counts include all verdicts.
 
 Flags:
   --target=<t>|all      Restrict findings to one target: claude, cursor, codex,
@@ -590,6 +591,7 @@ verdicts = rest[3*n:4*n]
 findings = [
     {"surface": surfs[i], "capability": caps[i], "target": targets[i], "verdict": verdicts[i]}
     for i in range(n)
+    if verdicts[i] != "supported"
 ]
 
 print(json.dumps({
@@ -598,7 +600,7 @@ print(json.dumps({
     "matrix_source": matrix_rel,
     "findings":     findings,
     "summary": {
-        "total":       len(findings),
+        "total":       n,
         "supported":   cnt_supported,
         "partial":     cnt_partial,
         "unsupported": cnt_unsupp,

@@ -120,10 +120,10 @@ Run once, not per-target:
 
 This script cross-references the capability matrix loaded in Phase 0 against
 the actual contents of each generated bundle to identify features that exist in
-the source tree but are absent or degraded on one or more targets. Capture JSON
-output. On non-zero exit, surface stderr and continue to Phase 5 with partial
-data — do not STOP, because feature-gap data is informational, not a hard
-failure.
+the source tree but are absent or degraded on one or more targets. Use JSON
+`findings` for partial and unsupported gaps. Read counts for all verdicts from
+`summary`, including supported checks. On non-zero exit, surface stderr and
+continue to Phase 5 with partial data. Feature gaps are informational.
 
 ### Phase 5: Synthesize triage report
 
