@@ -22,6 +22,7 @@ Blocks:
       Single-language profile: that language only. Mixed profile: every
       component language in secondary_languages. gitignore.tmpl always keeps
       primary + secondary languages.
+    IF_RUFF / IF_BLACK / IF_MYPY / IF_TSC - project tool signals.
     IF_TEST_CMD / IF_LINT_CMD / IF_BUILD_CMD - kept only when that command was
       detected (value other than "unknown").
     IF_NO_TEST_CMD / IF_NO_LINT_CMD / IF_NO_BUILD_CMD - the inverse.
@@ -166,6 +167,7 @@ def main() -> int:
         "TEST_CMD": test_cmd,
         "LINT_CMD": lint_cmd,
         "BUILD_CMD": build_cmd,
+        "MYPY_CMD": "mypy" if prof.get("has_mypy_targets") == "true" else "mypy .",
     }
     values.update(overrides)
     if template.name == "CLAUDE.md.tmpl":
@@ -177,6 +179,13 @@ def main() -> int:
     values.update(TEST_CMD=test_cmd, LINT_CMD=lint_cmd, BUILD_CMD=build_cmd)
 
     keep = set(args.keep) | language_blocks(prof, template, overrides)
+    for tool in ("ruff", "black", "mypy", "tsc"):
+        if prof.get(f"has_{tool}") == "true":
+            keep.add(f"IF_{tool.upper()}")
+    if keep.intersection({"IF_RUST", "IF_GO", "IF_TS"}) or (
+        "IF_PYTHON" in keep and keep.intersection({"IF_RUFF", "IF_BLACK"})
+    ):
+        keep.add("IF_PRE_COMMIT")
     for flag, name in ((has_test, "TEST_CMD"), (has_lint, "LINT_CMD"), (has_build, "BUILD_CMD")):
         keep.add(f"IF_{name}" if flag else f"IF_NO_{name}")
 

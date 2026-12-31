@@ -133,7 +133,11 @@ if file_exists "go.mod"; then
 fi
 
 # --- Node / TypeScript / JavaScript ---
+has_tsc=false
 if file_exists "package.json"; then
+    if ! command -v jq >/dev/null 2>&1; then
+        echo "[profile-project] WARN: jq is unavailable; JS/TS commands cannot be detected and tsc checks are omitted" >&2
+    fi
     # Determine package manager from lockfile priority
     node_pm=npm
     if file_exists "pnpm-lock.yaml"; then
@@ -146,6 +150,11 @@ if file_exists "package.json"; then
 
     if file_exists "tsconfig.json"; then
         detected_langs+=(typescript)
+        if command -v jq >/dev/null 2>&1 && jq -e \
+            '(.devDependencies.typescript // .dependencies.typescript) | type == "string" and length > 0' \
+            "${project_root}/package.json" >/dev/null 2>&1; then
+            has_tsc=true
+        fi
     else
         detected_langs+=(javascript)
     fi
@@ -215,48 +224,14 @@ node_pm_cmd() {
     esac
 }
 
-case "$primary_stack" in
-    rust)
-        test_cmd="cargo test"
-        lint_cmd="cargo clippy --all-targets"
-        build_cmd="cargo build"
-        ;;
-    go)
-        test_cmd="go test ./..."
-        lint_cmd="go vet ./..."
-        for cfg in .golangci.yml .golangci.yaml .golangci.toml .golangci.json; do
-            file_exists "$cfg" && { lint_cmd="golangci-lint run"; break; }
-        done
-        build_cmd="go build ./..."
-        ;;
-    typescript|javascript)
-        # Only stamp commands backed by actual package.json scripts (read-only check).
-        if ! command -v jq >/dev/null 2>&1; then
-            echo "[profile-project] WARN: jq is unavailable; JS/TS commands cannot be detected" >&2
-        fi
-        if jq -e '.scripts.test | type == "string" and length > 0' "${project_root}/package.json" >/dev/null 2>&1; then
-            test_cmd="$(node_pm_cmd "$primary_pm" "test")"
-        fi
-        if jq -e '.scripts | (has("lint") or has("lint:check"))' "${project_root}/package.json" >/dev/null 2>&1; then
-            for key in lint lint:check; do
-                if jq -e --arg k "$key" '.scripts[$k] | type == "string" and length > 0' "${project_root}/package.json" >/dev/null 2>&1; then
-                    lint_cmd="$(node_pm_cmd "$primary_pm" "run $key")"
-                    break
-                fi
-            done
-        fi
-        if jq -e '.scripts.build | type == "string" and length > 0' "${project_root}/package.json" >/dev/null 2>&1; then
-            build_cmd="$(node_pm_cmd "$primary_pm" "run build")"
-        fi
-        ;;
-    python)
-        # Parse manifest/requirements without matching comments or unrelated words;
-        # a bare tests/ directory may be unittest, so check for pytest config/conftest.
-        py_runner=""
-        case "$primary_pm" in
-            uv|poetry) py_runner="$primary_pm run " ;;
-        esac
-        read -r has_pytest has_ruff has_build < <(python3 - "$project_root" <<'PYEOF'
+# Tool-specific hooks also apply when Python is a secondary language.
+has_ruff=false
+has_black=false
+has_mypy=false
+has_mypy_targets=false
+if file_exists "pyproject.toml" || file_exists "requirements.txt"; then
+    read -r has_pytest has_ruff has_build has_black has_mypy has_mypy_targets < <(python3 - "$project_root" <<'PYEOF'
+import configparser
 import re
 import sys
 import tomllib
@@ -298,12 +273,70 @@ ruff_ok = (
     or any((root / n).is_file() for n in ("ruff.toml", ".ruff.toml"))
 )
 build_ok = "build-system" in data
-print(int(pytest_ok), int(ruff_ok), int(build_ok))
+black_ok = has_dep("black") or "black" in tools
+# Read the first applicable mypy config. Explicit CLI targets override its scope.
+mypy_config = None
+for name in ("mypy.ini", ".mypy.ini", "pyproject.toml", "setup.cfg"):
+    if name == "pyproject.toml":
+        mypy_config = tools.get("mypy")
+    elif (root / name).is_file():
+        parser = configparser.ConfigParser(interpolation=None)
+        try:
+            parser.read(root / name, encoding="utf-8-sig")
+        except (configparser.Error, UnicodeError):
+            continue
+        if parser.has_section("mypy"):
+            mypy_config = parser["mypy"]
+    if mypy_config is not None:
+        break
+mypy_ok = has_dep("mypy") or mypy_config is not None
+targets = any((mypy_config or {}).get(key) for key in ("files", "modules", "packages"))
+print(*(str(flag).lower() for flag in (pytest_ok, ruff_ok, build_ok, black_ok, mypy_ok, targets)))
 PYEOF
-        )
-       [[ "$has_pytest" == "1" ]] && test_cmd="${py_runner}pytest"
-        [[ "$has_ruff" == "1" ]] && lint_cmd="${py_runner}ruff check ."
-        if [[ "$has_build" == "1" ]]; then
+    )
+fi
+
+case "$primary_stack" in
+    rust)
+        test_cmd="cargo test"
+        lint_cmd="cargo clippy --all-targets"
+        build_cmd="cargo build"
+        ;;
+    go)
+        test_cmd="go test ./..."
+        lint_cmd="go vet ./..."
+        for cfg in .golangci.yml .golangci.yaml .golangci.toml .golangci.json; do
+            file_exists "$cfg" && { lint_cmd="golangci-lint run"; break; }
+        done
+        build_cmd="go build ./..."
+        ;;
+    typescript|javascript)
+        # Only stamp commands backed by actual package.json scripts (read-only check).
+        if jq -e '.scripts.test | type == "string" and length > 0' "${project_root}/package.json" >/dev/null 2>&1; then
+            test_cmd="$(node_pm_cmd "$primary_pm" "test")"
+        fi
+        if jq -e '.scripts | (has("lint") or has("lint:check"))' "${project_root}/package.json" >/dev/null 2>&1; then
+            for key in lint lint:check; do
+                if jq -e --arg k "$key" '.scripts[$k] | type == "string" and length > 0' "${project_root}/package.json" >/dev/null 2>&1; then
+                    lint_cmd="$(node_pm_cmd "$primary_pm" "run $key")"
+                    break
+                fi
+            done
+        fi
+        if jq -e '.scripts.build | type == "string" and length > 0' "${project_root}/package.json" >/dev/null 2>&1; then
+            build_cmd="$(node_pm_cmd "$primary_pm" "run build")"
+        fi
+        ;;
+    python)
+        # Parse manifest/requirements without matching comments or unrelated words;
+        # a bare tests/ directory may be unittest, so check for pytest config/conftest.
+        py_runner=""
+        case "$primary_pm" in
+            uv|poetry) py_runner="$primary_pm run " ;;
+        esac
+        [[ "$has_pytest" == "true" ]] && test_cmd="${py_runner}pytest"
+        [[ "$has_ruff" == "true" ]] && lint_cmd="${py_runner}ruff check ."
+        if [[ "$has_build" == "true" ]]; then
             case "$primary_pm" in
                 uv|poetry|hatch) build_cmd="$primary_pm build" ;;
                 *) build_cmd="python -m build" ;;
@@ -458,6 +491,11 @@ echo "secondary_languages=${secondary_languages}"
 echo "package_manager=${package_manager}"
 echo "test_cmd=${test_cmd}"
 echo "lint_cmd=${lint_cmd}"
+echo "has_ruff=${has_ruff}"
+echo "has_black=${has_black}"
+echo "has_mypy=${has_mypy}"
+echo "has_mypy_targets=${has_mypy_targets}"
+echo "has_tsc=${has_tsc}"
 echo "build_cmd=${build_cmd}"
 echo "has_github_dir=${has_github_dir}"
 echo "has_cursor_rules=${has_cursor_rules}"

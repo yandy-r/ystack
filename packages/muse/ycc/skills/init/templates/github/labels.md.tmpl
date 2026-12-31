@@ -45,6 +45,9 @@ gh label create "type:refactor"  --color "e4e669" --description "No functional c
 gh label create "type:perf"      --color "f9d0c4" --description "Performance improvement"
 gh label create "type:test"      --color "bfd4f2" --description "Adding or fixing tests"
 gh label create "type:build"     --color "c5def5" --description "Build system or dependencies"
+gh label create "type:ci" --color "c5def5" --description "CI/CD pipeline changes"
+gh label create "type:chore" --color "ededed" --description "Routine maintenance"
+gh label create "type:migration" --color "5319e7" --description "Migration or upgrade"
 gh label create "type:security"  --color "ee0701" --description "Security fix or audit"
 gh label create "priority:critical" --color "b60205" --description "Must fix immediately"
 gh label create "priority:high"     --color "e11d48" --description "Fix in current milestone"
@@ -53,8 +56,12 @@ gh label create "priority:low"      --color "fef08a" --description "Nice to have
 gh label create "status:needs-triage"  --color "ededed" --description "Awaiting review"
 gh label create "status:in-progress"   --color "0e8a16" --description "Actively being worked on"
 gh label create "status:blocked"       --color "d93f0b" --description "Blocked by external factor"
+gh label create "status:needs-info" --color "d4c5f9" --description "Waiting for more information"
 gh label create "good first issue"  --color "7057ff" --description "Suitable for newcomers"
 gh label create "help wanted"       --color "008672" --description "Extra attention needed"
+gh label create "duplicate" --color "cfd3d7" --description "Already reported"
+gh label create "wontfix" --color "ffffff" --description "Intentionally not addressed"
+gh label create "regression" --color "d73a4a" --description "Broke something that worked"
 ```
 
 {{#IF_RELEASE_MODEL}}

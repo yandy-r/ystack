@@ -623,6 +623,48 @@ test_init_generated_mirrors() {
   done
 }
 
+test_init_tool_gates() {
+  local repo profile hooks checklist labels table commands
+  repo="$(mktemp -d "${SANDBOX_ROOT}/tools.XXXXXX")"
+  printf '# ruff black mypy\n' >"$repo/pyproject.toml"
+  profile="$(bash "$PROFILE" "$repo")"
+  hooks="$(bash "${INIT_SCRIPTS}/render-template.sh" --template git/lefthook.yml.tmpl <<<"$profile")"
+  checklist="$(bash "${INIT_SCRIPTS}/render-template.sh" --template github/pull_request_template.md.tmpl <<<"$profile")"
+  assert_eq "$(grep -Ec 'pre-commit:|ruff|black|mypy' <<<"$hooks$checklist")" "0" "render: bare Python omits optional tools and empty hook"
+
+  printf '[metadata]\nname = demo\n' >"$repo/setup.cfg"
+  assert_eq "$(get_key "$(bash "$PROFILE" "$repo")" has_mypy)" "false" "profile: unrelated setup.cfg does not imply mypy"
+  printf '[mypy]\nfiles = src\n' >"$repo/setup.cfg"
+  checklist="$(bash "$PROFILE" "$repo" | bash "${INIT_SCRIPTS}/render-template.sh" --template github/pull_request_template.md.tmpl)"
+  assert_contains "$checklist" '`mypy` passes' "render: setup.cfg mypy targets are preserved"
+
+  printf '[tool.black]\n[tool.mypy]\n' >"$repo/pyproject.toml"
+  printf '{}\n' >"$repo/package.json"
+  printf '{}\n' >"$repo/tsconfig.json"
+  profile="$(bash "$PROFILE" "$repo")"
+  hooks="$(bash "${INIT_SCRIPTS}/render-template.sh" --template git/lefthook.yml.tmpl <<<"$profile")"
+  checklist="$(bash "${INIT_SCRIPTS}/render-template.sh" --template github/pull_request_template.md.tmpl <<<"$profile")"
+  assert_contains "$hooks" 'run: black ' "render: secondary Python keeps configured Black"
+  assert_contains "$checklist" 'mypy .' "render: configured mypy appears in PR checks"
+  assert_eq "$(grep -Ec 'ruff|tsc|TypeScript strict' <<<"$hooks$checklist")" "0" "render: Black and tsconfig alone imply neither Ruff nor tsc"
+
+  printf 'ruff>=0.4\n' >"$repo/requirements-dev.txt"
+  printf '{"devDependencies":{"typescript":"^5"}}\n' >"$repo/package.json"
+  profile="$(bash "$PROFILE" "$repo")"
+  hooks="$(bash "${INIT_SCRIPTS}/render-template.sh" --template git/lefthook.yml.tmpl <<<"$profile")"
+  checklist="$(bash "${INIT_SCRIPTS}/render-template.sh" --template github/pull_request_template.md.tmpl <<<"$profile")"
+  assert_contains "$hooks" "ruff check --fix" "render: mixed project keeps detected Ruff hook"
+  assert_contains "$checklist" "ruff check ." "render: mixed project keeps detected Ruff checklist"
+  assert_contains "$hooks" "tsc --noEmit" "render: local TypeScript compiler drives hook"
+  assert_contains "$checklist" "npx --no -- tsc --noEmit" "render: local TypeScript compiler drives checklist"
+
+  labels="$(bash "${INIT_SCRIPTS}/render-template.sh" --template github/labels.md.tmpl </dev/null)"
+  table="$(awk -F'`' '/^[|] `/ {print $2}' <<<"$labels" | sort)"
+  commands="$(awk -F'"' '/^gh label create / {print $2}' <<<"$labels" | sort)"
+  assert_contains "$table" "type:bug" "render: label table present"
+  assert_eq "$commands" "$table" "render: every fixed label has exactly one create command"
+}
+
 test_init_renderer_hardening() {
   local out rc repo
   out="$(bash "${INIT_SCRIPTS}/render-template.sh" --template /etc/passwd </dev/null 2>&1)"
@@ -663,7 +705,7 @@ test_init_renderer_hardening() {
   out="$(bash "$PROFILE" "$repo" | bash "${INIT_SCRIPTS}/render-template.sh" --template git/lefthook.yml.tmpl)"
   assert_contains "$out" "run: go test ./..." "render: detected test command still drives pre-push"
   # Mixed profiles keep every component language (lefthook + gitignore).
-  out="$(printf 'primary_language=mixed\nsecondary_languages=typescript,python\nproject_name=m\n' | bash "${INIT_SCRIPTS}/render-template.sh" --template git/lefthook.yml.tmpl)"
+  out="$(printf 'primary_language=mixed\nsecondary_languages=typescript,python\nhas_ruff=true\nproject_name=m\n' | bash "${INIT_SCRIPTS}/render-template.sh" --template git/lefthook.yml.tmpl)"
   assert_contains "$out" "biome" "render: mixed profile keeps the TypeScript block"
   assert_contains "$out" "ruff" "render: mixed profile keeps the Python block"
   out="$(printf 'primary_language=mixed\nsecondary_languages=typescript,python\nproject_name=m\n' | bash "${INIT_SCRIPTS}/render-template.sh" --template git/gitignore.tmpl)"
@@ -712,6 +754,7 @@ test_profile_detection_robustness() {
   done
   d="$(scratch_stack node)"
   out="$(PATH="$bindir" bash "$PROFILE" "$d" 2>&1)"
+  assert_contains "$out" "tsc checks are omitted" "profile: missing jq explains the omitted typecheck"
   assert_contains "$out" "jq is unavailable" "profile: missing jq prints a warning"
 }
 
@@ -1177,6 +1220,7 @@ test_migrate_safety
 test_migrate_pre1092_dry_run
 test_init_generated_mirrors
 test_init_renderer_hardening
+test_init_tool_gates
 test_profile_detection_robustness
 test_rules_report
 test_init_docs_claims
