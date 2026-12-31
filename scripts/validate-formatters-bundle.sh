@@ -538,6 +538,30 @@ repo_excluded="$(
 assert_eq "$repo_excluded" ".omp-plugin/x packages/opencode/x packages/omp/x packages/pi/x " \
   "repo .style-excludes drops the generated trees and nothing else"
 
+# Keep the pre-install snapshot throughout, as the skill does. --profile=rust
+# resolves to --rust even though detection found Python and docs.
+appliers="$(dirname "$PROFILE_SCRIPT")"
+project="$tmp_root/apply-order"
+git init -q "$project"
+touch "$project/pyproject.toml" "$project/README.md"
+snapshot="$tmp_root/apply-order.profile"
+"$PROFILE_SCRIPT" "$project" > "$snapshot"
+assert_eq "$(read_profile_value "$snapshot" detect_python)" true "apply-order fixture"
+args=(--target "$project" --profile-file "$snapshot")
+"$appliers/apply-ci.sh" "${args[@]}" --rust
+"$appliers/apply-hooks.sh" "${args[@]}"
+"$appliers/apply-docs.sh" "${args[@]}" --rust
+workflows="$project/.github/workflows"
+assert_eq "$(grep '^  lint-' "$workflows/lint.yml")" "  lint-rust:" "CI stack override"
+grep -q 'rust-toolchain' "$workflows/lint-autofix.yml"
+grep -Fq '**Rust**' "$project/README.md"
+grep -q 'Lint runs automatically' "$project/README.md"
+grep -q 'lefthook install' "$project/README.md"
+if grep -Eq 'ycc:formatters --(ci|hooks)|\*\*Python\*\*' "$project/README.md"; then
+  echo "validate-formatters-bundle: README used stale detection" >&2
+  exit 1
+fi
+
 # --- CI template contract: lint-autofix.yml keeps PR code away from the App token. ---
 "${SCRIPT_DIR}/test-formatters-autofix-template.sh" >/dev/null || {
   echo "validate-formatters-bundle: test-formatters-autofix-template.sh failed" >&2

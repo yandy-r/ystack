@@ -5,6 +5,7 @@
 # independently: refuses to overwrite an existing file unless --force.
 #
 # Usage: apply-ci.sh --target <dir> --profile-file <path>
+#                    [--rust] [--go] [--ts] [--python] [--docs] [--shell]
 #                    [--template-dir <dir>] [--dry-run] [--force] [--no-autofix]
 
 set -euo pipefail
@@ -14,6 +15,7 @@ DEFAULT_TEMPLATE_DIR="${SCRIPT_DIR}/../references/templates"
 
 target=""
 profile_file=""
+stacks=()
 template_dir="$DEFAULT_TEMPLATE_DIR"
 dry_run=false
 force=false
@@ -22,6 +24,7 @@ no_autofix=false
 usage() {
     cat >&2 <<'EOF'
 Usage: apply-ci.sh --target <dir> --profile-file <path>
+                   [--rust] [--go] [--ts] [--python] [--docs] [--shell]
                    [--template-dir <dir>] [--dry-run] [--force] [--no-autofix]
 EOF
 }
@@ -34,6 +37,8 @@ while [[ $# -gt 0 ]]; do
         --profile-file=*) profile_file="${1#*=}"; shift ;;
         --template-dir)   template_dir="$2"; shift 2 ;;
         --template-dir=*) template_dir="${1#*=}"; shift ;;
+        --rust|--go|--ts|--python|--docs|--shell)
+            stacks+=("${1#--}"); shift ;;
         --dry-run)        dry_run=true; shift ;;
         --force)          force=true; shift ;;
         --no-autofix)     no_autofix=true; shift ;;
@@ -81,8 +86,8 @@ render_and_install() {
     export APPLY_CI_DEFAULT_BRANCH="$default_branch"
 
     local rendered
-    rendered="$(python3 <<'PYEOF'
-import os, re
+    rendered="$(python3 - "${stacks[@]}" <<'PYEOF'
+import os, re, sys
 from pathlib import Path
 
 tpl = Path(os.environ["APPLY_CI_TEMPLATE"]).read_text(encoding="utf-8")
@@ -96,13 +101,10 @@ for line in profile_text.splitlines():
     k, _, v = line.partition("=")
     profile[k.strip()] = v.strip()
 
+selected = set(sys.argv[1:])
 flags = {
-    "IF_RUST":   profile.get("detect_rust")   == "true",
-    "IF_GO":     profile.get("detect_go")     == "true",
-    "IF_TS":     profile.get("detect_ts")     == "true",
-    "IF_PYTHON": profile.get("detect_python") == "true",
-    "IF_DOCS":   profile.get("detect_docs")   == "true",
-    "IF_SHELL":  profile.get("detect_shell")  == "true",
+    f"IF_{stack.upper()}": stack in selected if selected else profile.get(f"detect_{stack}") == "true"
+    for stack in ("rust", "go", "ts", "python", "docs", "shell")
 }
 
 docs_prettier_glob = "**/*.{md,mdx,yaml,yml}" if flags["IF_TS"] else "**/*.{md,mdx,json,jsonc,yaml,yml}"
