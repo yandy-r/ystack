@@ -155,6 +155,8 @@ echo "=========================================="
 # Only the basename is a glob, so a star cannot cross a directory boundary.
 check_files() {
     local label=$1 filepath name pattern
+    # Bash 3.2 treats an empty array as unset under nounset.
+    [[ -n $FLAGGED_FILES ]] || return 0
     shift
     for filepath in "${relative_paths[@]}"; do
         name=${filepath##*/}
