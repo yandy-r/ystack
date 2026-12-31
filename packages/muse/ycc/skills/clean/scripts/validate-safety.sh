@@ -66,70 +66,38 @@ log_success() {
     echo -e "${GREEN}✓ $1${NC}"
 }
 
-# Protected directories list
-declare -a PROTECTED_DIRS=(
-    ".git"
-    ".svn"
-    ".hg"
-    "node_modules"
-    ".venv"
-    "venv"
-    "env"
-    "vendor"
-    ".pnpm"
-    ".yarn"
-    "__pycache__"
-    "dist"
-    "build"
-    "out"
-    ".next"
-    "target"
-    ".idea"
-    ".vscode"
-    ".claude"
-    ".cursor"
-    "logs"
-    "data"
-    "uploads"
-)
+# Read the policy as data. A missing or malformed list must stop cleanup.
+policy="$(dirname "${BASH_SOURCE[0]}")/../references/safety-config.md"
+PROTECTED_DIRS=()
+PROTECTED_FILES=()
+SECURITY_PATTERNS=()
+reading=false
+complete=false
+while read -r kind items; do
+    if [[ $kind == '```text' ]]; then
+        reading=true
+        continue
+    fi
+    if [[ $reading == false ]]; then continue; fi
+    if [[ $kind == '```' ]]; then
+        complete=true
+        break
+    fi
+    [[ -n $items ]] || break
+    read -r -a patterns <<< "$items"
+    case "$kind" in
+        directory) PROTECTED_DIRS+=("${patterns[@]}") ;;
+        file) PROTECTED_FILES+=("${patterns[@]}") ;;
+        sensitive) SECURITY_PATTERNS+=("${patterns[@]}") ;;
+        *) break ;;
+    esac
+done < "$policy"
+if [[ $complete != true || -z ${PROTECTED_DIRS[0]:-} || -z ${PROTECTED_FILES[0]:-} || -z ${SECURITY_PATTERNS[0]:-} ]]; then
+    log_violation "Invalid cleanup safety policy: $policy"
+    exit 1
+fi
 
-# Protected files list
-declare -a PROTECTED_FILES=(
-    ".gitignore"
-    ".gitattributes"
-    "package.json"
-    "package-lock.json"
-    "yarn.lock"
-    "pnpm-lock.yaml"
-    "go.mod"
-    "go.sum"
-    "Cargo.toml"
-    "Cargo.lock"
-    "requirements.txt"
-    "setup.py"
-    "pyproject.toml"
-    "Dockerfile"
-    "docker-compose.yml"
-    "docker-compose.yaml"
-    ".dockerignore"
-    "README.md"
-    "LICENSE"
-    "LICENSE.md"
-    "Makefile"
-    ".editorconfig"
-)
-
-# Security-sensitive patterns
-declare -a SECURITY_PATTERNS=(
-    "*.pem"
-    "*.p12"
-    "*.pfx"
-    "*.crt"
-    "id_rsa"
-    "id_ed25519"
-    "credentials.json"
-    "secrets.json"
-)
+real_target=$(cd -- "$TARGET_DIR" && pwd)
 
 echo "=========================================="
 echo "Safety Check 1: Protected Directories"
@@ -159,17 +127,21 @@ FLAGGED_FILES=$(awk -F '|' '
     if ($2 != "" && $2 != "File Path" && $2 !~ /^:?-+:?$/) print $2
   }
 ' "$REPORT_PATH")
-# FLAGGED_FILES is matched with here-strings, not `echo | grep -q`: under
-# pipefail an early-exiting reader SIGPIPEs the echo writer and a present
-# entry reads as missing (YAN-1587).
-
+# Strip the project prefix so ancestors such as /tmp are never candidates.
+relative_paths=()
 protected_dir_violations=0
-for dir in "${PROTECTED_DIRS[@]}"; do
-    if grep -q "/$dir/\|^$dir/" <<<"$FLAGGED_FILES"; then
-        log_violation "Protected directory found in removal list: $dir"
-        ((protected_dir_violations+=1))
-    fi
-done
+while IFS= read -r filepath; do
+    [[ -n $filepath ]] || continue
+    path=${filepath#"$real_target"/}
+    relative_paths+=("$path")
+    for dir in "${PROTECTED_DIRS[@]}"; do
+        if [[ /$path/ == *"/$dir"* ]]; then
+            log_violation "Protected directory found in removal list: ${dir%/}"
+            ((protected_dir_violations+=1))
+            break
+        fi
+    done
+done <<< "$FLAGGED_FILES"
 
 if [[ $protected_dir_violations -eq 0 ]]; then
     log_success "No protected directories in removal list"
@@ -180,13 +152,28 @@ echo "=========================================="
 echo "Safety Check 2: Protected Files"
 echo "=========================================="
 
-protected_file_violations=0
-for file in "${PROTECTED_FILES[@]}"; do
-    if grep -qE "(^|/)$file$" <<<"$FLAGGED_FILES"; then
-        log_violation "Protected file found in removal list: $file"
-        ((protected_file_violations+=1))
-    fi
-done
+# Only the basename is a glob, so a star cannot cross a directory boundary.
+check_files() {
+    local label=$1 filepath name pattern
+    shift
+    for filepath in "${relative_paths[@]}"; do
+        name=${filepath##*/}
+        for pattern in "$@"; do
+            if [[ $pattern == */* && /$filepath != *"/${pattern%/*}/$name" ]]; then
+                continue
+            fi
+            # shellcheck disable=SC2053 # Policy basenames are shell globs.
+            if [[ $name == ${pattern##*/} ]]; then
+                log_violation "$label file found in removal list: $pattern"
+                break
+            fi
+        done
+    done
+}
+
+before=$VIOLATIONS
+check_files "Protected" "${PROTECTED_FILES[@]}"
+protected_file_violations=$((VIOLATIONS - before))
 
 if [[ $protected_file_violations -eq 0 ]]; then
     log_success "No protected files in removal list"
@@ -198,7 +185,6 @@ echo "Safety Check 3: Path Validation"
 echo "=========================================="
 
 path_violations=0
-real_target=$(cd -- "$TARGET_DIR" && pwd)
 
 # Check that all paths are within target directory
 while IFS= read -r filepath; do
@@ -295,27 +281,14 @@ echo "=========================================="
 echo "Safety Check 6: Security-Sensitive Files"
 echo "=========================================="
 
-security_issues=0
-
-if grep -qE '\.key$' <<<"$FLAGGED_FILES"; then
-    log_violation "Key file found in removal list: *.key"
-    ((security_issues+=1))
-fi
-
-for pattern in "${SECURITY_PATTERNS[@]}"; do
-    # Convert glob pattern to grep pattern
-    grep_pattern=$(echo "$pattern" | sed 's/\*/.*/')
-
-    if grep -qE "$grep_pattern" <<<"$FLAGGED_FILES"; then
-        log_warning "Security-sensitive file pattern detected: $pattern"
-        ((security_issues+=1))
-    fi
-done
+before=$VIOLATIONS
+check_files "Security-sensitive" "${SECURITY_PATTERNS[@]}"
+security_issues=$((VIOLATIONS - before))
 
 if [[ $security_issues -eq 0 ]]; then
     log_success "No security-sensitive files detected"
 else
-    log_warning "Found $security_issues security-sensitive file patterns - review carefully"
+    log_warning "Found $security_issues security-sensitive files - review carefully"
 fi
 
 echo ""
