@@ -79,11 +79,16 @@ Parse input to determine PR:
 | Branch name                    | Find PR via `gh pr list --head <branch>` |
 
 ```bash
-gh pr view <NUMBER> --json number,url,title,body,author,baseRefName,headRefName,changedFiles,additions,deletions
+gh pr view <NUMBER> --json number,url,title,body,author,baseRefName,headRefName,headRefOid,changedFiles,additions,deletions
 gh pr diff <NUMBER>
+gh pr diff <NUMBER> --name-only > "$CHANGED_FILES"
 ```
 
-If PR not found, stop with error. Store PR metadata for later phases.
+If PR not found, stop with error. Save the metadata's full `headRefOid` as `REVIEWED_HEAD` before fetching the diff.
+Use a fresh scratch file for `CHANGED_FILES`. After both diff calls, verify that `gh pr view <NUMBER> --json headRefOid --jq .headRefOid`
+still matches. In worktree mode also verify the parent HEAD matches and its
+tracked files are clean before reading them. On mismatch stop and restart
+with an updated checkout. Never refresh the recorded SHA at publication.
 
 ### Phase 1½ — DESTINATION
 
@@ -115,16 +120,16 @@ For PR reviews, fetch the full file contents at the PR head revision:
 **When `WORKTREE_ACTIVE=true`**: read files directly from the parent worktree using the `Read` tool — the worktree has the PR head branch checked out, so the files on disk match the PR head revision. Skip the `gh api` fetch entirely:
 
 ```bash
-# Instead of: gh api "repos/{owner}/{repo}/contents/$file?ref=<head-branch>"
+# Instead of: gh api "repos/{owner}/{repo}/contents/$file?ref=$REVIEWED_HEAD"
 # Read from:  ${PARENT_WORKTREE_PATH}/$file
 ```
 
 **When `WORKTREE_ACTIVE=false`** (the existing path): continue to use `gh api` to fetch each file at the PR head ref:
 
 ```bash
-gh pr diff <NUMBER> --name-only | while IFS= read -r file; do
-  gh api "repos/{owner}/{repo}/contents/$file?ref=<head-branch>" --jq '.content' | base64 -d
-done
+while IFS= read -r file; do
+  gh api "repos/{owner}/{repo}/contents/$file?ref=$REVIEWED_HEAD" --jq '.content' | base64 -d
+done < "$CHANGED_FILES"
 ```
 
 ### Phase 4 — VALIDATE
@@ -212,6 +217,7 @@ Write the artifact to `$OUT`, resolved in SKILL.md "Review destination" with kin
 
 Use the shared Review Artifact Format at
 `../../../shared/references/review-artifact-format.md`.
+Write `**Reviewed head**: <SHA>` from `REVIEWED_HEAD` before any artifact commit.
 The artifact must include finding IDs and `Status: Open` on every finding so that `$review-fix` can later update the file in place.
 
 - **Note** (local mode): the artifact will be committed to the PR branch (see commit step below). If you do not want the review record on the PR branch, add `docs/prps/reviews/` to `.gitignore` — the skill detects this and skips the commit.
@@ -271,7 +277,7 @@ gh api "repos/{owner}/{repo}/pulls/<NUMBER>/comments" \
   -f path="<file>" \
   -F line=<line-number> \
   -f side="RIGHT" \
-  -f commit_id="$(gh pr view <NUMBER> --json headRefOid --jq .headRefOid)"
+  -f commit_id="$REVIEWED_HEAD"
 ```
 
 Alternatively, post a single review with multiple inline comments at once:

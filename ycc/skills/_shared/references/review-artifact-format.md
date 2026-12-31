@@ -32,6 +32,9 @@ Document parent, scratch directories, and fix-input lookup: see
 
 ## Template
 
+PR reviews in both stores include the full lowercase commit SHA in Reviewed head.
+Omit that line for local changes. Older reviews without it remain valid.
+
 ```markdown
 # [Local Review | PR Review #<NUMBER>] — <TITLE or "Uncommitted Changes">
 
@@ -39,6 +42,7 @@ Document parent, scratch directories, and fix-input lookup: see
 **Mode**: Local | PR
 **Author**: <author | "local">
 **Branch**: <head> → <base>
+**Reviewed head**: <headRefOid>
 **Decision**: APPROVE | REQUEST CHANGES | BLOCK | COMMENT
 
 ## Worktree Setup

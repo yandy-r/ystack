@@ -188,6 +188,22 @@ Finding missing Status → treat as Open, warn:
 `Warning: Finding F### has no Status field. Treating as Open.` +
 `Fix the source review file format — see review-artifact-format.md (shared reference above).`
 
+Before worktree selection or any project command, for every PR review in
+either store (including resumes, dry runs, explicit `--worktree` and
+`--no-worktree`), take N from `pr-<N>` or the PR heading for renamed files.
+Fetch current PR metadata once and relay the helper's stderr immediately:
+
+```bash
+PR_META=$(gh pr view "$N" --json headRefName,isCrossRepository,headRefOid \
+  --jq '[.headRefOid, .headRefName, .isCrossRepository] | @tsv') || PR_META=''
+IFS=$'\t' read -r CURRENT_HEAD PR_BRANCH IS_FORK <<<"$PR_META"
+bash "${HOME}/.agents/ycc-shared/scripts/check-review-head.sh" "$REVIEW_FILE" "$CURRENT_HEAD"
+```
+
+Repeat warnings in the report. Movement alone is advisory because artifact
+commits and review-fix's own pushes also advance the PR. Preserve the original
+Reviewed head on every save. Existing checkout checks still apply.
+
 Scan for `^## Worktree Setup`:
 
 - Present → `WORKTREE_ACTIVE=true` (artifact declaration wins). Capture
@@ -198,7 +214,7 @@ Scan for `^## Worktree Setup`:
   `Error: parent worktree <path> is declared in the review artifact but does not exist.` +
   `Re-run /code-review --worktree <N> to recreate it, then retry.`
 - Absent, and `--worktree` not passed explicitly → `WORKTREE_ACTIVE=false`; continue.
-- Absent + explicit `--worktree`: for `pr-<N>-review.md` resolve PR head and run
+- Absent + explicit `--worktree`: for `pr-<N>-review.md` use `headRefName` from `PR_META` (stop if unavailable) and run
   `setup-worktree.sh parent <repo> pr-<N> --base-ref <head>`. For
   `local-*-review.md`: `Error: --worktree cannot be force-applied to a local review artifact; local reviews are never worktree-isolated. Re-run /review-fix without --worktree.`
 

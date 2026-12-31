@@ -59,6 +59,22 @@ new_clone() { # <name> -> prints the clone path ("app" keeps the repo name stabl
   printf '%s\n' "${SCRATCH}/$1/app"
 }
 
+# Phase 1 runs before either declared or forced worktree setup.
+check_head="${HELPER%/*}/check-review-head.sh"
+review="${SCRATCH}/pr-7-review.md"
+printf '**Branch**: feat/thing → main\n## Summary\n**Reviewed head**: %s\n' "$PR_SHA" >"$review"
+bash "$check_head" "$review" "" 2>"${SCRATCH}/err"
+assert_eq 'legacy review ignores body metadata' '' "$(cat "${SCRATCH}/err")"
+printf '**Reviewed head**: %s\n' "$PR_SHA" >"$review"
+bash "$check_head" "$review" "$PR_SHA" 2>"${SCRATCH}/err"
+assert_eq 'unchanged head is quiet' '' "$(cat "${SCRATCH}/err")"
+git -C "$DECLARED" commit -q --allow-empty -m 'review fix'
+pushed=$(git -C "$DECLARED" rev-parse HEAD)
+bash "$check_head" "$review" "$pushed" 2>"${SCRATCH}/err"
+assert_note 'moved head warns without blocking resume' "PR head moved since review (reviewed $PR_SHA, current $pushed)"
+bash "$check_head" "$review" "" 2>"${SCRATCH}/err"
+assert_note 'unavailable head is explicit' 'cannot verify'
+
 # The declared worktree exists in this repository: unchanged, returned as is.
 run "$REVIEWER" "$DECLARED/" "$HEAD_BRANCH" pr-7
 assert_eq 'declared worktree: exit' 0 "$RC"
