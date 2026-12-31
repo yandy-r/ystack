@@ -5,6 +5,11 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 AGENTS_DIR="${REPO_ROOT}/packages/cursor/ycc/agents"
 
+if [[ ! -d "$AGENTS_DIR" ]]; then
+  echo "Missing $AGENTS_DIR. Run ./scripts/sync.sh --only cursor" >&2
+  exit 1
+fi
+
 echo "== Content policy (generated agents) =="
 # Fail if obvious Claude-plugin residue remains in Cursor output
 BAD=0

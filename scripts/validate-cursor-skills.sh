@@ -5,6 +5,11 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 SKILLS_DIR="${REPO_ROOT}/packages/cursor/ycc/skills"
 
+if [[ ! -d "$SKILLS_DIR" ]]; then
+  echo "Missing $SKILLS_DIR. Run ./scripts/sync.sh --only cursor" >&2
+  exit 1
+fi
+
 echo "== Content policy (generated skills) =="
 # Allow-list: these files are copied verbatim by the Cursor generator because
 # they describe all three deployment targets. The same Claude-specific

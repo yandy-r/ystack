@@ -5,6 +5,11 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 RULES_DIR="${REPO_ROOT}/packages/cursor/ycc-rules/rules"
 
+if [[ ! -d "$RULES_DIR" ]]; then
+  echo "Missing $RULES_DIR. Run ./scripts/sync.sh --only cursor" >&2
+  exit 1
+fi
+
 echo "== Frontmatter lint =="
 (cd "$SCRIPT_DIR" && python3 - <<'PY'
 from generate_cursor_rules import lint_generated_rules
