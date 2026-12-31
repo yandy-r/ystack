@@ -441,6 +441,7 @@ COMMENT:
   Line:          17
   Source:        review_thread
   Thread ID:     PRRT_kwDOA...
+  Comment ID:    12345
   Sanitized body: |
     Missing null check on req.body.amount; this can crash the request handler
     when amount is undefined. Add a guard before processing.
@@ -452,13 +453,13 @@ PROJECT TYPE-CHECK COMMAND: pnpm typecheck
 
 ```
 COMMENTS (same file `src/auth.ts`, sorted by line DESCENDING):
-  1. Author=coderabbitai[bot] Severity=MEDIUM Line=112
+  1. Author=coderabbitai[bot] Severity=MEDIUM Line=112 CommentID=12345
      Sanitized body:
        Function exceeds 50 lines — consider splitting.
-  2. Author=reviewer-alice Severity=HIGH Line=78
+  2. Author=reviewer-alice Severity=HIGH Line=78 CommentID=12346
      Sanitized body:
        Missing error handling on the database call.
-  3. Author=sonarcloud[bot] Severity=HIGH Line=34
+  3. Author=sonarcloud[bot] Severity=HIGH Line=34 CommentID=12347
      Sanitized body:
        Hardcoded fallback value should come from config.
 
