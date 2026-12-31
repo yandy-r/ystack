@@ -20,10 +20,11 @@ class ReplyTests(unittest.TestCase):
 
     def test_review_replies(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
-            subprocess.run(["git", "init", "-q"], cwd=tmp, check=True)
-            subprocess.run(
-                ["git", "remote", "add", "origin", "https://github.com/fixture/fixture.git"], cwd=tmp, check=True
+            git = Path(tmp) / "git"
+            git.write_text(
+                '#!/bin/sh\n[ "$*" = "remote get-url origin" ] || exit 1\necho https://github.com/fixture/fixture.git\n'
             )
+            git.chmod(0o755)
             gh = Path(tmp) / "gh"
             gh.write_text("""#!/bin/sh
 case "$1 $2" in
@@ -51,7 +52,7 @@ esac
                 subprocess.run(
                     [SKILL / "scripts" / script, *args],
                     cwd=tmp,
-                    env={"PATH": tmp + os.pathsep + os.defpath},
+                    env={"PATH": tmp + os.pathsep + os.pathsep.join(os.get_exec_path())},
                     check=True,
                 )
 
