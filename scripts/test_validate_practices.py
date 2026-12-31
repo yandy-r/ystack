@@ -13,10 +13,10 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
-from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import validate_practices as vp  # noqa: E402
+from practices_parse import RULES  # noqa: E402
 
 GOOD_DESC = "Fix things. Use when the user asks to fix something."
 MCP_JSON = {"mcpServers": {"github": {"type": "http"}, "linear-team": {"type": "http"}}}
@@ -77,9 +77,9 @@ def ids(rep: vp.Report, rule: str) -> set[str]:
     return {v.vid for v in rep.violations if v.rule == rule}
 
 
-def run_ratchet(rep: vp.Report, baseline: dict[str, dict[str, Any]]) -> int:
+def run_check(rep: vp.Report) -> int:
     with contextlib.redirect_stdout(io.StringIO()):
-        return vp.ratchet(rep, baseline)
+        return vp.check(rep)
 
 
 class Fixture(unittest.TestCase):
@@ -92,10 +92,6 @@ class Fixture(unittest.TestCase):
     def rep(self) -> vp.Report:
         return vp.collect(self.root)
 
-    def baseline(self, rep: vp.Report | None = None) -> dict[str, dict[str, Any]]:
-        rep = rep or self.rep()
-        return {v.vid: v.to_dict() for v in rep.violations}
-
 
 class TestSkillRules(Fixture):
     def test_s1_body_lines_thresholds(self) -> None:
@@ -104,8 +100,7 @@ class TestSkillRules(Fixture):
         self.assertEqual(ids(self.rep(), "S1"), set())
         write_skill(self.root, sk(body="\n".join(["# Demo"] + ["x"] * 499)).rstrip("\n"))  # 501
         self.assertTrue(any(":body-lines" in i for i in ids(self.rep(), "S1")))
-        v = [x for x in self.rep().violations if x.rule == "S1"][0]
-        self.assertEqual(v.size, 501)
+        self.assertEqual(run_check(self.rep()), 1)
 
     def test_s2_length_thresholds_and_hard_cap(self) -> None:
         write_skill(self.root, sk(desc="Use when x. " + "a" * 280))  # 295 chars
@@ -135,7 +130,7 @@ class TestSkillRules(Fixture):
                     else []
                 )
                 self.assertEqual(rep.hard_errors, expected)
-                self.assertEqual(run_ratchet(rep, {}), int(total > 12_000))
+                self.assertEqual(run_check(rep), int(total > 12_000))
 
     def test_s3_use_when(self) -> None:
         write_skill(self.root, sk(desc="Fixes things quickly."))
@@ -314,8 +309,7 @@ class TestRootAndInputs(Fixture):
             ids(r, "R1"),
             {"R1:CLAUDE.md:line-count", "R1:CLAUDE.md+AGENTS.md:combined-line-count"},
         )
-        v = [x for x in r.violations if x.item == "combined-line-count"][0]
-        self.assertEqual(v.size, 191)  # AGENTS.md counted once, not twice
+        self.assertEqual(run_check(r), 1)
 
     def test_r1_claude_md_standalone_import_rules(self) -> None:
         (self.root / "CLAUDE.md").write_text(
@@ -392,49 +386,18 @@ class TestRootAndInputs(Fixture):
         self.assertTrue(any("not a YAML mapping" in h for h in self.rep().hard_errors))
 
 
-class TestRatchet(Fixture):
-    def test_new_stale_worsened(self) -> None:
-        p = write_skill(self.root, sk(body="\n".join(["# D"] + ["x"] * 600)))
-        rep = self.rep()
-        base = self.baseline(rep)
-        self.assertEqual(run_ratchet(rep, base), 0)
-        # worsened: grow body
-        p.write_text(sk(body="\n".join(["# D"] + ["x"] * 700)))
-        rep2 = self.rep()
-        self.assertEqual(run_ratchet(rep2, base), 1)
-        # improved: allowed (smaller), but then stale if violation disappears
-        p.write_text(sk(body="# D\n"))
-        rep3 = self.rep()
-        self.assertEqual(run_ratchet(rep3, base), 1)  # STALE
-        base3 = self.baseline(rep3)
-        self.assertEqual(run_ratchet(rep3, base3), 0)
-        # new violation
-        (self.root / "ycc" / "agents" / "a.md").write_text(ag(name="a", extra_fm=["bogus: 1"]))
-        rep4 = self.rep()
-        self.assertEqual(run_ratchet(rep4, base3), 1)
+class TestStrictCheck(Fixture):
+    def test_each_rule_fails_on_its_own(self) -> None:
+        for rule in RULES:
+            with self.subTest(rule=rule):
+                rep = vp.Report()
+                rep.add(rule, "example.md", "violation")
+                self.assertEqual(run_check(rep), 1)
 
-    def test_hard_1024_not_baselined(self) -> None:
+    def test_hard_1024_fails(self) -> None:
         write_skill(self.root, sk(desc="Use when x. " + "a" * 1020))
         rep = self.rep()
-        self.assertEqual(run_ratchet(rep, self.baseline(rep)), 1)  # hard error fails even when baselined empty
-
-    def test_baseline_shape(self) -> None:
-        with self.assertRaises(SystemExit):
-            vp.load_baseline(self.root / "nope.json")
-        bad = self.root / "bad.json"
-        payloads = (
-            '{"version": 2, "violations": []}',
-            '{"version": 1}',
-            "not json",
-            '{"version": 1, "violations": [{"id": 3}]}',
-        )
-        for payload in payloads:
-            bad.write_text(payload)
-            with self.assertRaises(SystemExit):
-                vp.load_baseline(bad)
-        good = self.root / "good.json"
-        good.write_text('{"version": 1, "violations": [{"id": "S1:y/x:body-lines", "size": 510}]}')
-        self.assertEqual(vp.load_baseline(good)["S1:y/x:body-lines"]["size"], 510)
+        self.assertEqual(run_check(rep), 1)
 
 
 class TestCLI(Fixture):
@@ -449,55 +412,15 @@ class TestCLI(Fixture):
     def test_cli_end_to_end(self) -> None:
         write_skill(self.root, sk(body="\n".join(["# D"] + ["x"] * 600)))
         rc = self.cli("--root", str(self.root))
-        self.assertNotEqual(rc.returncode, 0)  # missing baseline
-        self.assertIn("baseline missing", rc.stderr)
-        w = self.cli("--root", str(self.root), "--write-baseline")
-        self.assertEqual(w.returncode, 0, w.stderr)
+        self.assertEqual(rc.returncode, 1)
+        self.assertIn("S1:ycc/skills/demo/SKILL.md:body-lines", rc.stdout)
+        write_skill(self.root, sk(body="# D\n"))
         ok = self.cli("--root", str(self.root))
         self.assertEqual(ok.returncode, 0, ok.stdout + ok.stderr)
-        self.assertIn("total:", ok.stdout)
-        # worsened via baseline edit
-        bp = self.root / "scripts" / "practices-baseline.json"
-        data = json.loads(bp.read_text())
-        for e in data["violations"]:
-            if "size" in e:
-                e["size"] = 0
-        bp.write_text(json.dumps(data))
-        bad = self.cli("--root", str(self.root))
-        self.assertEqual(bad.returncode, 1)
-        self.assertIn("WORSENED", bad.stdout)
-        write_skill(self.root, sk(body="# D\n"))
-        bp.write_text(json.dumps(data))
-        st = self.cli("--root", str(self.root))
-        self.assertEqual(st.returncode, 1)
-        self.assertIn("STALE", st.stdout)
+        self.assertIn("total: 0 violation(s)", ok.stdout)
 
 
 class TestReviewFixes(Fixture):
-    def test_h1_baseline_numeric_rules(self) -> None:
-        def load(violations: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
-            path = self.root / "b.json"
-            path.write_text(json.dumps({"version": 1, "violations": violations}))
-            return vp.load_baseline(path)
-
-        for rid in ("S1:a/SKILL.md:body-lines", "S2:a/SKILL.md:description-length", "R1:CLAUDE.md:line-count"):
-            for bad in ({"id": rid}, {"id": rid, "size": -1}, {"id": rid, "size": "5"}, {"id": rid, "size": True}):
-                with self.assertRaises(SystemExit, msg=str(bad)):
-                    load([bad])
-            self.assertIn(rid, load([{"id": rid, "size": 0}]))
-        with self.assertRaises(SystemExit):
-            load([{"id": "S3:a/SKILL.md:x", "size": 3}])  # size on non-numeric rule
-        with self.assertRaises(SystemExit):
-            load([{"id": "S3:a/SKILL.md:x"}, {"id": "S3:a/SKILL.md:x"}])  # duplicate id
-        with self.assertRaises(SystemExit):
-            load([{"id": "ZZ:a:b"}])  # unknown rule
-
-    def test_h1_ratchet_fails_when_baseline_lacks_size(self) -> None:
-        write_skill(self.root, sk(body="\n".join(["# D"] + ["x"] * 600)))
-        rep = self.rep()
-        base = {v.vid: {"id": v.vid} for v in rep.violations}
-        self.assertEqual(run_ratchet(rep, base), 1)
-
     def test_h2_source_files_uses_git_cached_and_others(self) -> None:
         p = write_skill(self.root, sk(body="# D\nreferences/kept.md\n"))
         (p.parent / "references").mkdir()
@@ -522,7 +445,7 @@ class TestReviewFixes(Fixture):
         shutil.rmtree(self.root / "ycc" / "agents")
         r = self.rep()
         self.assertTrue(any("agents directory missing" in h for h in r.hard_errors))
-        self.assertEqual(run_ratchet(r, {}), 1)
+        self.assertEqual(run_check(r), 1)
 
     def test_h4_mcp_non_object_root(self) -> None:
         for payload in ("[]", '"x"', "null", "3"):
@@ -536,7 +459,7 @@ class TestReviewFixes(Fixture):
     def test_m4_counts_include_zero_rules(self) -> None:
         buf = io.StringIO()
         with contextlib.redirect_stdout(buf):
-            vp.print_counts(self.rep(), 0)
+            vp.check(self.rep())
         out = buf.getvalue()
         for rule in ("S1", "S2", "S3", "S4", "S5", "S6", "S7", "S8", "S9", "A1", "A2", "R1"):
             self.assertIn(f"{rule}: 0 violation(s)", out)
@@ -566,23 +489,13 @@ class TestCodeRabbitFixes(Fixture):
         got = {v.item for v in self.rep().violations if v.rule == "S8"}
         self.assertEqual(got, {"links to 'guide.md'"})
 
-    def test_duplicate_violation_deduped_and_baseline_round_trips(self) -> None:
+    def test_duplicate_violation_deduped(self) -> None:
         (self.root / "ycc" / "agents" / "helper.md").write_text(ag(tools=["Read", "Bogus", "Bogus"]))
         rep = self.rep()
         self.assertEqual(len(rep.violations), 2)  # raw: Bogus recorded twice
-        self.assertEqual(len(rep.unique_violations()), 1)  # deduped view
-        out = self.root / "scripts" / "practices-baseline.json"
-        vp.write_baseline(rep, out)
-        entries = json.loads(out.read_text())["violations"]
-        self.assertEqual(len(entries), len({e["id"] for e in entries}))
-        self.assertEqual(run_ratchet(self.rep(), vp.load_baseline(out)), 0)
-
-    def test_duplicate_numeric_keeps_max_size(self) -> None:
-        rep = vp.Report()
-        rep.add("S7", "a.md", "x", 120)
-        rep.add("S7", "a.md", "x", 150)
-        rep.add("S7", "a.md", "x", 130)
-        self.assertEqual([v.size for v in rep.unique_violations().values()], [150])
+        with contextlib.redirect_stdout(io.StringIO()) as output:
+            self.assertEqual(vp.check(rep), 1)
+        self.assertIn("total: 1 violation(s)", output.getvalue())
 
 
 class TestWrapper(Fixture):
@@ -590,11 +503,6 @@ class TestWrapper(Fixture):
 
     def setUp(self) -> None:
         super().setUp()
-        (self.root / "scripts").mkdir()
-        (self.root / "scripts" / "practices-baseline.json").write_text('{"version": 1, "violations": []}')
-        (self.root / "scripts" / "validate_practices.py").write_text("# placeholder\n")
-        (self.root / "scripts" / "practices_parse.py").write_text("# placeholder\n")
-        (self.root / "scripts" / "practices_rules.py").write_text("# placeholder\n")
         write_skill(self.root, sk())
 
     def run_wrapper(self, claude_exit: int | None) -> subprocess.CompletedProcess[str]:
@@ -623,7 +531,7 @@ class TestWrapper(Fixture):
         self.assertNotEqual(bad.returncode, 0)
 
     def test_missing_required_input_fails(self) -> None:
-        (self.root / "scripts" / "practices-baseline.json").unlink()
+        (self.root / "ycc").rename(self.root / "missing")
         r = self.run_wrapper(None)
         self.assertNotEqual(r.returncode, 0)
         self.assertIn("required input missing", r.stderr)

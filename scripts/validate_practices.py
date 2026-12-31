@@ -1,10 +1,7 @@
 #!/usr/bin/env python3
 """Validate authoring practices for ycc skills, agents and root rule docs.
 
-Baseline ratchet: violations listed in scripts/practices-baseline.json are
-accepted as frozen state. New violations, stale baseline entries and worsened
-numeric sizes fail validation. S2 descriptions >1024 chars or >12000 chars
-in aggregate always fail.
+Every violation fails validation.
 """
 
 from __future__ import annotations
@@ -22,13 +19,11 @@ from typing import Any
 import yaml
 from description_budget import DESCRIPTION_LIMIT, DESCRIPTION_TOTAL_CAP
 from practices_parse import (
-    BASELINE_VERSION,
     RULES,
     S7_ITEM,
     has_early_contents,
     load_unique_yaml,
     parse_tools,
-    validate_baseline_shape,
 )
 from practices_rules import (
     AGENTS_LIMIT,
@@ -85,45 +80,27 @@ RULE_ALLOWED_KEYS = frozenset({"paths"})
 
 @dataclass(frozen=True)
 class Violation:
-    """One ratcheted violation; `size` carries the frozen numeric value for S1/S2/S7/R1."""
-
     rule: str
     path: str
     item: str
-    size: int | None = None
 
     @property
     def vid(self) -> str:
         return f"{self.rule}:{self.path}:{self.item}"
 
-    def to_dict(self) -> dict[str, Any]:
-        out: dict[str, Any] = {"id": self.vid}
-        if self.size is not None:
-            out["size"] = self.size
-        return out
-
 
 @dataclass
 class Report:
-    """Collected hard errors (always fatal) and ratcheted violations."""
+    """Collected hard errors and rule violations."""
 
     hard_errors: list[str] = field(default_factory=list)
     violations: list[Violation] = field(default_factory=list)
 
-    def unique_violations(self) -> dict[str, Violation]:
-        """Collapse duplicate IDs, preserving the largest observed numeric size."""
-        result: dict[str, Violation] = {}
-        for v in self.violations:
-            previous = result.get(v.vid)
-            if previous is None or (v.size is not None and (previous.size is None or v.size > previous.size)):
-                result[v.vid] = v
-        return result
-
     def hard(self, rule: str, path: str | Path, msg: str) -> None:
         self.hard_errors.append(f"{rule}:{path}: {msg}")
 
-    def add(self, rule: str, path: str | Path, item: str, size: int | None = None) -> None:
-        self.violations.append(Violation(rule, str(path), item, size))
+    def add(self, rule: str, path: str | Path, item: str) -> None:
+        self.violations.append(Violation(rule, str(path), item))
 
 
 def load_frontmatter(path: Path, rule: str, rep: Report, rel_root: Path) -> tuple[dict[str, Any] | None, list[str]]:
@@ -260,7 +237,7 @@ def check_skills(root: Path, rep: Report, declared_mcp: frozenset[str]) -> None:
         # S1: body line budget
         size = len(body_lines)
         if size > 500:
-            rep.add("S1", rel, "body-lines", size)
+            rep.add("S1", rel, "body-lines")
         # S2/S3: description
         if not isinstance(desc, str) or not desc.strip():
             rep.hard("S2", rel, "missing or non-string description")
@@ -269,7 +246,7 @@ def check_skills(root: Path, rep: Report, declared_mcp: frozenset[str]) -> None:
             if len(desc) > 1024:
                 rep.hard("S2", rel, f"description length {len(desc)} exceeds hard cap 1024")
             elif len(desc) > DESCRIPTION_LIMIT:
-                rep.add("S2", rel, "description-length", len(desc))
+                rep.add("S2", rel, "description-length")
             if not USE_WHEN_RE.search(desc):
                 rep.add("S3", rel, "description lacks 'Use when/for/after' or 'when the user'")
         # S4: name
@@ -325,7 +302,7 @@ def check_references(root: Path, rep: Report) -> None:
             frel = str(f.relative_to(root))
             lines = f.read_text(encoding="utf-8").splitlines()
             if len(lines) > 100 and not has_early_contents(lines):
-                rep.add("S7", frel, S7_ITEM, len(lines))
+                rep.add("S7", frel, S7_ITEM)
             targets: set[str] = set()
             clean = strip_code("\n".join(lines))
             for m in MD_LINK_RE.finditer(clean):
@@ -371,11 +348,11 @@ def check_root_docs(root: Path, rep: Report) -> None:
         size = len(text.splitlines())
         sizes[rel] = size
         if size > limit:
-            rep.add("R1", rel, "line-count", size)
+            rep.add("R1", rel, "line-count")
     if "AGENTS.md" in sizes and "CLAUDE.md" in sizes:
         combined = sizes["AGENTS.md"] + sizes["CLAUDE.md"]
         if combined > COMBINED_LIMIT:
-            rep.add("R1", "CLAUDE.md+AGENTS.md", "combined-line-count", combined)
+            rep.add("R1", "CLAUDE.md+AGENTS.md", "combined-line-count")
     if "CLAUDE.md" in texts:
         for err in import_errors(texts["CLAUDE.md"]):
             rep.hard("R1", "CLAUDE.md", err)
@@ -426,20 +403,6 @@ def load_declared_mcp(root: Path, rep: Report) -> frozenset[str]:
     return frozenset(k for k in servers if isinstance(k, str))
 
 
-def load_baseline(path: Path) -> dict[str, dict[str, Any]]:
-    try:
-        data = json.loads(path.read_text(encoding="utf-8"))
-    except FileNotFoundError:
-        raise SystemExit(f"validate_practices: baseline missing: {path} (create with --write-baseline)") from None
-    except json.JSONDecodeError as exc:
-        raise SystemExit(f"validate_practices: baseline {path} is not valid JSON: {exc}") from exc
-    try:
-        entries = validate_baseline_shape(data)
-    except ValueError as exc:
-        raise SystemExit(f"validate_practices: invalid baseline {path}: {exc}") from exc
-    return {e["id"]: e for e in entries}
-
-
 def collect(root: Path) -> Report:
     rep = Report()
     declared = load_declared_mcp(root, rep)
@@ -451,77 +414,34 @@ def collect(root: Path) -> Report:
     return rep
 
 
-def print_counts(rep: Report, baseline_size: int | None = None) -> None:
-    """Print counts for every rule (including zeros), then the total."""
+def check(rep: Report) -> int:
+    """Report each violation once and fail if any rule or input check failed."""
+    violations = {v.vid: v for v in rep.violations}
     counts = dict.fromkeys(RULES, 0)
-    for v in rep.unique_violations().values():
+    for v in violations.values():
         counts[v.rule] += 1
     for rule in RULES:
         print(f"{rule}: {counts[rule]} violation(s)")
-    suffix = f", {baseline_size} baselined" if baseline_size is not None else ""
-    print(f"total: {sum(counts.values())} violation(s){suffix}")
-
-
-def write_baseline(rep: Report, path: Path) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    entries = [v.to_dict() for _, v in sorted(rep.unique_violations().items())]
-    payload = {"version": BASELINE_VERSION, "violations": entries}
-    path.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
-
-
-def ratchet(rep: Report, baseline: dict[str, dict[str, Any]]) -> int:
-    """Compare current violations to baseline. Returns process exit code."""
-    print_counts(rep, len(baseline))
-    current = rep.unique_violations()
-    failures: list[str] = []
-    for vid, v in sorted(current.items()):
-        entry = baseline.get(vid)
-        if entry is None:
-            failures.append(f"NEW {vid}")
-            continue
-        base_size = entry.get("size")
-        if v.size is not None and base_size is None:
-            failures.append(f"WORSENED {vid} (baseline lacks size, current {v.size})")
-        elif v.size is not None and base_size is not None and v.size > base_size:
-            failures.append(f"WORSENED {vid} ({base_size} -> {v.size})")
-    failures.extend(f"STALE {vid}" for vid in sorted(set(baseline) - set(current)))
-    for line in failures:
-        print(line)
+    print(f"total: {sum(counts.values())} violation(s)")
+    for vid in sorted(violations):
+        print(vid)
     for err in rep.hard_errors:
         print(f"HARD {err}")
-    if failures or rep.hard_errors:
+    if violations or rep.hard_errors:
         return 1
-    print("practices: OK (no new, stale or worsened violations)")
+    print("practices: OK")
     return 0
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=REPO_ROOT, help="repository root (default: script's repo)")
-    parser.add_argument(
-        "--baseline", type=Path, default=None, help="baseline JSON (default: <root>/scripts/practices-baseline.json)"
-    )
-    parser.add_argument(
-        "--write-baseline", action="store_true", help="write observed violations to the baseline and exit"
-    )
     args = parser.parse_args(argv)
     root = args.root.resolve()
     if not root.is_dir():
         print(f"validate_practices: --root {root} is not a directory", file=sys.stderr)
         return 1
-    baseline_path = (args.baseline or root / "scripts" / "practices-baseline.json").resolve()
-    rep = collect(root)
-    if args.write_baseline:
-        if rep.hard_errors:
-            for err in rep.hard_errors:
-                print(f"HARD {err}")
-            print("validate_practices: refusing to write baseline over hard errors", file=sys.stderr)
-            return 1
-        write_baseline(rep, baseline_path)
-        print(f"validate_practices: wrote {len(rep.violations)} baseline violation(s) to {baseline_path}")
-        return 0
-    baseline = load_baseline(baseline_path)
-    return ratchet(rep, baseline)
+    return check(collect(root))
 
 
 if __name__ == "__main__":

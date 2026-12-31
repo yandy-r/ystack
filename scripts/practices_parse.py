@@ -7,9 +7,7 @@ from typing import Any
 
 import yaml
 
-BASELINE_VERSION = 1
 RULES = tuple(f"S{i}" for i in range(1, 10)) + ("A1", "A2", "R1")
-NUMERIC_RULES = frozenset({"S1", "S2", "S7", "R1"})
 TOOL_ENTRY_RE = re.compile(r"[^()\s]+(\([^()]*\))?")
 HEADING_RE = re.compile(r"^ {0,3}(#{1,6})\s+(.+?)\s*#*\s*$")
 S7_ITEM = "missing '## Contents' immediately after optional frontmatter/title and blank lines"
@@ -107,31 +105,3 @@ def has_early_contents(lines: list[str]) -> bool:
             continue
         return level == 2 and title in ("contents", "table of contents")
     return False
-
-
-def validate_baseline_shape(data: Any) -> list[dict[str, Any]]:
-    """Validate baseline entries, including unique IDs and required numeric ceilings."""
-    if not isinstance(data, dict):
-        raise ValueError("baseline root must be a JSON object")
-    if type(data.get("version")) is not int or data["version"] != BASELINE_VERSION:
-        raise ValueError(f"baseline 'version' must be {BASELINE_VERSION}")
-    entries = data.get("violations")
-    if not isinstance(entries, list):
-        raise ValueError("baseline 'violations' must be a list")
-    seen: set[str] = set()
-    for i, entry in enumerate(entries):
-        if not isinstance(entry, dict) or not isinstance(entry.get("id"), str):
-            raise ValueError(f"baseline violation #{i} must be an object with a string 'id'")
-        vid = entry["id"]
-        parts = vid.split(":", 2)
-        if len(parts) != 3 or parts[0] not in RULES or not all(parts):
-            raise ValueError(f"baseline violation #{i} has invalid id: {vid!r}")
-        if vid in seen:
-            raise ValueError(f"duplicate baseline id: {vid}")
-        seen.add(vid)
-        if parts[0] in NUMERIC_RULES:
-            if type(entry.get("size")) is not int or entry["size"] < 0:
-                raise ValueError(f"baseline {vid} requires integer 'size' >= 0")
-        elif "size" in entry:
-            raise ValueError(f"baseline {vid} must not carry 'size' on a non-numeric rule")
-    return entries
