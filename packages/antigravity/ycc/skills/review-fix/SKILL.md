@@ -179,10 +179,7 @@ For Linear PR reviews only, reconcile Open local-only entries per Phase 6
 finding's **Fix commit** against CURRENT_HEAD using the check below. Missing
 evidence (including legacy Fixed entries), missing history or a failed check
 means unverified. Warn with the finding ID, count it as Open in memory and
-inspect the code before reapplying. Never duplicate an existing edit. After selecting
-the checkout and before dispatch, check published fixes against its HEAD
-with the same helper. If any are missing, report the stale checkout and
-require synchronization before edits. Dry runs never write.
+inspect the code before reapplying. Dry runs never write.
 
 ```bash
 bash "${HOME}/.gemini/config/plugins/ycc/ycc-shared/scripts/check-review-fix.sh" "$CHECKOUT" "$FIX_COMMIT" "$CURRENT_HEAD"
@@ -205,6 +202,28 @@ Scan for `^## Worktree Setup`:
 - Absent + explicit `--worktree`: for `pr-<N>-review.md` use `headRefName` from `PR_META` (stop if unavailable) and run
   `setup-worktree.sh parent <repo> pr-<N> --base-ref <head>`. For
   `local-*-review.md`: `Error: --worktree cannot be force-applied to a local review artifact; local reviews are never worktree-isolated. Re-run /review-fix without --worktree.`
+
+### Linear PR checkout guard
+
+After resolving the checkout, before filtering or dispatching any batch,
+set CHECKOUT to the active parent path in worktree mode or the current
+repository root otherwise. For each verified published fix, check the
+selected checkout separately from the live PR head:
+
+```bash
+CHECKOUT_HEAD=$(git -C "$CHECKOUT" rev-parse --verify HEAD) || exit 1
+bash "${HOME}/.gemini/config/plugins/ycc/ycc-shared/scripts/check-review-fix.sh" "$CHECKOUT" "$FIX_COMMIT" "$CHECKOUT_HEAD" || exit 1
+```
+
+On either failure stop before edits and report that the checkout needs
+synchronization. A dry run without a checkout reports the guard as pending.
+
+For each Open local-only or unverified finding, inspect the selected
+checkout's code, staged and unstaged changes, and local commits against
+the suggested fix. If the fix is present, keep it Open, exclude it from
+dispatch and stop for publication or verification. If uncertain, stop for
+inspection. Only a confirmed missing edit can be dispatched again. Report
+these decisions without writing during dry runs.
 
 ## Phase 2 — FILTER
 
@@ -270,9 +289,10 @@ All batches run inside
 
 One-time parent setup only when forced and not yet ensured.
 
-After each result, edit Failed immediately on failure. On success in local
-mode, edit Fixed immediately as before. For Linear PR reviews, keep the
-finding Open in both cache and Document, add `- **Fix publication**: local only`
+On failure, set Failed immediately by finding ID regardless of stored
+status (including legacy Fixed) and clear stale publication and commit fields. On success in local
+mode, edit Fixed immediately as before. For Linear PR reviews, set the
+finding to Open in both cache and Document, add `- **Fix publication**: local only`
 under the finding and track its ID and changed paths. Remove stale Fix commit
 metadata when retrying. Never queue an unverified Fixed even for offline Save.
 Linear reviews without a PR retain immediate status updates. Track per-batch todos. In Path B/C,

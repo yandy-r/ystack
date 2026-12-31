@@ -53,7 +53,7 @@ For each batch:
 
 3. **Collect results and update the review file**:
    - For each `STATUS: Fixed` follow SKILL.md Phase 4. Linear PR fixes stay Open until publication is verified.
-   - For each `STATUS: Failed` → `Edit` the review file to update that finding's `**Status**: Open` → `**Status**: Failed`
+   - For each `STATUS: Failed` apply Phase 4 by finding ID regardless of stored status, including legacy Fixed.
 
 4. **Between-batch validation (Levels 1 + 2)** — After each batch (except the last), run:
 
@@ -177,7 +177,7 @@ For each batch `B1, B2, ... BN` in order (from the Phase 3 plan):
 
 4. **Collect results and update the review file** — For each completed task, the teammate returns `STATUS: Fixed` or `STATUS: Failed`:
    - For each `STATUS: Fixed` follow SKILL.md Phase 4. Linear PR fixes stay Open until publication is verified.
-   - For each `STATUS: Failed` → `Edit` the review file to update that finding's `**Status**: Open` → `**Status**: Failed`
+   - For each `STATUS: Failed` apply Phase 4 by finding ID regardless of stored status, including legacy Fixed.
 
 5. **Between-batch validation (Levels 1 + 2)** — After each batch (except the last), run:
 

@@ -206,6 +206,9 @@ git -C "$publisher" push -q origin publish-test
 check_publication 'reader lacks history' "$reader" "$fix" "$fix" 1
 git -C "$reader" fetch -q origin publish-test
 check_publication 'published fix' "$reader" "$fix" "$fix" 0
+check_publication 'fetched but stale checkout' "$reader" "$fix" "$(git -C "$reader" rev-parse --verify HEAD)" 1
+git -C "$reader" switch -q --detach "$fix"
+check_publication 'synchronized checkout' "$reader" "$fix" "$(git -C "$reader" rev-parse --verify HEAD)" 0
 git -C "$publisher" commit -q --allow-empty -m followup
 git -C "$publisher" push -q origin publish-test
 git -C "$reader" fetch -q origin publish-test
