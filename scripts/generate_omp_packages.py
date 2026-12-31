@@ -41,7 +41,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import os
 import re
 import stat
 import sys
@@ -52,6 +51,10 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import urlencode, urlsplit, urlunsplit
 
+from generate_package_common import guard_managed_paths as guard_paths
+from generate_package_common import native_entries, read_json
+from generate_package_common import native_version as shared_version
+from generate_tree_common import report_drift
 from mcp_secret_audit import audit_no_secret_literals, load_mcp_config
 from package_model import Package, PackageModel, RuntimePackage, load_package_model
 
@@ -123,21 +126,13 @@ def package_root(package: Package) -> Path:
 
 
 def native_package_roots(packages: Iterable[Package]) -> tuple[Path, ...]:
-    """Own every modeled native OMP root, so deferred and excluded rows are pruned."""
-    return tuple(
-        package_root(package)
-        for package in packages
-        if (runtime := omp_runtime(package)) is not None and runtime.mechanism == "native"
-    )
+    return tuple(package_root(package) for package, _ in native_entries(packages, omp_runtime))
 
 
 def native_packages(packages: Iterable[Package]) -> tuple[Package, ...]:
     """Included native OMP rows; fail closed on any row this generator cannot emit."""
     selected: list[Package] = []
-    for package in packages:
-        runtime = omp_runtime(package)
-        if runtime is None or runtime.mechanism != "native":
-            continue
+    for package, runtime in native_entries(packages, omp_runtime):
         where = f"packages.{package.key}.runtimes.omp"
         if runtime.listed and runtime.status != "included":
             raise ValueError(f"{where}: listed=true requires status included")
@@ -157,20 +152,12 @@ def native_packages(packages: Iterable[Package]) -> tuple[Package, ...]:
     return tuple(selected)
 
 
-def read_json(path: Path) -> Any:
-    return json.loads(path.read_text(encoding="utf-8"))
-
-
 def json_payload(value: Any) -> Payload:
     return Payload((json.dumps(value, indent=2, ensure_ascii=False) + "\n").encode("utf-8"))
 
 
 def native_version(model: PackageModel, repo_root: Path = REPO_ROOT) -> str:
-    source = read_json(repo_root / model.version_source)
-    version = source.get("version") if isinstance(source, dict) else None
-    if not isinstance(version, str) or not version.strip():
-        raise ValueError(f"{model.version_source}: missing nonempty version")
-    return version
+    return shared_version(model, repo_root)
 
 
 def manifest_author(repo_root: Path = REPO_ROOT) -> dict[str, str]:
@@ -409,30 +396,7 @@ def build_output(
 
 
 def guard_managed_paths(dest_root: Path, inventory: Iterable[Path], roots: Iterable[Path]) -> None:
-    """Reject managed symlinks and file/directory conflicts before any mutation."""
-    if dest_root.is_symlink() or (dest_root.exists() and not dest_root.is_dir()):
-        raise ValueError(f"output root must be a non-symlink directory: {dest_root}")
-    files = set(inventory) | {MARKETPLACE_PATH}
-    owned = tuple(roots)
-    for rel in (*files, *owned):
-        for depth in range(1, len(rel.parts) + 1):
-            prefix = Path(*rel.parts[:depth])
-            path = dest_root / prefix
-            if path.is_symlink():
-                raise ValueError(f"managed-path symlink is not allowed: {prefix}")
-            if prefix != rel and path.exists() and not path.is_dir():
-                raise ValueError(f"managed parent is not a directory: {prefix}")
-        if rel in files and (dest_root / rel).exists() and not (dest_root / rel).is_file():
-            raise ValueError(f"managed output is not a regular file: {rel}")
-    for rel in (*owned, CATALOG_DIR):
-        path = dest_root / rel
-        if path.exists() and not path.is_dir():
-            raise ValueError(f"managed root is not a directory: {rel}")
-        for directory, dirs, names in os.walk(path, followlinks=False):
-            for name in dirs + names:
-                candidate = Path(directory) / name
-                if candidate.is_symlink():
-                    raise ValueError(f"managed-path symlink is not allowed: {candidate.relative_to(dest_root)}")
+    guard_paths(dest_root, (*inventory, MARKETPLACE_PATH), roots, scan_extra=(CATALOG_DIR,))
 
 
 def owned_files(dest_root: Path, roots: Iterable[Path]) -> set[Path]:
@@ -531,11 +495,7 @@ def export_destination(dest_root: Path) -> Path:
 def run_check(dest_root: Path = REPO_ROOT, *, include_unlisted: bool = False) -> int:
     output, roots = expected_output(include_unlisted=include_unlisted)
     diffs = check_payloads(dest_root, output, roots)
-    if diffs:
-        print("OMP packages drift; run ./scripts/generate-omp-packages.sh", file=sys.stderr)
-        for diff in diffs:
-            print(f"  {diff}", file=sys.stderr)
-    return int(bool(diffs))
+    return report_drift("OMP packages drift; run ./scripts/generate-omp-packages.sh", diffs)
 
 
 def main(argv: list[str] | None = None) -> int:

@@ -8,7 +8,6 @@ from __future__ import annotations
 import argparse
 import json
 import sys
-import tempfile
 from pathlib import Path
 
 from generate_codex_common import (
@@ -17,6 +16,7 @@ from generate_codex_common import (
     apply_codex_text_transforms,
     parse_frontmatter,
 )
+from generate_tree_common import check_tree
 from practices_parse import parse_tools
 
 WRITE_TOOLS = frozenset({"Write", "Edit", "NotebookEdit", "Bash"})
@@ -103,19 +103,12 @@ def compare_trees(generated: Path, repo_dest: Path) -> list[str]:
 
 
 def run_check() -> int:
-    with tempfile.TemporaryDirectory() as tmp:
-        temp_root = Path(tmp)
-        write_all(temp_root, dry_run=False)
-        diffs = compare_trees(temp_root, PLUGIN_AGENTS_DIR)
-        if diffs:
-            print(
-                "Codex custom agents are out of date. Run: ./scripts/generate-codex-agents.sh",
-                file=sys.stderr,
-            )
-            for diff in diffs:
-                print(f"  {diff}", file=sys.stderr)
-            return 1
-    return 0
+    return check_tree(
+        "Codex custom agents are out of date. Run: ./scripts/generate-codex-agents.sh",
+        write_all,
+        PLUGIN_AGENTS_DIR,
+        lambda root, target, _: compare_trees(root, target),
+    )
 
 
 def main() -> None:

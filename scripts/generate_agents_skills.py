@@ -13,7 +13,6 @@ Source of truth: ycc/skills/. Transforms are deterministic and idempotent.
 from __future__ import annotations
 
 import argparse
-import shutil
 import stat
 import sys
 import tempfile
@@ -38,7 +37,7 @@ from generate_agents_common import (
     rewrite_agents_plugin_paths,
     transform_skill_markdown,
 )
-from generate_tree_common import compare_expected_files, prune_orphans
+from generate_tree_common import check_tree, compare_expected_files, write_skill_tree
 
 
 @dataclass(frozen=True)
@@ -60,49 +59,12 @@ class SkillLayout:
 
 AGENTS_LAYOUT = SkillLayout()
 
-TEXT_SUFFIXES = frozenset(
-    {
-        ".md",
-        ".mdc",
-        ".sh",
-        ".bash",
-        ".py",
-        ".json",
-        ".yaml",
-        ".yml",
-        ".txt",
-        ".toml",
-        ".gitignore",
-        ".tmpl",
-    }
-)
-
-TEXT_NAMES = frozenset({"SKILL.md", "LICENSE", "Makefile"})
-
-
-def should_transform_text(path: Path) -> bool:
-    if path.name in TEXT_NAMES:
-        return True
-    return path.suffix.lower() in TEXT_SUFFIXES
-
 
 def plugin_output_path(rel: Path) -> Path:
     """Return the path of a source skill file relative to the bundle root."""
     if rel.parts and rel.parts[0] == "_shared":
         return AGENTS_SHARED_DST.relative_to(AGENTS_PLUGIN_ROOT) / rel.relative_to("_shared")
     return AGENTS_SKILLS_DST.relative_to(AGENTS_PLUGIN_ROOT) / rel
-
-
-def copy_mode(src: Path, dst: Path) -> None:
-    try:
-        mode = stat.S_IMODE(src.stat().st_mode)
-        dst.chmod(mode)
-    except OSError:
-        pass
-
-
-def iter_source_files() -> list[Path]:
-    return sorted(path for path in SRC_SKILLS_DIR.rglob("*") if path.is_file())
 
 
 OWNED_SUBDIRS = (
@@ -131,82 +93,62 @@ def skill_tree(layout: SkillLayout) -> Tree:
 
 
 def write_tree(dest_root: Path, dry_run: bool, layout: SkillLayout = AGENTS_LAYOUT) -> set[Path]:
-    written: set[Path] = set()
-    for src in iter_source_files():
-        rel = src.relative_to(SRC_SKILLS_DIR)
-        out = dest_root / plugin_output_path(rel)
-        written.add(out.relative_to(dest_root))
 
-        if dry_run:
-            print(f"Would write {out.relative_to(dest_root)}")
-            continue
-
-        out.parent.mkdir(parents=True, exist_ok=True)
-
-        if str(rel.as_posix()) in (VERBATIM_SKILL_FILES - AGENTS_VERBATIM_EXCLUDE):
-            out.write_bytes(src.read_bytes())
-            copy_mode(src, out)
-            continue
-
-        if should_transform_text(src):
-            text = src.read_text(encoding="utf-8")
-            if rel.parts[0] in {"release-model", "init"}:
-                # These names describe the target repo's layout, not runtime rules.
-                text = text.replace("CLAUDE.md", "\x00RELEASE_MODEL_CLAUDE_FILE\x00")
-                if rel.parts[0] == "init":
-                    # Version claims name the real product, not the target runtime.
-                    text = text.replace("Claude Code", "\x00INIT_CLAUDE_CODE\x00")
-            if src.name == "SKILL.md":
-                transformed = transform_skill_markdown(
-                    text,
-                    optional_keys=layout.optional_keys,
-                    emit_invocation_flag=layout.emit_invocation_flag,
-                    install_root=layout.install_root,
-                    worktree_default_line=layout.worktree_default_line,
-                    namespace_rewrite=layout.namespace_rewrite,
-                )
-            else:
-                keeps_plugin_root = rel.as_posix() in REPOSITORY_LAYOUT_FILES
-                transformed = apply_agents_text_transforms(
-                    text if keeps_plugin_root else rewrite_agents_plugin_paths(text, layout.install_root),
-                    rewrite_plugin_root=not keeps_plugin_root,
-                    output_suffix=out.suffix,
-                    install_root=layout.install_root,
-                    worktree_default_line=layout.worktree_default_line,
-                    namespace_rewrite=layout.namespace_rewrite,
-                )
-            if rel.parts and rel.parts[0] == "bundle-release":
-                for old, new in BUNDLE_RELEASE_RESTORE:
-                    transformed = transformed.replace(old, new)
-            out.write_text(
-                transformed.replace("\x00RELEASE_MODEL_CLAUDE_FILE\x00", "CLAUDE.md").replace(
-                    "\x00INIT_CLAUDE_CODE\x00", "Claude Code"
-                ),
-                encoding="utf-8",
+    def render(src: Path, rel: Path, out: Path) -> None:
+        text = src.read_text(encoding="utf-8")
+        if rel.parts[0] in {"release-model", "init"}:
+            # These names describe the target repo's layout, not runtime rules.
+            text = text.replace("CLAUDE.md", "\x00RELEASE_MODEL_CLAUDE_FILE\x00")
+            if rel.parts[0] == "init":
+                # Version claims name the real product, not the target runtime.
+                text = text.replace("Claude Code", "\x00INIT_CLAUDE_CODE\x00")
+        if src.name == "SKILL.md":
+            transformed = transform_skill_markdown(
+                text,
+                optional_keys=layout.optional_keys,
+                emit_invocation_flag=layout.emit_invocation_flag,
+                install_root=layout.install_root,
+                worktree_default_line=layout.worktree_default_line,
+                namespace_rewrite=layout.namespace_rewrite,
             )
         else:
-            shutil.copyfile(src, out)
-        copy_mode(src, out)
+            keeps_plugin_root = rel.as_posix() in REPOSITORY_LAYOUT_FILES
+            transformed = apply_agents_text_transforms(
+                text if keeps_plugin_root else rewrite_agents_plugin_paths(text, layout.install_root),
+                rewrite_plugin_root=not keeps_plugin_root,
+                output_suffix=out.suffix,
+                install_root=layout.install_root,
+                worktree_default_line=layout.worktree_default_line,
+                namespace_rewrite=layout.namespace_rewrite,
+            )
+        if rel.parts and rel.parts[0] == "bundle-release":
+            for old, new in BUNDLE_RELEASE_RESTORE:
+                transformed = transformed.replace(old, new)
+        out.write_text(
+            transformed.replace("\x00RELEASE_MODEL_CLAUDE_FILE\x00", "CLAUDE.md").replace(
+                "\x00INIT_CLAUDE_CODE\x00", "Claude Code"
+            ),
+            encoding="utf-8",
+        )
 
-    if not dry_run:
-        prune_orphans(dest_root, written, OWNED_SUBDIRS)
-    return written
+    return write_skill_tree(
+        SRC_SKILLS_DIR,
+        dest_root,
+        dry_run,
+        OWNED_SUBDIRS,
+        plugin_output_path,
+        render,
+        verbatim=VERBATIM_SKILL_FILES - AGENTS_VERBATIM_EXCLUDE,
+    )
 
 
 def run_check() -> int:
-    with tempfile.TemporaryDirectory() as tmp:
-        temp_root = Path(tmp)
-        written = write_tree(temp_root, dry_run=False)
-        diffs = compare_expected_files(temp_root, AGENTS_PLUGIN_ROOT, written)
-        if diffs:
-            print(
-                "agents plugin skills are out of date. Run: ./scripts/generate-agents-skills.sh",
-                file=sys.stderr,
-            )
-            for diff in diffs:
-                print(f"  {diff}", file=sys.stderr)
-            return 1
-    return 0
+    return check_tree(
+        "agents plugin skills are out of date. Run: ./scripts/generate-agents-skills.sh",
+        write_tree,
+        AGENTS_PLUGIN_ROOT,
+        compare_expected_files,
+    )
 
 
 def main() -> None:

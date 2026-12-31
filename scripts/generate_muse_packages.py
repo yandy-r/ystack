@@ -64,18 +64,17 @@ from typing import Any
 from generate_agents_common import (
     Payload,
     Tree,
-    agent_files,
     apply_agents_text_transforms,
     check_package_tree,
     dump_frontmatter,
     json_payload,
     load_agent_names,
     parse_frontmatter,
-    read_json,
     read_lockstep_version,
     source_tools,
     write_package_tree,
 )
+from generate_agents_common import agent_tree as render_agents
 from generate_agents_common import map_tools as shared_map_tools
 from generate_agents_skills import SkillLayout, skill_tree
 from generate_omp_rules import build_rules as build_omp_rules
@@ -179,17 +178,6 @@ def native_manifest(
 # ---------------------------------------------------------------------------
 
 
-def agent_model_map() -> dict[str, str]:
-    target = read_json(MODELS_PATH).get("targets", {}).get("muse")
-    models = target.get("agentModels") if isinstance(target, dict) else None
-    if not isinstance(models, dict) or not models:
-        raise ValueError(f"{MODELS_PATH}: targets.muse.agentModels is required")
-    for source, mapped in models.items():
-        if mapped not in MUSE_MODELS:
-            raise ValueError(f"{MODELS_PATH}: muse model for {source!r} must be one of {sorted(MUSE_MODELS)}")
-    return {str(k): str(v) for k, v in models.items()}
-
-
 def map_tools(tools: list[str], agent: str) -> list[str]:
     return shared_map_tools(tools, agent, TOOL_MAP, "Muse")
 
@@ -226,8 +214,13 @@ def transform_agent(raw: str, agent_names: set[str], models: Mapping[str, str]) 
 
 
 def agent_tree() -> Tree:
-    models = agent_model_map()
-    return agent_files(SOURCE_AGENTS_DIR, lambda raw: transform_agent(raw, AGENT_NAMES, models))
+    return render_agents(
+        SOURCE_AGENTS_DIR,
+        MODELS_PATH,
+        "muse",
+        MUSE_MODELS,
+        lambda raw, models: transform_agent(raw, AGENT_NAMES, models),
+    )
 
 
 # ---------------------------------------------------------------------------

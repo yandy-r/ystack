@@ -41,7 +41,6 @@ from __future__ import annotations
 import argparse
 import re
 import sys
-import tempfile
 from collections.abc import Iterable
 from pathlib import Path
 
@@ -57,7 +56,7 @@ from generate_opencode_dispatch import (
     project_opencode_dispatch,
     project_opencode_dispatch_description,
 )
-from generate_tree_common import compare_trees
+from generate_tree_common import check_tree, compare_trees
 from opencode_sensitive_policy import (
     GUARD_DIR,
     GUARDED_SEARCH_TOOLS,
@@ -374,20 +373,12 @@ def write_all(dest: Path, dry_run: bool) -> set[Path]:
 
 
 def run_check() -> int:
-    """Return nonzero when committed OpenCode agents differ from generation."""
-    with tempfile.TemporaryDirectory() as tmp:
-        temp_root = Path(tmp)
-        write_all(temp_root, dry_run=False)
-        diffs = compare_trees(temp_root, OPENCODE_AGENTS_DIR, "*.md") + guard_drift()
-        if diffs:
-            print(
-                "opencode agents are out of date. Run: ./scripts/generate-opencode-agents.sh",
-                file=sys.stderr,
-            )
-            for diff in diffs:
-                print(f"  {diff}", file=sys.stderr)
-            return 1
-    return 0
+    return check_tree(
+        "opencode agents are out of date. Run: ./scripts/generate-opencode-agents.sh",
+        write_all,
+        OPENCODE_AGENTS_DIR,
+        lambda root, target, _: compare_trees(root, target, "*.md") + guard_drift(),
+    )
 
 
 def main() -> None:

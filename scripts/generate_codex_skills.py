@@ -8,10 +8,7 @@ from __future__ import annotations
 import argparse
 import os
 import re
-import shutil
-import stat
 import sys
-import tempfile
 from collections.abc import Callable
 from pathlib import Path
 
@@ -31,32 +28,8 @@ from generate_codex_common import (
     model_invocation_disabled,
     parse_frontmatter,
 )
-from generate_tree_common import prune_orphans
-
-TEXT_SUFFIXES = frozenset(
-    {
-        ".md",
-        ".mdc",
-        ".sh",
-        ".bash",
-        ".py",
-        ".json",
-        ".yaml",
-        ".yml",
-        ".txt",
-        ".toml",
-        ".gitignore",
-        ".tmpl",
-    }
-)
-
-TEXT_NAMES = frozenset({"SKILL.md", "LICENSE", "Makefile"})
-
-
-def should_transform_text(path: Path) -> bool:
-    if path.name in TEXT_NAMES:
-        return True
-    return path.suffix.lower() in TEXT_SUFFIXES
+from generate_tree_common import check_tree, write_skill_tree
+from generate_tree_common import should_transform_text as should_transform_text
 
 
 def plugin_output_path(rel: Path) -> Path:
@@ -218,18 +191,6 @@ def transform_skill_markdown(
     return dump_frontmatter(payload) + transformed_body
 
 
-def copy_mode(src: Path, dst: Path) -> None:
-    try:
-        mode = stat.S_IMODE(src.stat().st_mode)
-        dst.chmod(mode)
-    except OSError:
-        pass
-
-
-def iter_source_files() -> list[Path]:
-    return sorted(path for path in SRC_SKILLS_DIR.rglob("*") if path.is_file())
-
-
 # Other files (e.g. .codex-plugin/plugin.json, .mcp.json) belong to
 # generate_codex_plugin.py and must be left alone by prune_orphans.
 OWNED_SUBDIRS = (
@@ -261,64 +222,50 @@ def write_tree(dest_root: Path, dry_run: bool) -> set[Path]:
             out.parent.mkdir(parents=True, exist_ok=True)
             out.write_text("policy:\n  allow_implicit_invocation: false\n", encoding="utf-8")
 
-    for src in iter_source_files():
-        rel = src.relative_to(SRC_SKILLS_DIR)
-        dst = plugin_output_path(rel)
-        out = dest_root / dst.relative_to(PLUGIN_ROOT)
-        written.add(out.relative_to(dest_root))
-
-        if dry_run:
-            print(f"Would write {out.relative_to(dest_root)}")
-            continue
-
-        out.parent.mkdir(parents=True, exist_ok=True)
-
-        if str(rel.as_posix()) in VERBATIM_SKILL_FILES:
-            # Multi-target meta file — copy bytes verbatim; no rewrites.
-            out.write_bytes(src.read_bytes())
-            copy_mode(src, out)
-            continue
-
-        if should_transform_text(src):
-            text = src.read_text(encoding="utf-8")
-            if rel.as_posix() == "_shared/references/agent-team-dispatch.md":
-                transformed = (
-                    "# Agent Team Dispatch\n\n"
-                    "Agent teams (`--team`) are unsupported in the Codex bundle. Abort if "
-                    "requested; rerun without `--team` using standalone dispatch.\n"
+    def render(src: Path, rel: Path, out: Path) -> None:
+        text = src.read_text(encoding="utf-8")
+        if rel.as_posix() == "_shared/references/agent-team-dispatch.md":
+            transformed = (
+                "# Agent Team Dispatch\n\n"
+                "Agent teams (`--team`) are unsupported in the Codex bundle. Abort if "
+                "requested; rerun without `--team` using standalone dispatch.\n"
+            )
+        else:
+            if rel.parts[0] in {"release-model", "init"}:
+                # These names describe the target repo's layout, not runtime rules.
+                text = text.replace("CLAUDE.md", "\x00RELEASE_MODEL_CLAUDE_FILE\x00")
+                if rel.parts[0] == "init":
+                    # Version claims name the real product, not the target runtime.
+                    text = text.replace("Claude Code", "\x00INIT_CLAUDE_CODE\x00")
+            if src.name == "SKILL.md":
+                transformed = transform_skill_markdown(
+                    text,
+                    output_path=out.relative_to(dest_root),
                 )
             else:
-                if rel.parts[0] in {"release-model", "init"}:
-                    # These names describe the target repo's layout, not runtime rules.
-                    text = text.replace("CLAUDE.md", "\x00RELEASE_MODEL_CLAUDE_FILE\x00")
-                    if rel.parts[0] == "init":
-                        # Version claims name the real product, not the target runtime.
-                        text = text.replace("Claude Code", "\x00INIT_CLAUDE_CODE\x00")
-                if src.name == "SKILL.md":
-                    transformed = transform_skill_markdown(
-                        text,
-                        output_path=out.relative_to(dest_root),
-                    )
-                else:
-                    keeps_plugin_root = rel.as_posix() in REPOSITORY_LAYOUT_FILES
-                    transformed = apply_codex_text_transforms(
-                        text if keeps_plugin_root else rewrite_plugin_paths(text),
-                        output_finalizer(out.relative_to(dest_root)),
-                    )
-                if rel.parts and rel.parts[0] == "bundle-release":
-                    transformed = restore_bundle_release_source_paths(transformed)
-                elif rel.parts and rel.parts[0] == "bundle-author":
-                    transformed = restore_bundle_author_source_paths(transformed)
-                transformed = transformed.replace("\x00RELEASE_MODEL_CLAUDE_FILE\x00", "CLAUDE.md")
-                transformed = transformed.replace("\x00INIT_CLAUDE_CODE\x00", "Claude Code")
-            out.write_text(transformed, encoding="utf-8")
-        else:
-            shutil.copyfile(src, out)
-        copy_mode(src, out)
+                keeps_plugin_root = rel.as_posix() in REPOSITORY_LAYOUT_FILES
+                transformed = apply_codex_text_transforms(
+                    text if keeps_plugin_root else rewrite_plugin_paths(text),
+                    output_finalizer(out.relative_to(dest_root)),
+                )
+            if rel.parts and rel.parts[0] == "bundle-release":
+                transformed = restore_bundle_release_source_paths(transformed)
+            elif rel.parts and rel.parts[0] == "bundle-author":
+                transformed = restore_bundle_author_source_paths(transformed)
+            transformed = transformed.replace("\x00RELEASE_MODEL_CLAUDE_FILE\x00", "CLAUDE.md")
+            transformed = transformed.replace("\x00INIT_CLAUDE_CODE\x00", "Claude Code")
+        out.write_text(transformed, encoding="utf-8")
 
-    if not dry_run:
-        prune_orphans(dest_root, written, OWNED_SUBDIRS)
-    return written
+    return write_skill_tree(
+        SRC_SKILLS_DIR,
+        dest_root,
+        dry_run,
+        OWNED_SUBDIRS,
+        lambda rel: plugin_output_path(rel).relative_to(PLUGIN_ROOT),
+        render,
+        verbatim=VERBATIM_SKILL_FILES,
+        additional=written,
+    )
 
 
 def restore_bundle_release_source_paths(content: str) -> str:
@@ -355,19 +302,12 @@ def compare_trees(generated: Path, repo_dest: Path, expected_files: set[Path]) -
 
 
 def run_check() -> int:
-    with tempfile.TemporaryDirectory() as tmp:
-        temp_root = Path(tmp)
-        written = write_tree(temp_root, dry_run=False)
-        diffs = compare_trees(temp_root, PLUGIN_ROOT, written)
-        if diffs:
-            print(
-                "Codex plugin skills are out of date. Run: ./scripts/generate-codex-skills.sh",
-                file=sys.stderr,
-            )
-            for diff in diffs:
-                print(f"  {diff}", file=sys.stderr)
-            return 1
-    return 0
+    return check_tree(
+        "Codex plugin skills are out of date. Run: ./scripts/generate-codex-skills.sh",
+        write_tree,
+        PLUGIN_ROOT,
+        compare_trees,
+    )
 
 
 def main() -> None:

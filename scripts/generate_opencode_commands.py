@@ -11,7 +11,6 @@ from __future__ import annotations
 
 import argparse
 import sys
-import tempfile
 from pathlib import Path
 
 from description_budget import DESCRIPTION_LIMIT, DESCRIPTION_TOTAL_CAP
@@ -23,7 +22,7 @@ from generate_opencode_common import (
     parse_frontmatter,
 )
 from generate_opencode_dispatch import project_opencode_dispatch_description
-from generate_tree_common import compare_trees
+from generate_tree_common import check_tree, compare_trees
 
 
 def description_budget_errors(commands_dir: Path) -> list[str]:
@@ -119,19 +118,12 @@ def write_all(dest: Path, dry_run: bool) -> set[Path]:
 
 
 def run_check() -> int:
-    with tempfile.TemporaryDirectory() as tmp:
-        temp_root = Path(tmp)
-        write_all(temp_root, dry_run=False)
-        diffs = compare_trees(temp_root, OPENCODE_COMMANDS_DIR, "*.md")
-        if diffs:
-            print(
-                "opencode commands are out of date. Run: ./scripts/generate-opencode-commands.sh",
-                file=sys.stderr,
-            )
-            for diff in diffs:
-                print(f"  {diff}", file=sys.stderr)
-            return 1
-    return 0
+    return check_tree(
+        "opencode commands are out of date. Run: ./scripts/generate-opencode-commands.sh",
+        write_all,
+        OPENCODE_COMMANDS_DIR,
+        lambda root, target, _: compare_trees(root, target, "*.md"),
+    )
 
 
 def main() -> None:

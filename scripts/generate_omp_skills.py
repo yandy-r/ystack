@@ -15,7 +15,6 @@ import os
 import re
 import stat
 import sys
-import tempfile
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
@@ -35,6 +34,7 @@ from generate_codex_common import (
     protect_marked_verbatim_blocks,
     restore_marked_verbatim_blocks,
 )
+from generate_tree_common import check_tree
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 REPO_ROOT = SCRIPT_DIR.parent
@@ -885,16 +885,12 @@ def scan_forbidden_semantics(package_root: Path) -> list[str]:
 
 
 def run_check(dest: Path = DST_DIR) -> int:
-    with tempfile.TemporaryDirectory() as tmp:
-        generated = Path(tmp)
-        write_tree(generated, dry_run=False)
-        diffs = compare_trees(generated, dest)
-    if diffs:
-        print("OMP skills are out of date. Run: ./scripts/generate-omp-skills.sh", file=sys.stderr)
-        for line in diffs:
-            print(f"  {line}", file=sys.stderr)
-        return 1
-    return 0
+    return check_tree(
+        "OMP skills are out of date. Run: ./scripts/generate-omp-skills.sh",
+        write_tree,
+        dest,
+        lambda root, target, _: compare_trees(root, target),
+    )
 
 
 def main() -> None:

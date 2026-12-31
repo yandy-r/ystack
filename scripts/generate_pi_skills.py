@@ -28,7 +28,6 @@ import argparse
 import os
 import re
 import sys
-import tempfile
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -63,6 +62,7 @@ from generate_omp_skills import (
     prune_orphans,
     rewrite_namespace,
 )
+from generate_tree_common import check_tree
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 REPO_ROOT = SCRIPT_DIR.parent
@@ -307,16 +307,12 @@ def write_tree(
 
 
 def run_check(dest: Path = DST_DIR) -> int:
-    with tempfile.TemporaryDirectory() as tmp:
-        generated = Path(tmp)
-        write_tree(generated, dry_run=False)
-        diffs = compare_trees(generated, dest)
-    if diffs:
-        print("Pi skills are out of date. Run: ./scripts/generate-pi-skills.sh", file=sys.stderr)
-        for line in diffs:
-            print(f"  {line}", file=sys.stderr)
-        return 1
-    return 0
+    return check_tree(
+        "Pi skills are out of date. Run: ./scripts/generate-pi-skills.sh",
+        write_tree,
+        dest,
+        lambda root, target, _: compare_trees(root, target),
+    )
 
 
 def main() -> None:

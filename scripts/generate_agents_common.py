@@ -23,13 +23,10 @@ Key porting facts (vs Claude Code):
 
 from __future__ import annotations
 
-import json
 import re
 import stat
 from collections.abc import Callable, Iterable, Mapping
-from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
 
 from generate_codex_common import (
     REPOSITORY_LAYOUT_FILES,
@@ -49,6 +46,7 @@ from generate_opencode_common import (
     fix_mcp_malformed_tokens,
     parse_frontmatter,
 )
+from generate_package_common import Payload, json_payload, read_json
 
 __all__ = [
     "AGENTS_PLUGIN_ROOT",
@@ -67,7 +65,7 @@ __all__ = [
     "AGENTS_VERBATIM_EXCLUDE",
     "Payload",
     "Tree",
-    "agent_files",
+    "agent_tree",
     "check_package_tree",
     "json_payload",
     "map_tools",
@@ -258,21 +256,7 @@ def transform_skill_markdown(
 # ---------------------------------------------------------------------------
 
 
-@dataclass(frozen=True)
-class Payload:
-    content: bytes
-    executable: bool = False
-
-
 Tree = dict[Path, Payload]
-
-
-def read_json(path: Path) -> Any:
-    return json.loads(path.read_text(encoding="utf-8"))
-
-
-def json_payload(value: Any) -> Payload:
-    return Payload((json.dumps(value, indent=2, ensure_ascii=False) + "\n").encode("utf-8"))
 
 
 def read_lockstep_version(plugin_path: Path) -> str:
@@ -306,11 +290,18 @@ def map_tools(tools: list[str], agent: str, tool_map: Mapping[str, tuple[str, ..
     return mapped
 
 
-def agent_files(source_dir: Path, render: Callable[[str], str]) -> Tree:
+def agent_tree(
+    source_dir: Path,
+    models_path: Path,
+    target: str,
+    allowed: frozenset[str],
+    render: Callable[[str, dict[str, str]], str],
+) -> Tree:
     """Render every ``source_dir/*.md`` agent through ``render`` into ``agents/<name>.md``."""
+    models = agent_model_map(models_path, target, allowed)
     tree: Tree = {}
     for path in sorted(source_dir.glob("*.md")):
-        tree[Path("agents") / path.name] = Payload(render(path.read_text(encoding="utf-8")).encode("utf-8"))
+        tree[Path("agents") / path.name] = Payload(render(path.read_text(encoding="utf-8"), models).encode("utf-8"))
     if not tree:
         raise ValueError(f"{source_dir}: no agents found")
     return tree
@@ -357,3 +348,14 @@ def check_package_tree(tree: Tree, root: Path, packages: Iterable[str]) -> list[
                 if path.is_file() and path.relative_to(root) not in tree
             ]
     return diffs
+
+
+def agent_model_map(path: Path, target: str, allowed: frozenset[str]) -> dict[str, str]:
+    config = read_json(path).get("targets", {}).get(target)
+    models = config.get("agentModels") if isinstance(config, dict) else None
+    if not isinstance(models, dict) or not models:
+        raise ValueError(f"{path}: targets.{target}.agentModels is required")
+    for source, mapped in models.items():
+        if mapped not in allowed:
+            raise ValueError(f"{path}: {target} model for {source!r} must be one of {sorted(allowed)}")
+    return {str(k): str(v) for k, v in models.items()}

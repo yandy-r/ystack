@@ -10,13 +10,12 @@ from __future__ import annotations
 
 import argparse
 import re
-import stat
 import sys
-import tempfile
 from pathlib import Path
 from typing import Any
 
 import yaml
+from generate_tree_common import check_tree, copy_mode, iter_source_files
 
 _SCRIPTS_DIR = Path(__file__).resolve().parent
 if str(_SCRIPTS_DIR) not in sys.path:
@@ -162,18 +161,6 @@ def build_mdc(rel: Path, raw: str) -> str:
     return dump_frontmatter(merged) + body_out
 
 
-def iter_source_files(root: Path) -> list[Path]:
-    return sorted(p for p in root.rglob("*") if p.is_file())
-
-
-def copy_mode(src: Path, dst: Path) -> None:
-    try:
-        st = src.stat()
-        dst.chmod(stat.S_IMODE(st.st_mode))
-    except OSError:
-        pass
-
-
 def write_tree(dest: Path, dry_run: bool) -> set[Path]:
     if not SRC_DIR.is_dir():
         raise SystemExit(f"Missing source directory: {SRC_DIR}")
@@ -305,19 +292,12 @@ def lint_generated_rules() -> int:
 
 
 def run_check() -> int:
-    with tempfile.TemporaryDirectory() as tmp:
-        tpath = Path(tmp)
-        write_tree(tpath, dry_run=False)
-        diffs = compare_trees(tpath, DST_DIR)
-        if diffs:
-            print(
-                "Cursor rules are out of date. Run: ./scripts/generate-cursor-rules.sh",
-                file=sys.stderr,
-            )
-            for line in diffs:
-                print(f"  {line}", file=sys.stderr)
-            return 1
-    return 0
+    return check_tree(
+        "Cursor rules are out of date. Run: ./scripts/generate-cursor-rules.sh",
+        write_tree,
+        DST_DIR,
+        lambda root, target, _: compare_trees(root, target),
+    )
 
 
 def main() -> None:

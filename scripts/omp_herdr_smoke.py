@@ -41,6 +41,8 @@ import time
 from pathlib import Path
 from typing import Any
 
+from omp_smoke_common import SmokeError, load_json
+
 SOURCE = "herdr:omp"
 AGENT = "omp"
 YCC_SOURCE = "ycc:omp"
@@ -50,17 +52,6 @@ RESPONSE_TIMEOUT = 30.0
 EXIT_TIMEOUT = 20.0
 STALL_READY_BUDGET = 5.0
 EXIT_BUDGET = 3.0
-
-
-class SmokeError(Exception):
-    """A recorded omp/herdr result that contradicts the expected integration behavior."""
-
-
-def load_json(path: Path) -> Any:
-    try:
-        return json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, ValueError) as exc:
-        raise SmokeError(f"{path}: unreadable JSON: {exc}") from exc
 
 
 def records(path: Path) -> list[dict[str, Any]]:

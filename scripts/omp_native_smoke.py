@@ -39,6 +39,7 @@ from pathlib import Path
 from typing import Any
 
 from generate_omp_packages import mcp_connection_key
+from omp_smoke_common import SmokeError, load_json
 
 PACKAGE = "ycc"
 PLUGIN_ID = "ycc@ycc"
@@ -74,17 +75,6 @@ for line in sys.stdin:
 PROBE_PREFIX = "PROBE "
 NAME_LINE = re.compile(r"^name:\s*(\S+)\s*$", re.MULTILINE)
 MODEL_LINE = re.compile(r"^model:\s*['\"]?([^'\"\n]+)['\"]?\s*$", re.MULTILINE)
-
-
-class SmokeError(Exception):
-    """A captured omp result that contradicts the generated package."""
-
-
-def load_json(path: Path) -> Any:
-    try:
-        return json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, ValueError) as exc:
-        raise SmokeError(f"{path}: unreadable JSON: {exc}") from exc
 
 
 def frames(path: Path) -> Iterator[dict[str, Any]]:
