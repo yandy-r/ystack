@@ -36,14 +36,14 @@ Detailed reference for every flag accepted by `init`. See also `SKILL.md` for th
 Detection (`profile-project.sh`) always runs; `--profile` only overrides the
 detected `primary_language`. Every other profile key keeps its detected value.
 
-| Value     | Skips detection? | Effect                                    |
-| --------- | ---------------- | ----------------------------------------- |
-| `rust`    | no               | Overrides `primary_language` to `rust`    |
-| `ts-node` | no               | Overrides `primary_language` to `ts-node` |
-| `python`  | no               | Overrides `primary_language` to `python`  |
-| `go`      | no               | Overrides `primary_language` to `go`      |
-| `mixed`   | no               | Overrides `primary_language` to `mixed`   |
-| `empty`   | no               | Overrides `primary_language` to `empty`   |
+| Value     | Skips detection? | Effect                                   |
+| --------- | ---------------- | ---------------------------------------- |
+| `rust`    | no               | Overrides `primary_language` to `rust`   |
+| `ts-node` | no               | Enables TypeScript blocks (`IF_TS`)      |
+| `python`  | no               | Overrides `primary_language` to `python` |
+| `go`      | no               | Overrides `primary_language` to `go`     |
+| `mixed`   | no               | Overrides `primary_language` to `mixed`  |
+| `empty`   | no               | Overrides `primary_language` to `empty`  |
 
 ---
 
