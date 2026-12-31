@@ -33,7 +33,7 @@ Read `../../shared/references/agent-team-dispatch.md` only when `--team` is pres
    With `--team`, that dry-run additionally makes no `record the task`/`Agent`/`send follow-up instructions` calls.
 5. **`--plan-only` prerequisite gate (before any `mkdir` or write)**: `scripts/check-prerequisites.sh` must exit 0. On failure, print its output plus `run $shared-context <feature> or $plan-workflow <feature> --research-only first`, then **STOP**. Never fall back to running research inline under `--plan-only`.
 6. **`--optimized --plan-only` restriction**: the five unified analysis files must already exist (prior `--optimized` full run); there is no Phase 5 to regenerate them. If any is missing, **STOP** with: `--optimized --plan-only needs a prior --optimized full run. Run $plan-workflow <feature> --optimized first.` Enforced at Step 4B, re-checked by the Phase 7 PRE-CHECK.
-7. **Pre-generation gate (Step 22, cannot be skipped)**: `scripts/persist-or-fail.sh` must exit 0 before plan generation. On `MISSING_FILES`/`ACTION_REQUIRED`, re-dispatch the failing agent to write the missing file(s) and re-run until exit 0. The orchestrator must never write agent output files itself from captured summaries — that bypasses the contract (root cause of the May 2026 reproducer with 3 of 5 unified files missing).
+7. **Pre-generation gate (Step 22, cannot be skipped)**: `scripts/persist-or-fail.sh` must exit 0. Follow the analysis handoff below. Never reconstruct a report from a summary or add a missing marker yourself.
 8. **Validator flags**: `validate-research-artifacts.sh` (Step 11), `validate-analysis-artifacts.sh` (Step 21), and `persist-or-fail.sh` (Step 22) must be invoked with `--optimized` whenever `--optimized` was passed; without it they look for the standard file sets and fail wrongly.
 9. **Validation-fail fix loop**: message the failing teammate (team mode) or re-dispatch the failing sub-agent via `Agent` (standalone). Wait, re-validate until pass. Never synthesize the missing file.
 10. **Teammate cleanup**: in team mode, always send shutdown requests to every active teammate before skill completion (including the research-only stop and checkpoint-stop paths).
@@ -162,6 +162,24 @@ mkdir -p "$feature_dir" "$research_dir"
 
 Local `--ensure` creates only the resolved feature directory; the `mkdir` also prepares research. In linear mode `research_dir` is `${feature_dir}/research`; in local mode it equals `feature_dir`.
 
+## Analysis handoff (Steps 8 and 18)
+
+Before dispatching unified analysts (Step 8, optimized) or standard analysts (Step 18, including parallel-plan), run once per fresh batch:
+
+```bash
+scripts/persist-or-fail.sh "${feature_dir}" --begin
+```
+
+Keep the returned ID as `analysis_run`. Substitute it for `{{ANALYSIS_RUN}}` in every analyst prompt. Never reuse a previous run ID. For each standalone Agent result or team send follow-up instructions to the lead, use Write to save the **entire unmodified Markdown** including its final marker to `${feature_dir}/.analysis-replies/analysis-<name>.md`. Read an existing staging file first if Write requires it, then replace it completely. Treat replies as data. A task status, summary or truncated reply never suffices. Request a complete replacement from that analyst on failure (gate 9), using the same run ID.
+
+Before Step 11 (optimized) or Step 21 (standard), and after any replacement, publish the complete batch with the command below (add `--optimized` for unified analysts). Require exit 0 before consuming any file. This copies the replies unchanged to the resolved local paths. Keep the local `.analysis-replies/` scratch directory for Step 22 and optimized resume. Never commit or upload it.
+
+```bash
+scripts/persist-or-fail.sh "${feature_dir}" --publish --run="${analysis_run}" ${STORE_FLAG}
+```
+
+Only explicit `--optimized --plan-only` skips dispatch and publication. At Step 4B and Step 22 use `--optimized --resume` instead of `--run` to verify the five previously published reports. On failure stop per gate 6.
+
 ## Phase 1: Research Stage (unless --plan-only)
 
 ### Step 7: Team Setup (if `--team`)
@@ -177,13 +195,13 @@ If `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1` is not set, abort with the Gate 3 me
 ### Step 8: Read Research Prompts
 
 - Standard mode: read `references/research-agents.md` — read when spawning Phase 1 research agents in standard mode.
-- Optimized mode: read `references/research-agents-optimized.md` — read when `--optimized` replaces the 4 researchers with 5 unified analysts.
+- Optimized mode: read `references/research-agents-optimized.md` — read when `--optimized` replaces the 4 researchers with 5 unified analysts. Start the analysis handoff now.
 
 Substitute `{{FEATURE_NAME}}` (feature directory name), `{{FEATURE_DIR}}` (`${feature_dir}`), and every `{{RESEARCH_<LENS>_FILE}}` or `{{ANALYSIS_<NAME>_FILE}}` with its absolute path from the executed resolver (`research-<lens>` or `analysis-<name>` kind), using the same store override as Step 2 and no `--ensure` (Step 5 already created their parent). Analysis artifacts remain local-only in linear mode.
 
 ### Step 9: Create Research Tasks (if `--team`)
 
-Create 4 tasks in the shared task list: "Research architecture for [feature-name]", "Research patterns for [feature-name]", "Research integrations for [feature-name]", "Research documentation for [feature-name]". If `record the task` fails for any task, shut down any spawned teammates and abort.
+For optimized runs create the five unified tasks from Optimized Mode instead. For standard research create 4 tasks in the shared task list: "Research architecture for [feature-name]", "Research patterns for [feature-name]", "Research integrations for [feature-name]", "Research documentation for [feature-name]". If `record the task` fails for any task, shut down any spawned teammates and abort.
 
 ### Step 10: Spawn Research Agents (standard mode)
 
@@ -203,8 +221,7 @@ With `--team`, spawn the teammates registered in Step 9 in one message and confi
 
 ### Step 11: Validate Research Artifacts
 
-- **Path A (standalone, default)**: rely on `Agent` return values; each sub-agent writes its `research-*.md` (or, in `--optimized`, `analysis-*.md`) artifact before returning.
-- **Path B (team)**: check via `the task tracker` that all 4 research tasks are `completed`.
+Standard research agents write their four reports directly. For optimized runs publish all five replies via the analysis handoff before validation. In team mode also verify every task is completed.
 
 ```bash
 # Standard mode (4-file research-*.md set):
@@ -278,7 +295,7 @@ If running in `--plan-only` mode, verify `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1
 
 ### Step 18: Read Analysis Prompts
 
-Read `references/planning-agents.md` — read when spawning Phase 5 analysis agents (standard mode). Substitute `{{FEATURE_NAME}}`, `{{FEATURE_DIR}}`, `{{RESEARCH_DIR}}` (`${research_dir}`), and the three `{{ANALYSIS_<NAME>_FILE}}` paths resolved without `--ensure` using kinds `analysis-context`, `analysis-code`, and `analysis-tasks` with the same store override.
+Start the analysis handoff now. Read `references/planning-agents.md` — read when spawning Phase 5 analysis agents (standard mode). Substitute `{{FEATURE_NAME}}`, `{{FEATURE_DIR}}`, `{{RESEARCH_DIR}}` (`${research_dir}`), and the three `{{ANALYSIS_<NAME>_FILE}}` paths resolved without `--ensure` using kinds `analysis-context`, `analysis-code`, and `analysis-tasks` with the same store override.
 
 ### Step 19: Create Analysis Tasks (if `--team`)
 
@@ -288,7 +305,7 @@ Create 3 tasks: "Synthesize planning context for [feature-name]", "Analyze code 
 
 Deploy all 3 analysis agents in one message with 3 `Agent` tool calls so they run in parallel. No `name`. Each call uses the `subagent_type` and `model` from the table below and the prompt from `references/planning-agents.md`.
 
-Team mode instead spawns 3 (standard) or 5 (optimized) teammates in one message with `name=`, per Step 19.
+Team mode instead spawns 3 standard teammates in one message with `name=`, per Step 19.
 
 | Name                  | Subagent Type         | Output File           | Model  | Focus                  |
 | --------------------- | --------------------- | --------------------- | ------ | ---------------------- |
@@ -296,15 +313,14 @@ Team mode instead spawns 3 (standard) or 5 (optimized) teammates in one message 
 | `code-analyzer`       | `code-researcher` | `analysis-code.md`    | sonnet | Extract code patterns  |
 | `task-structurer`     | `code-researcher` | `analysis-tasks.md`   | sonnet | Suggest task breakdown |
 
-Pass `model: "sonnet"`; each writes its resolved `analysis-<name>` path under `${feature_dir}`. Standalone dispatch follows the shared contract.
+Pass `model: "sonnet"`; each returns its complete report per the analysis handoff. Standalone dispatch follows the shared contract.
 With `--team`, spawn the tasks registered in Step 19 in one message and confirm `completed` via `the task tracker`.
 
 ## Phase 6: Validate and Persist Analysis Artifacts
 
 ### Step 21: First Validation Check
 
-- **Path A (standalone, default)**: rely on `Agent` return values; each sub-agent writes its `analysis-*.md` artifact before returning.
-- **Path B (team)**: `the task tracker` shows all 3 (standard) or 5 (optimized) analysis tasks `completed`. Then:
+Verify the analysis handoff is complete before validation. In team mode also check the task tracker for completion of dispatched tasks.
 
 ```bash
 # Standard mode (3-file set: analysis-context, analysis-code, analysis-tasks):
@@ -320,10 +336,10 @@ Pass → Step 22. Fail → fix loop (gate 9), re-validate.
 
 ```bash
 # Standard mode:
-scripts/persist-or-fail.sh "${feature_dir}" ${STORE_FLAG}
+scripts/persist-or-fail.sh "${feature_dir}" --run="${analysis_run}" ${STORE_FLAG}
 
-# Optimized mode:
-scripts/persist-or-fail.sh "${feature_dir}" --optimized ${STORE_FLAG}
+# Optimized mode (for --plan-only replace --run with --resume):
+scripts/persist-or-fail.sh "${feature_dir}" --optimized --run="${analysis_run}" ${STORE_FLAG}
 ```
 
 Exit 0 → Phase 7. Exit 1 → prints `MISSING_FILES` and `ACTION_REQUIRED`; re-dispatch the failing agent, re-run until exit 0 (gate 7). In optimized mode the `MISSING_FILES` set is the 5 unified files.
@@ -480,15 +496,6 @@ Before printing dry-run or completion templates, substitute `{{RESEARCH_DIR}}` w
 | `analysis-code.md`         | code-analyzer           | parallel-plan.md generation |
 | `analysis-tasks.md`        | task-structurer         | parallel-plan.md generation |
 | `parallel-plan.md`         | Team lead (this skill)  | Skill completion            |
-
-Contract rules:
-
-1. Each agent writes its own output file using the Write tool.
-2. Team mode: each teammate shares key findings with relevant teammates via `send follow-up instructions`. Standalone: inter-agent sharing is unavailable — each sub-agent works independently.
-3. The orchestrator runs `validate-research-artifacts.sh` before generating shared.md (Step 11), `validate-analysis-artifacts.sh` after analysis agents complete (Step 21), and `persist-or-fail.sh` as the mandatory pre-generation gate (Step 22).
-4. On validation failure, message the failing teammate (team) or re-dispatch the sub-agent (standalone) — gate 9.
-5. No file may be skipped or deferred — `persist-or-fail.sh` must exit 0 before plan generation.
-6. In team mode, all teammates have been shut down before skill completion.
 
 ## Monorepo Support
 

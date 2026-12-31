@@ -343,6 +343,74 @@ for missing_name in docs tasks; do
   make_analysis "$optdir" "$missing_name"
 done
 
+# Both dispatch paths deliver the same complete reply to the lead.
+gate="$SCRIPT_DIR/persist-or-fail.sh"
+for prompts in planning-agents research-agents-optimized; do
+  template="$SCRIPT_DIR/../references/$prompts.md"
+  count=3
+  if [[ "$prompts" == research-agents-optimized ]]; then count=5; fi
+  if [[ $(grep -c '{{ANALYSIS_RUN}} complete -->' "$template") -eq $count &&
+        $(grep -c 'full report to the lead via SendMessage' "$template") -eq $count ]] &&
+     ! grep -q 'Use the Write tool' "$template"; then
+    ok "$prompts standalone and team handoff"
+  else
+    bad "$prompts incomplete return contract"
+  fi
+done
+wrapper="$SCRIPT_DIR/../../parallel-plan/SKILL.md"
+if ! grep -q 'plan-workflow/SKILL.md' "$wrapper" || ! grep -q -- '--plan-only --no-checkpoint' "$wrapper"; then
+  bad "parallel-plan must use the canonical plan-only handoff"
+fi
+for mode in standard optimized; do
+  dir="$TMP/gate-$mode"
+  mkdir -p "$dir"
+  flags=()
+  names=(context code tasks)
+  if [[ "$mode" == optimized ]]; then
+    flags=(--optimized)
+    names=(architecture patterns integration docs tasks)
+  fi
+  run=$("$gate" "$dir" --begin) || exit 1
+  for name in "${names[@]}"; do
+    case "$name" in
+      context) fixture=architecture ;;
+      code) fixture=patterns ;;
+      *) fixture="$name" ;;
+    esac
+    make_analysis "$dir" "$fixture"
+    file="analysis-$name.md"
+    {
+      cat "$dir/analysis-$fixture.md"
+      printf '\n## Evidence\nPaths\n## Recommendations\nDetails\n<!-- %s %s complete -->\n' "$file" "$run"
+    } >"$dir/.analysis-replies/$file"
+  done
+  verify=("$gate" "$dir" "${flags[@]}" "--run=$run")
+  if "${verify[@]}" --publish >/dev/null && "${verify[@]}" >/dev/null; then
+    ok "$mode full replies published and verified"
+  else
+    bad "$mode full reply handoff"
+  fi
+  if [[ "$mode" == optimized ]]; then
+    "$gate" "$dir" --optimized --resume >/dev/null || bad "explicit optimized resume"
+  fi
+  if "$gate" "$dir" "${flags[@]}" >/dev/null 2>&1; then bad "$mode accepted without run"; fi
+  rm "$dir/analysis-tasks.md"
+  if "${verify[@]}" >/dev/null; then bad "$mode missing report accepted"; fi
+  printf '## Executive Summary\nBrief\n<!-- analysis-tasks.md %s complete -->\n' "$run" >"$dir/analysis-tasks.md"
+  if "${verify[@]}" >/dev/null; then bad "$mode substituted summary accepted"; fi
+  "${verify[@]}" --publish >/dev/null || bad "republish $mode replies"
+  next=$("$gate" "$dir" --begin) || exit 1
+  if "${verify[@]}" >/dev/null 2>&1; then bad "$mode previous run ID accepted"; fi
+  if "$gate" "$dir" "${flags[@]}" "--run=$next" --publish >/dev/null; then bad "$mode stale replies accepted"; fi
+  verify=("$gate" "$dir" "${flags[@]}" "--run=$next")
+  for file in "$dir/.analysis-replies/"*.md; do
+    sed "s/$run/$next/g" "$file" >"$dir/reply"
+    mv "$dir/reply" "$file"
+  done
+  printf '## Executive Summary\nBrief\n<!-- analysis-tasks.md %s complete -->\n' "$next" >"$dir/.analysis-replies/analysis-tasks.md"
+  if "${verify[@]}" --publish >/dev/null; then bad "$mode marked summary accepted"; fi
+done
+
 # --- H1: large bodies must not trip SIGPIPE under pipefail ---
 # A grep -q fed by a pipe from artifact_body exits early and kills the writer
 # (status 141 under pipefail). Whether that shows depends on the cat build

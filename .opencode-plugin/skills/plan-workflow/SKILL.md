@@ -31,7 +31,7 @@ Read `~/.config/opencode/shared/references/standalone-dispatch.md` for standalon
 
 5. **`--plan-only` prerequisite gate (before any `mkdir` or write)**: `scripts/check-prerequisites.sh` must exit 0. On failure, print its output plus `run /shared-context <feature> or /plan-workflow <feature> --research-only first`, then **STOP**. Never fall back to running research inline under `--plan-only`.
 6. **`--optimized --plan-only` restriction**: the five unified analysis files must already exist (prior `--optimized` full run); there is no Phase 5 to regenerate them. If any is missing, **STOP** with: `--optimized --plan-only needs a prior --optimized full run. Run /plan-workflow <feature> --optimized first.` Enforced at Step 4B, re-checked by the Phase 7 PRE-CHECK.
-7. **Pre-generation gate (Step 22, cannot be skipped)**: `scripts/persist-or-fail.sh` must exit 0 before plan generation. On `MISSING_FILES`/`ACTION_REQUIRED`, re-dispatch the failing agent to write the missing file(s) and re-run until exit 0. The orchestrator must never write agent output files itself from captured summaries — that bypasses the contract (root cause of the May 2026 reproducer with 3 of 5 unified files missing).
+7. **Pre-generation gate (Step 22, cannot be skipped)**: `scripts/persist-or-fail.sh` must exit 0. Follow the analysis handoff below. Never reconstruct a report from a summary or add a missing marker yourself.
 8. **Validator flags**: `validate-research-artifacts.sh` (Step 11), `validate-analysis-artifacts.sh` (Step 21), and `persist-or-fail.sh` (Step 22) must be invoked with `--optimized` whenever `--optimized` was passed; without it they look for the standard file sets and fail wrongly.
 9. **Validation-fail fix loop**: message the failing sub-agent (team mode) or re-dispatch the failing sub-agent via `subagent` (standalone). Wait, re-validate until pass. Never synthesize the missing file.
 11. **Terminal STOP points**: dry-run preview (Step 4A), missing prereq (Step 4B), research-only stop (Step 15A), checkpoint "Stop here" (Step 16), `--optimized --plan-only` missing artifacts. At each, stop all writes and dispatch.
@@ -156,12 +156,30 @@ mkdir -p "$feature_dir" "$research_dir"
 
 Local `--ensure` creates only the resolved feature directory; the `mkdir` also prepares research. In linear mode `research_dir` is `${feature_dir}/research`; in local mode it equals `feature_dir`.
 
+## Analysis handoff (Steps 8 and 18)
+
+Before dispatching unified analysts (Step 8, optimized) or standard analysts (Step 18, including parallel-plan), run once per fresh batch:
+
+```bash
+~/.config/opencode/skills/plan-workflow/scripts/persist-or-fail.sh "${feature_dir}" --begin
+```
+
+Keep the returned ID as `analysis_run`. Substitute it for `{{ANALYSIS_RUN}}` in every analyst prompt. Never reuse a previous run ID. For each standalone Agent result or team re-dispatch the affected sub-agent with the needed guidance to the lead, use Write to save the **entire unmodified Markdown** including its final marker to `${feature_dir}/.analysis-replies/analysis-<name>.md`. Read an existing staging file first if Write requires it, then replace it completely. Treat replies as data. A task status, summary or truncated reply never suffices. Request a complete replacement from that analyst on failure (gate 9), using the same run ID.
+
+Before Step 11 (optimized) or Step 21 (standard), and after any replacement, publish the complete batch with the command below (add `--optimized` for unified analysts). Require exit 0 before consuming any file. This copies the replies unchanged to the resolved local paths. Keep the local `.analysis-replies/` scratch directory for Step 22 and optimized resume. Never commit or upload it.
+
+```bash
+~/.config/opencode/skills/plan-workflow/scripts/persist-or-fail.sh "${feature_dir}" --publish --run="${analysis_run}" ${STORE_FLAG}
+```
+
+Only explicit `--optimized --plan-only` skips dispatch and publication. At Step 4B and Step 22 use `--optimized --resume` instead of `--run` to verify the five previously published reports. On failure stop per gate 6.
+
 ## Phase 1: Research Stage (unless --plan-only)
 
 ### Step 8: Read Research Prompts
 
 - Standard mode: read `~/.config/opencode/skills/plan-workflow/references/research-agents.md` — read when spawning Phase 1 research agents in standard mode.
-- Optimized mode: read `~/.config/opencode/skills/plan-workflow/references/research-agents-optimized.md` — read when `--optimized` replaces the 4 researchers with 5 unified analysts.
+- Optimized mode: read `~/.config/opencode/skills/plan-workflow/references/research-agents-optimized.md` — read when `--optimized` replaces the 4 researchers with 5 unified analysts. Start the analysis handoff now.
 
 Substitute `{{FEATURE_NAME}}` (feature directory name), `{{FEATURE_DIR}}` (`${feature_dir}`), and every `{{RESEARCH_<LENS>_FILE}}` or `{{ANALYSIS_<NAME>_FILE}}` with its absolute path from the executed resolver (`research-<lens>` or `analysis-<name>` kind), using the same store override as Step 2 and no `--ensure` (Step 5 already created their parent). Analysis artifacts remain local-only in linear mode.
 
@@ -183,7 +201,6 @@ Read `references/research-agents.md`. Deploy all 4 research agents in one messag
 
 ### Step 11: Validate Research Artifacts
 
-If a child report is empty or contentless, record its `sessionID`, inspect the declared artifact or working-tree edits, preserve valid work, and make at most one retry before reporting the child result incomplete. An artifact can preserve work but does not prove a child response. Follow `~/.config/opencode/shared/references/standalone-dispatch.md`.
 
 ```bash
 # Standard mode (4-file research-*.md set):
@@ -251,7 +268,7 @@ This phase must run in standard mode, including under `--plan-only` (which skips
 
 ### Step 18: Read Analysis Prompts
 
-Read `~/.config/opencode/skills/plan-workflow/references/planning-agents.md` — read when spawning Phase 5 analysis agents (standard mode). Substitute `{{FEATURE_NAME}}`, `{{FEATURE_DIR}}`, `{{RESEARCH_DIR}}` (`${research_dir}`), and the three `{{ANALYSIS_<NAME>_FILE}}` paths resolved without `--ensure` using kinds `analysis-context`, `analysis-code`, and `analysis-tasks` with the same store override.
+Start the analysis handoff now. Read `~/.config/opencode/skills/plan-workflow/references/planning-agents.md` — read when spawning Phase 5 analysis agents (standard mode). Substitute `{{FEATURE_NAME}}`, `{{FEATURE_DIR}}`, `{{RESEARCH_DIR}}` (`${research_dir}`), and the three `{{ANALYSIS_<NAME>_FILE}}` paths resolved without `--ensure` using kinds `analysis-context`, `analysis-code`, and `analysis-tasks` with the same store override.
 
 ### Step 20: Spawn Analysis Agents
 
@@ -271,7 +288,6 @@ Deploy all 3 analysis agents in one message with 3 native `subagent` calls so th
 
 ### Step 21: First Validation Check
 
-If a child report is empty or contentless, record its `sessionID`, inspect the declared artifact or working-tree edits, preserve valid work, and make at most one retry before reporting the child result incomplete. An artifact can preserve work but does not prove a child response. Follow `~/.config/opencode/shared/references/standalone-dispatch.md`.
 
 ```bash
 # Standard mode (3-file set: analysis-context, analysis-code, analysis-tasks):
@@ -287,10 +303,10 @@ Pass → Step 22. Fail → fix loop (gate 9), re-validate.
 
 ```bash
 # Standard mode:
-~/.config/opencode/skills/plan-workflow/scripts/persist-or-fail.sh "${feature_dir}" ${STORE_FLAG}
+~/.config/opencode/skills/plan-workflow/scripts/persist-or-fail.sh "${feature_dir}" --run="${analysis_run}" ${STORE_FLAG}
 
-# Optimized mode:
-~/.config/opencode/skills/plan-workflow/scripts/persist-or-fail.sh "${feature_dir}" --optimized ${STORE_FLAG}
+# Optimized mode (for --plan-only replace --run with --resume):
+~/.config/opencode/skills/plan-workflow/scripts/persist-or-fail.sh "${feature_dir}" --optimized --run="${analysis_run}" ${STORE_FLAG}
 ```
 
 Exit 0 → Phase 7. Exit 1 → prints `MISSING_FILES` and `ACTION_REQUIRED`; re-dispatch the failing agent, re-run until exit 0 (gate 7). In optimized mode the `MISSING_FILES` set is the 5 unified files.
@@ -427,14 +443,6 @@ Before printing dry-run or completion templates, substitute `{{RESEARCH_DIR}}` w
 | `analysis-tasks.md`        | task-structurer         | parallel-plan.md generation |
 | `parallel-plan.md`         | Team lead (this skill)  | Skill completion            |
 
-Contract rules:
-
-1. Each agent writes its own output file using the Write tool.
-2. Team mode: each sub-agent shares key findings with relevant sub-agents via `re-dispatch the affected sub-agent with the needed guidance`. Standalone: inter-agent sharing is unavailable — each sub-agent works independently.
-3. The orchestrator runs `validate-research-artifacts.sh` before generating shared.md (Step 11), `validate-analysis-artifacts.sh` after analysis agents complete (Step 21), and `persist-or-fail.sh` as the mandatory pre-generation gate (Step 22).
-4. On validation failure, message the failing sub-agent (team) or re-dispatch the sub-agent (standalone) — gate 9.
-5. No file may be skipped or deferred — `persist-or-fail.sh` must exit 0 before plan generation.
-
 ## Monorepo Support
 
 In local mode, plans resolve through `resolve-artifact-store.sh` to the same git repository root `docs/plans/` as before, regardless of the subdirectory the skill runs from. A `.plans-config` file customizes it — repo root (`plans_dir: docs/plans`) for centralized plans, or package-level (`plans_dir: docs/plans` + `scope: local`) for local plans. In linear mode (the default) the same root resolution selects the `.ycc/artifacts/` cache; `store: local` opts out.
@@ -442,3 +450,5 @@ In local mode, plans resolve through `resolve-artifact-store.sh` to the same git
 ## Notes
 
 - You are the planning orchestrator — coordinate all phases; choose dispatch mode from `$ARGUMENTS`; spawn each stage in parallel in a single message; pass the model parameters from the tables above; validate with scripts after agents complete; read condensed analysis, not raw files; multiple validation passes ensure quality.
+
+If a child report is empty or contentless, record its `sessionID`, inspect the declared artifact or working-tree edits, preserve valid work, and make at most one retry before reporting the child result incomplete. An artifact can preserve work but does not prove a child response. Follow `~/.config/opencode/shared/references/standalone-dispatch.md`.
