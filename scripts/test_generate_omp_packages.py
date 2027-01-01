@@ -27,7 +27,7 @@ YCC = gen.COMPONENT_ROOT
 MCP = gen.OUTPUT_ROOT / "ycc-mcp"
 RULES = gen.OUTPUT_ROOT / "ycc-rules"
 # A two-file rules fixture: security ships, hooks.md is skipped by the flattener.
-RULE_FIXTURES = ("common/security.md", "common/hooks.md")
+RULE_FIXTURES = ("common/security.md", "python/hooks.md")
 SENTINEL = "SENTINEL-must-never-be-materialized"
 
 

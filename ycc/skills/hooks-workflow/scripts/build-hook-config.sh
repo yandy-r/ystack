@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # build-hook-config.sh — Produce a target-appropriate hook configuration by reading
-# repo guidance under ycc/rules/<language>/hooks.md (and ycc/rules/common/hooks.md)
+# repo guidance under ycc/rules/<language>/hooks.md
 # and applying target-specific templates.
 #
 # Template files are referenced by path (not inlined):
@@ -37,12 +37,12 @@ Usage: build-hook-config.sh --language=<lang>
                              [--force]
                              [--help]
 
-Produces a target-appropriate hook configuration from ycc/rules/<language>/hooks.md
-(and ycc/rules/common/hooks.md). Requires a ycc/ystack source checkout
+Produces a target-appropriate hook configuration from ycc/rules/<language>/hooks.md.
+Requires a ycc/ystack source checkout
 containing canonical ycc/rules/*/hooks.md, the capability matrix, and the
 hooks-workflow templates (installed Cursor .mdc rules are not hook inputs).
 
-  --language=<lang>    Required. Language under ycc/rules/. Use "common" for common only.
+  --language=<lang>    Required. Language under ycc/rules/.
   --target=<t>         Output target: claude (default), cursor, or codex.
   --event=<e>          Hook event: PreToolUse, PostToolUse, Stop, or all (default).
   --out=<path>         Write output to this path (atomic). Prints to stdout if absent.
@@ -123,9 +123,13 @@ REPO_ROOT=""
 
 is_source_root() {
   local dir="$1"
-  [[ -f "${dir}/ycc/rules/common/hooks.md" && \
-     -f "${dir}/ycc/skills/_shared/references/target-capability-matrix.md" && \
-     -d "${dir}/ycc/skills/hooks-workflow/references/templates" ]]
+  local source
+  [[ -f "${dir}/ycc/skills/_shared/references/target-capability-matrix.md" &&
+     -d "${dir}/ycc/skills/hooks-workflow/references/templates" ]] || return 1
+  for source in "${dir}"/ycc/rules/*/hooks.md; do
+    [[ -f "$source" ]] && return 0
+  done
+  return 1
 }
 
 resolve_repo_root_from() {
@@ -185,34 +189,20 @@ CODEX_TMPL="${TMPL_DIR}/codex-config-fragment.toml.tmpl"
 # Validate language
 # ---------------------------------------------------------------------------
 
-if [[ "$LANGUAGE" != "common" && ! -f "${RULES_DIR}/${LANGUAGE}/hooks.md" ]]; then
+LANG_HOOKS_FILE="${RULES_DIR}/${LANGUAGE}/hooks.md"
+if [[ ! -f "$LANG_HOOKS_FILE" ]]; then
   valid=""
   if [[ -d "$RULES_DIR" ]]; then
     while IFS= read -r p; do
       n="$(basename "$(dirname "$p")")"
-      [[ "$n" != "common" ]] && valid="${valid:+$valid, }$n"
+      valid="${valid:+$valid, }$n"
     done < <(find "$RULES_DIR" -name "hooks.md" | sort)
   fi
   echo "build-hook-config.sh: unknown language \"${LANGUAGE}\". Valid values: ${valid:-none found}" >&2
   exit 2
 fi
 
-# ---------------------------------------------------------------------------
-# Resolve source files
-# ---------------------------------------------------------------------------
-
-LANG_HOOKS_FILE=""
-COMMON_HOOKS_FILE=""
-[[ "$LANGUAGE" != "common" && -f "${RULES_DIR}/${LANGUAGE}/hooks.md" ]] && \
-  LANG_HOOKS_FILE="${RULES_DIR}/${LANGUAGE}/hooks.md"
-[[ -f "${RULES_DIR}/common/hooks.md" ]] && COMMON_HOOKS_FILE="${RULES_DIR}/common/hooks.md"
-
-if [[ -z "$LANG_HOOKS_FILE" && -z "$COMMON_HOOKS_FILE" ]]; then
-  echo "build-hook-config.sh: no hooks.md found under ycc/rules/${LANGUAGE}/ or ycc/rules/common/" >&2
-  exit 2
-fi
-
-echo "build-hook-config.sh: lang=${LANG_HOOKS_FILE:-<none>} common=${COMMON_HOOKS_FILE:-<none>}" >&2
+echo "build-hook-config.sh: lang=$LANG_HOOKS_FILE" >&2
 
 # ---------------------------------------------------------------------------
 # Matrix lookup — returns supported|partial|unsupported for capability+target
@@ -285,14 +275,14 @@ for ev in "${EVENTS[@]}"; do
 done
 
 render_hook_config() {
-  python3 - "$TARGET" "$LANGUAGE" "$TMPL_FILE" "$COMMON_HOOKS_FILE" "$LANG_HOOKS_FILE" \
+  python3 - "$TARGET" "$LANGUAGE" "$TMPL_FILE" "$LANG_HOOKS_FILE" \
     "${VERDICT_ARGS[@]}" <<'PYEOF'
 import json
 import re
 import sys
 
-target, language, tmpl_file, common_file, lang_file = sys.argv[1:6]
-verdicts = dict(arg.split("=", 1) for arg in sys.argv[6:])
+target, language, tmpl_file, lang_file = sys.argv[1:5]
+verdicts = dict(arg.split("=", 1) for arg in sys.argv[5:])
 events = list(verdicts)
 VALID_EVENTS = ("PreToolUse", "PostToolUse", "Stop")
 FENCE = re.compile(r"^```json hook-commands[ \t]*\n(.*?)^```[ \t]*$", re.M | re.S)
@@ -327,11 +317,7 @@ def load_entries(path):
     return data
 
 
-entries = []
-for src in (common_file, lang_file):
-    if src:
-        entries.extend(load_entries(src))
-entries = [e for e in entries if e["event"] in verdicts]
+entries = [e for e in load_entries(lang_file) if e["event"] in verdicts]
 print(f"build-hook-config.sh: extracted {len(entries)} hook command(s)", file=sys.stderr)
 
 with open(tmpl_file, encoding="utf-8") as fh:

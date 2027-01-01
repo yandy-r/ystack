@@ -144,9 +144,9 @@ done
 
 # --- Minimal source tree whose path contains spaces ---------------------------
 MIN="${SCRATCH}/with space/min checkout"
-mkdir -p "${MIN}/ycc/skills" "${MIN}/ycc/rules/common" \
+mkdir -p "${MIN}/ycc/skills" "${MIN}/ycc/rules/python" \
   "${MIN}/ycc/skills/_shared/references" "${MIN}/ycc/skills/hooks-workflow/references"
-cp "${REPO_ROOT}/ycc/rules/common/hooks.md" "${MIN}/ycc/rules/common/hooks.md"
+cp "${REPO_ROOT}/ycc/rules/python/hooks.md" "${MIN}/ycc/rules/python/hooks.md"
 cp "${REPO_ROOT}/ycc/skills/_shared/references/target-capability-matrix.md" \
   "${MIN}/ycc/skills/_shared/references/target-capability-matrix.md"
 cp -R "${REPO_ROOT}/ycc/skills/hooks-workflow/references/templates" \
@@ -155,7 +155,7 @@ cp -R "${REPO_ROOT}/ycc/skills/hooks-workflow/references/templates" \
 for spec in "${BUNDLE_SPECS[@]}"; do
   IFS='|' read -r label bundle_rel builder_rel <<<"$spec"
   bundle_dir="${REPO_ROOT}/${bundle_rel}"
-  run "$UNRELATED" bash "${bundle_dir}/${builder_rel}" --language=common --target=cursor --event=PostToolUse --dry-run "--repo-root=${MIN}"
+  run "$UNRELATED" bash "${bundle_dir}/${builder_rel}" --language=python --target=cursor --event=PostToolUse --dry-run "--repo-root=${MIN}"
   assert_builder_ok "${label} builder: spaced minimal checkout" "$MIN"
 done
 

@@ -34,46 +34,56 @@ d = tomllib.load(open(sys.argv[1], "rb"))
 print(sum(len(v) for v in d.get("hooks", {}).values()))' "$1"
 }
 
-for lang in common golang python rust typescript web; do
-  want_some=true
-  [[ "$lang" == "common" ]] && want_some=false
+# Minimal source tree for command-free and malformed inputs.
+MIN="${SCRATCH}/min"
+mkdir -p "${MIN}/ycc/rules/python" \
+  "${MIN}/ycc/skills/_shared/references" "${MIN}/ycc/skills/hooks-workflow/references"
+cp "${REPO_ROOT}/ycc/skills/_shared/references/target-capability-matrix.md" \
+  "${MIN}/ycc/skills/_shared/references/"
+cp -R "${REPO_ROOT}/ycc/skills/hooks-workflow/references/templates" \
+  "${MIN}/ycc/skills/hooks-workflow/references/templates"
 
-  if build "$REPO_ROOT" "$lang" claude && n="$(count_claude "${SCRATCH}/out" 2>/dev/null)"; then
-    if [[ "$want_some" == "false" || "$n" -gt 0 ]]; then
+mkdir -p "${MIN}/ycc/rules/empty"
+printf '# No commands\n' >"${MIN}/ycc/rules/empty/hooks.md"
+
+rc=0
+build "$REPO_ROOT" common claude || rc=$?
+if [[ "$rc" -eq 2 ]] && grep -qF 'unknown language "common"' "${SCRATCH}/err"; then
+  pass "common is no longer a hook language"
+else
+  fail "expected unknown language for common"
+fi
+
+for lang in empty golang python rust typescript web; do
+  root="$REPO_ROOT"
+  [[ "$lang" == "empty" ]] && root="$MIN"
+
+  if build "$root" "$lang" claude && n="$(count_claude "${SCRATCH}/out" 2>/dev/null)"; then
+    if [[ ( "$lang" == "empty" && "$n" -eq 0 ) || ( "$lang" != "empty" && "$n" -gt 0 ) ]]; then
       pass "$lang/claude: valid JSON with $n hook command(s)"
     else
-      fail "$lang/claude: valid JSON but no hook commands"
+      fail "$lang/claude: valid JSON but unexpected hook count $n"
     fi
   else
     fail "$lang/claude: build failed or output is not valid JSON: $(head -c 300 "${SCRATCH}/out" "${SCRATCH}/err" | tr '\n' ' ')"
   fi
 
-  if build "$REPO_ROOT" "$lang" codex && n="$(count_codex "${SCRATCH}/out" 2>/dev/null)"; then
-    if [[ "$want_some" == "false" || "$n" -gt 0 ]]; then
+  if build "$root" "$lang" codex && n="$(count_codex "${SCRATCH}/out" 2>/dev/null)"; then
+    if [[ ( "$lang" == "empty" && "$n" -eq 0 ) || ( "$lang" != "empty" && "$n" -gt 0 ) ]]; then
       pass "$lang/codex: valid TOML with $n hook command(s)"
     else
-      fail "$lang/codex: valid TOML but no hook commands"
+      fail "$lang/codex: valid TOML but unexpected hook count $n"
     fi
   else
     fail "$lang/codex: build failed or output is not valid TOML: $(head -c 300 "${SCRATCH}/out" "${SCRATCH}/err" | tr '\n' ' ')"
   fi
 
-  if build "$REPO_ROOT" "$lang" cursor && grep -qF "<!-- Event: PostToolUse -->" "${SCRATCH}/out"; then
+  if build "$root" "$lang" cursor && grep -qF "<!-- Event: PostToolUse -->" "${SCRATCH}/out"; then
     pass "$lang/cursor: advisory output"
   else
     fail "$lang/cursor: missing advisory output"
   fi
 done
-
-# Malformed inputs: copy the minimal source tree and break python/hooks.md.
-MIN="${SCRATCH}/min"
-mkdir -p "${MIN}/ycc/rules/common" "${MIN}/ycc/rules/python" \
-  "${MIN}/ycc/skills/_shared/references" "${MIN}/ycc/skills/hooks-workflow/references"
-cp "${REPO_ROOT}/ycc/rules/common/hooks.md" "${MIN}/ycc/rules/common/hooks.md"
-cp "${REPO_ROOT}/ycc/skills/_shared/references/target-capability-matrix.md" \
-  "${MIN}/ycc/skills/_shared/references/"
-cp -R "${REPO_ROOT}/ycc/skills/hooks-workflow/references/templates" \
-  "${MIN}/ycc/skills/hooks-workflow/references/templates"
 
 expect_exit2() { # <label> <hooks.md body>
   printf '%s\n' "$2" >"${MIN}/ycc/rules/python/hooks.md"
