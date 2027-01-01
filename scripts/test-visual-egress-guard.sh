@@ -4,6 +4,8 @@ set -euo pipefail
 guard="$(cd "$(dirname "$0")/.." && pwd)/ycc/skills/_shared/scripts/visual-egress-guard.sh"
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
+while IFS= read -r git_var; do unset "$git_var"; done < <(git rev-parse --local-env-vars)
+export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null
 cd "$tmp"
 git init -q
 echo "clean payload" > payload.mdx
