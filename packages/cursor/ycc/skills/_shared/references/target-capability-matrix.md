@@ -62,7 +62,7 @@ Follow these rules exactly or the parser will misread cells:
 
 ## Native vs install.sh Fallback
 
-Packaging status as of v6.3.0 (2026-11-05). This descriptive companion separates shipping native packages
+This descriptive companion separates shipping native packages
 from installer-managed artifacts and gated work in `ycc/settings/packages.json`.
 `listed: false` packages are not published catalog entries; generated trees and successful spikes
 alone do not make them shipping user install paths. This does not revise the capability verdicts above.
@@ -71,16 +71,16 @@ alone do not make them shipping user install paths. This does not revise the cap
 | ------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
 | Claude        | `ycc@ycc`, `ycc-mcp@ycc`, `ycc-hooks@ycc` (2.1.300+), `ycc-all@ycc`; `status-bar@ycc-mods`                                                    | Installs the native plugins via `claude plugin` (`mcp`/`hooks` at project scope by default, user scope with `--global`); rules, settings, statusline                                                                                                                                                                        | `ycc-agents@ycc` in v7.0.0                                                                                                          |
 | Cursor        | `ycc`, `ycc-rules`, `ycc-mcp`, `ycc-hooks` via the root `.cursor-plugin/marketplace.json` (interactive `/plugins`); hooks `sessionStart` only | Registers the marketplace and prints the `/plugins` step; `cli-config.json` settings (`--global`)                                                                                                                                                                                                                           | None                                                                                                                                |
-| Codex         | `ycc@ycc`, `ycc-mcp@ycc` via the root `.agents/plugins/marketplace.json`                                                                      | Installs both via `codex plugin add` (codex 0.160+ required); agent TOMLs, `AGENTS.md`, `config.toml`                                                                                                                                                                                                                       | `ycc-hooks` excluded (YAN-1149)                                                                                                     |
+| Codex         | `ycc@ycc`, `ycc-mcp@ycc` via the root `.agents/plugins/marketplace.json`                                                                      | Installs both via `codex plugin add` (codex 0.160+ required); agent TOMLs, `AGENTS.md`, `config.toml`                                                                                                                                                                                                                       | `ycc-hooks` excluded                                                                                                                |
 | opencode      | `@yandy-r/ycc-opencode` npm V2 plugin (opencode `>=2.0.30`), not catalog-listed                                                               | Writes its `plugins` entry (local: `file://` checkout; repo: pinned release); `opencode.json` settings, `AGENTS.md` link                                                                                                                                                                                                    | None                                                                                                                                |
 | `agents`      | None                                                                                                                                          | Skills and `ycc-shared` copied into `~/.agents/`                                                                                                                                                                                                                                                                            | None planned                                                                                                                        |
 | `omp`         | `ycc@ycc`, `ycc-mcp@ycc`, `ycc-rules@ycc` via the root `.omp-plugin/marketplace.json` (omp `>=18.12.2`)                                       | `install.sh --target omp`: local export (`--mode local`) or the repository catalog (`--mode repo`) installed through `omp plugin` (user or project scope); opt-in `--rules` (`AGENTS.md`) and `--settings` (`config.yml`), user scope only                                                                                  | `ycc-hooks` and `ycc-all` excluded (herdr: `herdr integration install omp`)                                                         |
-| `pi`          | None                                                                                                                                          | None                                                                                                                                                                                                                                                                                                                        | `ycc`, `ycc-mcp`, `ycc-rules` deferred to v6.3.0 (ADR 0003, pi `>=1.2.0`); `ycc-hooks` and `ycc-all` excluded                       |
+| `pi`          | None                                                                                                                                          | None                                                                                                                                                                                                                                                                                                                        | `ycc`, `ycc-mcp`, `ycc-rules` unlisted (ADR 0003); `ycc-hooks` and `ycc-all` excluded                                               |
 | `antigravity` | None (Antigravity publishes no marketplace format)                                                                                            | `install.sh --target antigravity`: the generated `ycc`, `ycc-mcp` and `ycc-rules` plugins via `agy plugin install <path>`, or owned copies in `~/.gemini/config/plugins/` without `agy`; opt-in `--rules` (`~/.gemini/config/AGENTS.md`); global scope only                                                                 | `ycc-hooks` and `ycc-all` not modeled (Claude-specific hooks; no plugin dependencies)                                               |
 | `muse`        | None (Muse reads only `.agents/plugins/marketplace.json`, the Codex catalog here)                                                             | `install.sh --target muse`: owned copies of the generated `ycc` (claude-compatible manifest), `ycc-mcp` and `ycc-rules` (native manifest) in `~/.local/share/ycc/muse/`, registered with `muse plugins install` (user scope, or project scope with `--project`) and approved; opt-in `--rules` (`~/.config/muse/AGENTS.md`) | `ycc-hooks` excluded (no `WorktreeCreate` event); `ycc-rules` ships rules as skills (no plugin rules family); `ycc-all` not modeled |
 
 Native dependency resolution is a Claude platform feature, not a cross-runtime guarantee.
-The Claude `ycc-all` meta plugin's automatic dependency install was verified on Claude Code 2.1.301 and in the v6.0.0 maintainer clean-host verification; Cursor and Codex have no
+The Claude `ycc-all` meta plugin's automatic dependency install was verified on Claude Code 2.1.301; Cursor and Codex have no
 dependency field, and the `agents` target is a directory convention, not a package system.
 Claude rules, settings, and statusline stay on `install.sh`.
 
@@ -93,29 +93,20 @@ The recommendation in `docs/research/ystack/recommendation.md` is qualified by
   the qualified `ycc-agents:` namespace is deferred to v7.0.0.
 - `codex-marketplace.md`: native catalog discovery is verified on 0.161.0, but `WorktreeCreate`
   is dropped and trusted plugin hook dispatch is unverified. Hooks remain excluded.
-- `cursor-plugin.md`: user-scope GitHub marketplace registration is verified; interactive
-  install was verified in the v6.0.0 maintainer release verification (YAN-1141). YAN-1132
-  generates the native packages with a tested Cursor floor of 3.24.12, listed in the root marketplace.
+- `cursor-plugin.md`: user-scope GitHub marketplace registration and interactive install are
+  verified. The root marketplace lists the native packages. The tested Cursor floor is 3.24.12.
   Native hooks are limited to `sessionStart`; do not infer `WorktreeCreate` or other Claude hook parity.
 - `opencode-config-hook.md`: V2 registrations and context-hook instructions were verified on
-  v2.0.29, not the V1 config-hook approach. Since YAN-1973 the `@yandy-r/ycc-opencode` npm
+  v2.0.29, not the V1 config-hook approach. The `@yandy-r/ycc-opencode` npm
   plugin is the only opencode install route; `install.sh` writes its `plugins` entry.
-- `omp-runtime-contract.md`: tested on omp 18.12.2 (supported floor `>=18.12.2`). OMP gets a
-  dedicated generated `.omp-plugin/` tree; shell hooks, `hooks.json`, and `WorktreeCreate` never
-  run, and `ycc-all` is omitted because OMP ignores plugin dependencies. See ADR 0002. The
-  opt-in harness installs a generated export of `ycc` (its catalog includes unlisted rows) from
-  a local pinned fixture on omp 18.12.3 (YAN-1171). `install.sh install --target omp` installs the
-  same export, now `ycc`, `ycc-mcp` and `ycc-rules`, from a checkout through `omp plugin`
-  (YAN-1172, YAN-1173, YAN-1175). Since YAN-1180 the three rows are listed and the repository
-  publishes the root `.omp-plugin/marketplace.json`.
-  YAN-1174: ycc ships no OMP hooks; herdr reporting is herdr's own OMP integration.
+- `omp-runtime-contract.md`: tested on omp 18.12.2 (supported floor `>=18.12.2`). The root
+  `.omp-plugin/marketplace.json` lists `ycc`, `ycc-mcp` and `ycc-rules`. The checkout installer
+  uses `omp plugin`. OMP ignores plugin dependencies, so ycc omits `ycc-all`. Shell hooks,
+  `hooks.json` and `WorktreeCreate` never run. Herdr provides its own integration. See ADR 0002.
 - `pi-runtime-contract.md`: tested on Pi (`@earendil-works/pi-coding-agent`) 1.5.0 and 1.2.0;
-  supported floor `>=1.2.0`, recommended 1.5.0. Pi gets a generated `packages/pi/` tree
-  (YAN-1188) installed by absolute path with `pi install`; there is no catalog. Pi has no
-  built-in subagents, no shell hooks or `hooks.json`, no `WorktreeCreate` event, and no approval
-  modes, and a Pi package cannot depend on another, so `ycc-all` is omitted. See ADR 0003. The Pi
-  skills generator (YAN-1184) writes `packages/pi/ycc/skills`, but no package manifest or
-  installer ships yet, so every `pi` cell above is `unsupported`.
+  supported floor `>=1.2.0`, recommended 1.5.0. The generator writes
+  `packages/pi/ycc/skills`. There is no package manifest, installer or catalog, so all Pi cells
+  are `unsupported`. Pi packages cannot depend on each other, so ycc omits `ycc-all`. See ADR 0003.
 - `antigravity-runtime-contract.md`: desk research against the official Antigravity docs, not yet
   run against a live `agy`. The App, IDE and CLI share `~/.gemini/config/`; ycc generates
   `packages/antigravity/{ycc,ycc-mcp,ycc-rules}` (root `plugin.json`) and installs them globally.
@@ -163,7 +154,7 @@ Agents from `ycc/agents/` are generated under `packages/cursor/ycc/agents/`.
 Install the `ycc` package from the `ycc` marketplace in Cursor's `/plugins` to
 use them. The installer does not copy agents to `~/.cursor/agents/`.
 
-Shell scope is not enforced (YAN-1276): Cursor subagent frontmatter
+Shell scope is not enforced: Cursor subagent frontmatter
 documents only `name`, `description`, `model`, `readonly` and `is_background`, so the copied
 `Bash(<prefix>:*)` entries in `tools:` are not a documented grant, and `readonly` cannot
 express "these validation commands only". Cursor's `beforeShellExecution` / `preToolUse` hook
@@ -173,15 +164,15 @@ allowlist as prompt instructions only. Sources: cursor.com/docs/subagents, curso
 
 **AGENTS:codex**
 Agents are emitted as custom-agent TOMLs (`name`, `description`, `developer_instructions`)
-and installed under `~/.codex/agents/`. Shell scope is not enforced (YAN-1276): a custom agent
+and installed under `~/.codex/agents/`. Shell scope is not enforced: a custom agent
 can only switch off whole capabilities (`features.shell_tool`, `apps`, `plugins`, `memories`,
 `request_permissions_tool`); `sandbox_mode`, `approval_policy` and command rules come from the
 parent session (codex-rs `core/src/agent/role.rs`, rust-v0.164.0). Prefix rules
 (`rules/*.rules`) apply per config layer, never per agent. The restricted fixers need their
 validation commands, so the shell stays on and the allowlist is a prompt instruction only.
 Codex 0.175.0 passes a spawned custom agent's TOML `name` as `agent_type` in `PreToolUse`
-input, and a hook deny blocks its shell call (verified live, YAN-1579). ycc still ships no
-Codex scope hook: plugin hooks run only after each user trusts them (YAN-1149), and only the
+input, and a hook deny blocks its shell call. ycc still ships no
+Codex scope hook: plugin hooks run only after each user trusts them, and only the
 `exec_command` path was verified, so enforcement stays documented-only
 (`docs/internal/spikes/codex-agent-scope-hook.md`).
 Sources: learn.chatgpt.com/docs/agent-configuration/subagents, `.../rules`, `.../hooks`.
@@ -199,7 +190,7 @@ Same constraint as HOOKS.PreToolUse:cursor. Stop hook guidance is rule-embedded 
 
 **HOOKS.PreToolUse:codex**
 Codex runs `PreToolUse` hooks: on 0.175.0 a user-level hook received the event and its
-deny blocked a shell call (YAN-1579), and plugin hooks need per-user trust (YAN-1149).
+deny blocked a shell call, and plugin hooks need per-user trust.
 ycc ships no Codex hooks (`ycc-hooks` is excluded), so this stays `unsupported` for ycc.
 
 **HOOKS.PostToolUse:codex**
@@ -371,14 +362,13 @@ Partial: `scripts/generate_omp_skills.py` generates every skill under `packages/
 and it loads via `omp --plugin-dir`. Skills run as `/skill:<name>`, and `disable-model-invocation`
 maps natively. `${CLAUDE_PLUGIN_ROOT}` and `_shared` paths become `skill://` URLs, and `_shared`
 ships once as the hidden `ycc-shared` skill. `/ycc:<name>` becomes `/skill:<name>`. The tree ships
-in the generated `ycc` package (YAN-1171), listed in the root `.omp-plugin/marketplace.json` since
-YAN-1180; `install.sh install --target omp` also installs it from a checkout (see INSTALL_PATH:omp). Workflow semantics (YAN-1170):
+in the generated `ycc` package, listed in the root `.omp-plugin/marketplace.json`; `install.sh install --target omp` also installs it from a checkout (see INSTALL_PATH:omp). Workflow semantics:
 repo-local worktrees under `.omp/worktrees` (see WORKTREE:omp); fan-out uses one `task` batch and
 calls `wait` until every owned job settles, because `-p`/JSON runs exit and drop pending async
 results; `ask` exists only in the TUI and `--mode rpc-ui`, so `-p`, `--mode json`, `--mode rpc`
 and subagents take each skill's declared default from `question-policy.md`; `--team` is
 unsupported and fails closed. Per-skill status: `docs/internal/omp-workflow-semantics.md`.
-Coexistence (YAN-1176): OMP also reads `~/.agents/skills` by default and lists a differing
+Coexistence: OMP also reads `~/.agents/skills` by default and lists a differing
 same-name copy as `agents/<name>`. The default-on `dedupe` step of `install.sh install --target
 omp` adds hash-owned `agents/<name>`, `codex/<name>` and `opencode/<name>` entries for
 ycc-installed skills to the user `<agentDir>/config.yml` `skills.ignoredSkills` (never project
@@ -402,8 +392,8 @@ commands (such as `/init`) shadow them. Generation fails on names OMP cannot dis
 names, a `ycc` namespace or `ycc:<name>` equal to an OMP built-in name or alias (the set is pinned
 from omp 18.12.3), empty descriptions, non-string hints and a non-boolean `user-invocable`.
 `/skill:<name>` is an alternative when `skills.enableSkillCommands` is on (the default). The
-generated root carries both manifests (YAN-1171); a checkout installs it with `install.sh install
---target omp`, and since YAN-1180 the repository publishes the root `.omp-plugin/marketplace.json`
+generated root carries both manifests; a checkout installs it with `install.sh install
+--target omp`, and the repository publishes the root `.omp-plugin/marketplace.json`
 catalog listing it (see INSTALL_PATH:omp).
 Source: spike §3.
 
@@ -420,7 +410,7 @@ tool: OMP mounts every MCP tool in every agent. Models map to roles from `ycc/se
 can set (opt-in). `color` is dropped. Generation fails on any
 other key, tool or model. It also fails on OMP's reserved session names (`main`, `sub`) and on
 names that would shadow OMP's bundled agents (`task`, `sonic`, `scout`, `reviewer`,
-`security-reviewer`, `seance`). Agent tool scope is enforced (YAN-1250): the generator renders each
+`security-reviewer`, `seance`). Agent tool scope is enforced: the generator renders each
 agent's `Bash(<prefix>:*)` prefixes and `mcp__*` tools once, into
 `packages/omp/ycc/extensions/agent-scopes.json`, and the scope guard extension beside it
 (`extensions/scope-guard.ts`, declared in the package's `package.json` `omp.extensions`) reads that
@@ -443,10 +433,10 @@ loads extensions at session start, so a running session needs a restart. Verifie
 18.12.5 (`ctx.agent` since 18.12.2) with a scripted model provider. OMP drops
 agent `model:` only for Claude-dialect roots (a `.claude-plugin/plugin.json` without an
 `.omp-plugin/plugin.json`). The generated `packages/omp/ycc` root ships `.omp-plugin/plugin.json`,
-so it keeps agent `model:` both under `--plugin-dir` and as a marketplace install (YAN-1171).
+so it keeps agent `model:` both under `--plugin-dir` and as a marketplace install.
 Delegation: OMP `task` runs agents in the background
 when `async.enabled` is set and inline otherwise; worktree isolation is the per-call `isolated`
-flag (`task.isolation.enabled`, default off). Since YAN-1170 the generated dispatch reference
+flag (`task.isolation.enabled`, default off). The generated dispatch reference
 uses the `task({context, tasks: [...]})` batch shape (`agent`, not `subagent_type`), never sets
 `isolated` for ycc fan-out, calls `wait` before yielding, and reads `agent://<id>` when an inline
 summary is truncated at 5000 chars. Subagents have no `ask` tool and return choices to the
@@ -458,7 +448,7 @@ Source: ADR 0002.
 Unsupported. OMP never runs shell hooks or `hooks/hooks.json`; hooks load only as TypeScript
 `ExtensionAPI` factories (`pi.on` events such as `tool_call`, `tool_result`, `session_stop`).
 ycc ships no OMP hooks; herdr session reporting is herdr's own integration (`herdr integration install omp`)
-and `WorktreeCreate` has no OMP event (YAN-1174). The one ycc OMP extension is the agent scope guard
+and `WorktreeCreate` has no OMP event. The one ycc OMP extension is the agent scope guard
 (`tool_call`, see AGENTS:omp); it ports no Claude hook. Source: ADR 0002; spike §2.4.
 
 **HOOKS.PostToolUse:omp**
@@ -474,10 +464,9 @@ placeholders). `install.sh install --target omp` installs it as
 `ycc-mcp@ycc` with `ycc@ycc` (see INSTALL_PATH:omp). OMP's plugin MCP loader reads it natively,
 names servers `ycc-mcp:<server>`, and expands `${VAR}` in `env`, `url` and `headers` at load
 (unset variables arrive literally). The generator would add `?ycc-server=<name>` to the URL of a
-later http/sse server whose connection equals an earlier one (YAN-1291), so both could load with
+later http/sse server whose connection equals an earlier one, so both could load with
 their own OAuth logins; the current source has no such duplicates, so the generated `.mcp.json`
-equals the source byte-for-byte. Listed in the root OMP catalog
-since YAN-1180, after the YAN-1178 live acceptance on the real tree. Gaps:
+equals the source byte-for-byte. Listed in the root OMP catalog. Gaps:
 `ycc-mcp:playwright` is dropped while `browser.enabled` is on; plugin timeouts below 1000 ms are
 ignored; per-server disable is the user `disabledServers` list, and `plugin-overrides.json` does
 not hide plugin MCP; with `enabledProviders` including `claude`, equivalent `~/.claude.json`
@@ -490,7 +479,7 @@ live acceptance on Linux x86_64 only. `scripts/generate_omp_packages.py` builds 
 `packages/omp/ycc-mcp/` and `packages/omp/ycc-rules/` with `.omp-plugin/plugin.json`,
 `.claude-plugin/plugin.json` and `package.json` at the lockstep version, and the root
 `.omp-plugin/marketplace.json` (relative `./packages/omp/<package>` sources) listing every row
-`listed` in `ycc/settings/packages.json`: `ycc`, `ycc-mcp` and `ycc-rules` since YAN-1180. So
+`listed` in `ycc/settings/packages.json`: `ycc`, `ycc-mcp` and `ycc-rules`. So
 `omp plugin marketplace add https://github.com/yandy-r/ystack.git` then
 `omp plugin install ycc@ycc` works without a checkout. `scripts/omp_install.py` either exports
 the packages to `${XDG_DATA_HOME:-~/.local/share}/ycc/omp-marketplace` (`--mode local`, the
@@ -510,7 +499,7 @@ single-model subagents, while `@slow`/`@task` subagents retry along the role's c
 win). Both are user scope only: `--project` with either is rejected. The default-on `dedupe` step
 writes the user `config.yml` `skills.ignoredSkills` (see SKILLS:omp), also with `--project`;
 `remove --project` also deletes the empty `.omp/plugins/` files omp leaves. OMP has no trust
-prompt: installed plugin code runs in-process with full user privileges. Platforms (YAN-1556):
+prompt: installed plugin code runs in-process with full user privileges. Platforms:
 live acceptance covers Linux x86_64 only; macOS, Linux arm64/musl and WSL 2 are expected but
 unverified, and native Windows (including Git Bash/MSYS) is unsupported: `install.sh` and the OMP
 harnesses are Bash and use Bash 4+ features, `--rules` needs a symlink, and no Windows host has
@@ -540,9 +529,8 @@ Unsupported. The Claude Code mod API differs from OMP's `ExtensionAPI`; the stat
 not ported. Source: ADR 0002.
 
 **SKILLS:pi**
-Unsupported today: `scripts/generate_pi_skills.py` (YAN-1184) generates every skill and `_shared`
-under `packages/pi/ycc/skills`, but nothing installs it until YAN-1188 adds
-`packages/pi/ycc/package.json`; this cell flips to `partial` in that PR. Pi discovers
+Unsupported. `scripts/generate_pi_skills.py` generates every skill and `_shared` under
+`packages/pi/ycc/skills` without an installable package. Pi discovers
 `skills/<name>/SKILL.md` natively as `/skill:<name>`, and `disable-model-invocation` maps natively.
 Pi leaves `${CLAUDE_PLUGIN_ROOT}`, `/ycc:<name>` and body `$ARGUMENTS` literal, so the generator
 rewrites plugin-root and `_shared` paths to skill-directory-relative `../<path>`, maps `/ycc:`
@@ -550,24 +538,19 @@ references and Claude file-tool names, and prefixes skills that use `$ARGUMENTS`
 it is the text Pi appends after the skill block. `_shared/` has no `SKILL.md`, so Pi does not
 discover it as a skill (checked against the Pi 1.5.0 loader). Floor pi `>=1.2.0`. Coexistence: Pi
 discovers `~/.agents/skills` by default, so copies from the `agents` target load unadapted and
-outrank a package skill of the same name (no namespacing, spike §1.5); YAN-1193 adds owned
-`-~/.agents/skills/<n>/SKILL.md` dedupe overrides. Source: ADR 0003; spike §1.5, §3.
+outrank a package skill of the same name (no namespacing, spike §1.5). Source: ADR 0003; spike §1.5, §3.
 
 **COMMANDS:pi**
-Unsupported today: ycc ships no Pi commands. Planned `partial` (YAN-1185): public entrypoints are
-`ycc:<name>` extension commands that call `sendUserMessage("/skill:<name> …", {expandPromptTemplates: true})`,
-because a prompt template that emits `/skill:x` is not expanded again. Source: ADR 0003 decision 2.
+Unsupported today: ycc ships no Pi commands. Pi does not expand a second
+`/skill:x` emitted by a prompt template. Source: ADR 0003 decision 2.
 
 **AGENTS:pi**
-Unsupported today: Pi has no built-in subagents and ycc ships no Pi agents. Planned `partial`
-(YAN-1186): a ycc `subagent` extension tool loads the generated agent definitions from the package,
-maps Claude tool names and models, and spawns child `pi --mode json -p --no-session` runs with depth
-and concurrency limits. A verbatim ycc agent fails on Pi. Source: ADR 0003 decision 3; spike §2.7.
+Unsupported today: Pi has no built-in subagents and ycc ships no Pi agents.
+A verbatim ycc agent fails on Pi. Source: ADR 0003 decision 3; spike §2.7.
 
 **HOOKS.PreToolUse:pi**
 Unsupported. Pi never runs shell hooks or `hooks/hooks.json`; the closest surface is a TypeScript
-extension `tool_call` handler, and `ycc-hooks` is excluded on Pi, so ycc ships no hook port (YAN-1191).
-The ADR 0003 planned verdict is `partial` only for TypeScript handlers, never for shell hooks.
+extension `tool_call` handler, and `ycc-hooks` is excluded on Pi, so ycc ships no hook port.
 Source: ADR 0003 decision 5; spike §3.
 
 **HOOKS.PostToolUse:pi**
@@ -578,20 +561,17 @@ Same constraint as HOOKS.PreToolUse:pi. The closest Pi events are `agent_settled
 `agent_before_settle`.
 
 **MCP:pi**
-Unsupported today: ycc ships no Pi MCP package. Planned `partial` (YAN-1190): Pi never reads
-`mcp.json` from a package, so `ycc-mcp` becomes a registrar extension calling `pi.registerMcpServer`
-(a same-name user `mcp.json` entry wins), with an opt-in `install.sh --mcp` merge into
-`<agentDir>/mcp.json` as the fallback. Tools are named `mcp__<server>__<tool>` and SSE is rejected.
+Unsupported today: ycc ships no Pi MCP package. Pi does not read `mcp.json` from
+a package. A same-name user `mcp.json` entry takes precedence. Tools use
+`mcp__<server>__<tool>`, and Pi rejects SSE.
 Source: ADR 0003 decision 4; spike §2.5.
 
 **INSTALL_PATH:pi**
-Unsupported today: no installable Pi package (`packages/pi/*/package.json`, written by the
-YAN-1188 generator) and no `install.sh --target pi` exist. Skills generated earlier under
-`packages/pi/ycc/skills` (YAN-1184) do not count. `scripts/validate_capability_matrix.py` and the
+Unsupported. There is no `packages/pi/*/package.json` or `install.sh --target pi`.
+Generated skills alone do not qualify. `scripts/validate_capability_matrix.py` and the
 `PI1` audit fail if an installable package exists while this cell is `unsupported`, and fail if any
-`pi` cell claims support or any `pi` package row is `included` without one. Planned `partial`
-(YAN-1188, YAN-1189): `pi install <abs path>` at user scope or `pi install -l --approve <dir>` at
-project scope, with no catalog. Floor pi `>=1.2.0`, recommended 1.5.0. Installed extensions are
+`pi` cell claims support or any `pi` package row is `included` without one.
+Floor pi `>=1.2.0`, recommended 1.5.0. Installed extensions are
 full-trust code with no sandbox. Source: ADR 0003 decisions 1, 7, 8.
 
 **DANGEROUS_MODE:pi**
@@ -600,9 +580,7 @@ call"), so there is no `--dangerously-skip-permissions` analogue to emit; an ext
 gate is the only way to add approvals. Source: ADR 0003 decision 6; spike §2.6.
 
 **WORKTREE:pi**
-Unsupported today: no ycc skill tree ships on Pi, and Pi has no `WorktreeCreate` event or
-worktree API. Planned `partial` (YAN-1187): skills run `git worktree add` under `.pi/worktrees/`
-through `bash`, and subagent `cwd` points there. Source: ADR 0003; spike §2.4.
+Unsupported. Pi has no `WorktreeCreate` event or worktree API. Source: ADR 0003; spike §2.4.
 
 **MODS:pi**
 Unsupported by design. The Claude Code mod API differs from Pi's `ExtensionAPI`

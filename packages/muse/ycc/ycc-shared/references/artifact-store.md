@@ -2,7 +2,6 @@
 
 ## Contents
 
-- Status
 - Kinds
 - Planning skills
 - Implementation skills
@@ -30,20 +29,6 @@ Shared script:
 ```
 
 It sources `resolve-plans-dir.sh` from its own directory. Sourcing resolves from the current directory; an explicit `resolve_artifact_store <dir>` re-exports `PLANS_DIR` and `PLANS_ROOT` for that directory as well as the `ARTIFACT_*` variables.
-
-## Status
-
-Planning artifacts default to Linear storage. Local mode keeps the existing local paths; see Store resolution for opting out.
-
-| Piece                                       | Issue    | State      |
-| ------------------------------------------- | -------- | ---------- |
-| `resolve-artifact-store.sh`                 | YAN-1153 | Shipped    |
-| This reference                              | YAN-1152 | Shipped    |
-| Planning skills and validators              | YAN-1154 | Migrated   |
-| Implementation skills and validators        | YAN-1155 | Migrated   |
-| Review and report skills                    | YAN-1156 | Migrated   |
-| Generators, capability matrix, `ycc:init`   | YAN-1157 | Shipped    |
-| Existing `docs/plans` and `docs/prps` trees | YAN-1158 | On request |
 
 ## Kinds
 
