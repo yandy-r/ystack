@@ -1,4 +1,4 @@
-name: Publish experimental opencode package
+name: Publish opencode package
 
 # Only a maintainer-pushed product tag can publish; never branches, PRs, or a manual run.
 # Protect v* tag creation and the release environment with maintainer-only approval.
