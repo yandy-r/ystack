@@ -56,6 +56,8 @@ them, and STOP on any mismatch:
 This trusts only code already merged to the canonical `main`. A pull-request branch, a
 clone whose `origin` is a fork, a local commit or a local edit fails the check.
 
+Preflight, version bumping and draft notes source `scripts/resolve-repo-root.sh` to locate the checkout.
+
 Run `ycc/skills/bundle-release/scripts/preflight.sh`. On non-zero
 exit, STOP and surface the full stderr output to the user. Do not proceed.
 
