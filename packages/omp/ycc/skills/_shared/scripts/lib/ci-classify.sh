@@ -104,3 +104,105 @@ is_fixable_category() {
     *) return 1 ;;
   esac
 }
+
+# Finish a failed run using the shared monitor log helpers. Release callers
+# append tag, workflow file and repository. Only a handoff retains the excerpt.
+# Exits 10 (recurrence), 11 (non-fixable), 20 (handoff) or 21 (rerun).
+handle_ci_failure() {
+  local run_id="$1" workflow_name="$2" log_file="$3" ts="$4" iteration="$5"
+  local subject="$6" push_count="$7" max_same_failure="$8"
+  local tag="${9:-}" workflow_file="${10:-}" repo="${11:-}"
+  local monitor=ci-monitor run_prefix=""
+  if [[ -n "$tag" ]]; then
+    monitor=release-ci-monitor
+    run_prefix="release "
+  fi
+
+  local tmpfile
+  tmpfile="$(mktemp /tmp/${monitor}-logs.XXXXXX)"
+  local repo_arg=()
+  [[ -n "$repo" ]] && repo_arg=(--repo "$repo")
+  gh run view "${repo_arg[@]}" "$run_id" --log-failed > "$tmpfile" 2>/dev/null || true
+
+  local log_content
+  log_content="$(cat "$tmpfile")"
+
+  local step_name sig
+  step_name="$(extract_step_name "$log_content")"
+  sig="$(compute_signature "$workflow_name" "$step_name")"
+
+  # Recurrence takes precedence over classification and retry.
+  local prior_count
+  prior_count="$(count_log_signature "$log_file" "$sig")"
+  if [[ $(( prior_count + 1 )) -ge "$max_same_failure" ]]; then
+    log_jsonl "$log_file" "$ts" "$iteration" "$subject" "$run_id" "$workflow_name" "failure" "" "bail-recurrence" "$push_count" "$sig"
+    printf 'RESULT=bail-recurrence\n'
+    rm -f "$tmpfile"
+    exit 10
+  fi
+
+  local category
+  category="$(classify_failure "$log_content")"
+
+  if [[ "$category" == "flake-suspected" ]]; then
+    local rerun_count
+    rerun_count="$(grep "\"action\":\"rerun\"" "$log_file" 2>/dev/null | grep -c "\"signature\":\"${sig}\"" 2>/dev/null || true)"
+    rerun_count="${rerun_count:-0}"
+    if [[ "$rerun_count" -eq 0 ]]; then
+      log_jsonl "$log_file" "$ts" "$iteration" "$subject" "$run_id" "$workflow_name" "failure" "$category" "rerun" "$push_count" "$sig"
+      gh run rerun "${repo_arg[@]}" --failed "$run_id" >/dev/null 2>&1 || true
+      printf '%s.sh: Flaky failure suspected; retried %srun %s.\n' "$monitor" "$run_prefix" "$run_id" >&2
+      printf 'RESULT=rerun-pending\n'
+      printf 'REASON=flake-suspected (rerun triggered; sleep 30s then re-invoke)\n'
+      printf 'RUN_ID=%s\n' "$run_id"
+      printf 'WORKFLOW=%s\n' "$workflow_name"
+      printf 'CATEGORY=%s\n' "$category"
+      printf 'SIGNATURE=%s\n' "$sig"
+      rm -f "$tmpfile"
+      exit 21
+    else
+      log_jsonl "$log_file" "$ts" "$iteration" "$subject" "$run_id" "$workflow_name" "failure" "$category" "bail-nonfixable" "$push_count" "$sig"
+      printf 'RESULT=bail-nonfixable\n'
+      printf 'REASON=flake-suspected (already retried; manual investigation required)\n'
+      rm -f "$tmpfile"
+      exit 11
+    fi
+  fi
+
+  if ! is_fixable_category "$category"; then
+    log_jsonl "$log_file" "$ts" "$iteration" "$subject" "$run_id" "$workflow_name" "failure" "$category" "bail-nonfixable" "$push_count" "$sig"
+    printf 'RESULT=bail-nonfixable\n'
+    printf 'REASON=%s\n' "$category"
+    rm -f "$tmpfile"
+    exit 11
+  fi
+
+  # Fixable — emit handoff.
+  local job_name
+  job_name="$(gh run view "${repo_arg[@]}" "$run_id" --json jobs --jq '[.jobs[] | select(.conclusion=="failure")] | .[0].name // "unknown"' 2>/dev/null || printf 'unknown')"
+
+  local new_push_count
+  new_push_count="$(( push_count + 1 ))"
+  log_jsonl "$log_file" "$ts" "$iteration" "$subject" "$run_id" "$workflow_name" "failure" "$category" "handoff" "$new_push_count" "$sig"
+
+  printf 'RESULT=handoff\n'
+  printf 'RUN_ID=%s\n' "$run_id"
+  printf 'WORKFLOW=%s\n' "$workflow_name"
+  if [[ -n "$tag" ]]; then
+    printf 'WORKFLOW_FILE=%s\n' "$workflow_file"
+  fi
+  printf 'JOB=%s\n' "$job_name"
+  if [[ -n "$tag" ]]; then
+    printf 'STEP=%s\n' "$step_name"
+  fi
+  printf 'CATEGORY=%s\n' "$category"
+  printf 'SIGNATURE=%s\n' "$sig"
+  printf 'LOG_EXCERPT_FILE=%s\n' "$tmpfile"
+  if [[ -n "$tag" ]]; then
+    printf 'TAG=%s\n' "$tag"
+    printf 'REPO=%s\n' "$repo"
+  fi
+  printf 'SUGGESTED_COMMIT_TYPE=fix\n'
+  printf 'SUGGESTED_COMMIT_SCOPE=ci\n'
+  exit 20
+}
