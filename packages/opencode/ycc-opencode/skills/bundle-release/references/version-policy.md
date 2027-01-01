@@ -127,7 +127,7 @@ Use standard semver (`MAJOR.MINOR.PATCH`). Apply the first rule that matches:
 - Template refinement or whitespace/linter-only fix
 
 These rules apply to **feature sets**, not single commits. Several `feat` commits often
-build one feature; `.opencode-plugin/shared/scripts/release-feature-sets.sh` groups them by
+build one feature; `{{package-root}}/shared/scripts/release-feature-sets.sh` groups them by
 their `Feature-Set:` footer, else their scope. A set requires a minor only when it is
 complete and user-visible. A set still in progress, or hidden behind an off-by-default
 switch (see "Unfinished work" in `RELEASING.md`), ships in a patch, and its commits are
