@@ -197,9 +197,6 @@ for candidate in .markdownlint.json .markdownlint.jsonc .markdownlint.yaml .mark
     if file_exists "$candidate"; then has_existing_markdownlint_json=true; break; fi
 done
 
-has_existing_shellcheckrc=false
-file_exists ".shellcheckrc" && has_existing_shellcheckrc=true
-
 emit has_existing_prettierrc       "$has_existing_prettierrc"
 emit has_existing_biome_json       "$has_existing_biome_json"
 emit has_existing_golangci_yml     "$has_existing_golangci_yml"
@@ -207,7 +204,6 @@ emit has_existing_rustfmt_toml     "$has_existing_rustfmt_toml"
 emit has_existing_clippy_toml      "$has_existing_clippy_toml"
 emit has_existing_pyproject_ruff   "$has_existing_pyproject_ruff"
 emit has_existing_markdownlint_json "$has_existing_markdownlint_json"
-emit has_existing_shellcheckrc     "$has_existing_shellcheckrc"
 
 # ---------------------------------------------------------------------------
 # Hook + CI probes
