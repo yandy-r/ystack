@@ -52,8 +52,8 @@ Hard rules for this skill:
   127.0.0.1, ephemeral port). There is no hosted link and no shareable URL.
 - **Diffs are sourced through the shared collector**
   `${CLAUDE_PLUGIN_ROOT}/skills/_shared/scripts/visual-recap-collect.sh`, which uses
-  local git refs only — so it behaves identically against the public `github` remote and
-  the private Forgejo `origin` (no vendor PR API, no hardcoded host or trunk branch).
+  local Git refs only. It works with public and private remotes alike (for example,
+  `git.example.com`) without a vendor PR API or a hardcoded trunk branch.
 
 For the pinned `@agent-native/*` install, the localhost-bridge command surface,
 the hosted-only MCP connector, and the hosted-egress policy, read — do not duplicate —

@@ -5,10 +5,8 @@
 # Runs BEFORE any MDX/diff payload leaves the machine for a hosted service
 # (e.g. plan.agent-native.com). It enforces three independent gates:
 #   1. Secret/denylist scan of the payload (mirrors clean/validate-safety.sh).
-#   2. Public-remote check — refuses when the repo's resolved remote is the
-#      private Forgejo origin or any non-public host (never hardcodes a host
-#      beyond the public allowlist; the remote URL comes from `git remote
-#      get-url`).
+#   2. Public-remote check — refuses non-public Git remotes, including
+#      any additional private host configured via VISUAL_EGRESS_PRIVATE_HOST.
 #   3. Explicit consent — a consent token naming the destination host must be
 #      supplied before egress is permitted.
 #
@@ -79,15 +77,9 @@ declare -a PROTECTED=(
   "secrets.json"
 )
 
-# Non-public host detection. A host is treated as non-public (egress refused)
-# when it is the known-private Forgejo origin, sits on a private/tailnet TLD, is
-# a loopback/RFC1918 address, or is an unqualified single-label hostname. Any
-# other fully-qualified public host is allowed. This deliberately avoids
-# hardcoding a public vendor host: publicity is inferred, privacy is matched.
-#
-# The known-private host defaults to the Forgejo origin and may be overridden
-# via VISUAL_EGRESS_PRIVATE_HOST for other deployments.
-PRIVATE_HOST="${VISUAL_EGRESS_PRIVATE_HOST:-git.azules-celsius.ts.net}"
+# Optionally block one additional Git host by exact name. Private suffixes,
+# loopback, RFC1918 addresses and single-label hosts are always blocked.
+PRIVATE_HOST="${VISUAL_EGRESS_PRIVATE_HOST:-}"
 
 declare -a PRIVATE_SUFFIXES=(
   ".ts.net"
@@ -252,8 +244,7 @@ HOST="$(printf '%s' "$HOST" | tr '[:upper:]' '[:lower:]')"
 is_public_host() {
   local host="$1"
 
-  # Known-private origin.
-  [[ "$host" == "$PRIVATE_HOST" ]] && return 1
+  [[ -n "$PRIVATE_HOST" && "$host" == "$PRIVATE_HOST" ]] && return 1
 
   # Loopback / RFC1918 literals.
   case "$host" in
