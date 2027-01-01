@@ -203,24 +203,6 @@ resolve_plans_dir() {
   return 0
 }
 
-# Helper function to get the full path for a feature
-# Usage: get_feature_plan_dir "feature-name"
-get_feature_plan_dir() {
-  local feature_name="$1"
-
-  if [[ -z "$feature_name" ]]; then
-    _error "Feature name required"
-    return 1
-  fi
-
-  # Ensure PLANS_DIR is set
-  if [[ -z "${PLANS_DIR:-}" ]]; then
-    resolve_plans_dir
-  fi
-
-  echo "${PLANS_DIR}/${feature_name}"
-}
-
 # If script is executed directly (not sourced), run resolution and print result
 if [[ "${BASH_SOURCE[0]:-}" == "${0:-}" ]]; then
   # Running as script

@@ -94,12 +94,6 @@ fi
 if grep -qE '\([a-z0-9-]+\)' <<<"$SUBJECT"; then
     SCOPE=$(echo "$SUBJECT" | grep -oE '\([a-z0-9-]+\)' | tr -d '()')
     echo -e "${GREEN}✓ Scope '$SCOPE' is present${NC}"
-
-    # Check scope format (lowercase, alphanumeric + hyphens)
-    if ! grep -qE '^[a-z0-9-]+$' <<<"$SCOPE"; then
-        echo -e "${YELLOW}⚠ Warning: Scope should be lowercase alphanumeric with hyphens${NC}"
-        WARNINGS=$((WARNINGS + 1))
-    fi
 fi
 
 # Check for breaking change indicator (!)

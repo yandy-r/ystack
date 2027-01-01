@@ -6,7 +6,7 @@
 # remote git host (GitHub / Forgejo / Gitea / GitLab) routes through these
 # helpers so a single detection law governs the whole bundle.
 #
-# Provider values returned by forge_detect_provider:
+# Provider values supported by the helpers:
 #   github   — GitHub.com or GitHub Enterprise        → CLI: gh
 #   forgejo  — Forgejo instance (Gitea fork)          → CLI: tea
 #   gitea    — Gitea instance                          → CLI: tea
@@ -14,7 +14,7 @@
 #   unknown  — could not be determined                 → CLI: (none)
 #
 # `forgejo` and `gitea` are the same tooling family (both driven by `tea`);
-# they are distinguished only for accurate messaging. Treat them identically
+# local detection returns gitea for both. Treat them identically
 # for command selection — forge_cli maps both to `tea`.
 #
 # Contract: see _shared/references/forge-detection.md (single source of truth).
@@ -116,53 +116,14 @@ forge_host_in_tea() {
 }
 
 # ---------------------------------------------------------------------------
-# Optional network probe — distinguishes Forgejo from Gitea, and confirms a
-# gitea-family host when no local config exists. Best-effort; never required.
-# ---------------------------------------------------------------------------
-
-# forge_probe_gitea_family <host> — echo "forgejo" or "gitea" if the host serves
-# the Gitea REST API, else echo nothing and return 1. Hits /api/v1/version,
-# which is public on virtually all instances.
-forge_probe_gitea_family() {
-  local host="$1"
-  command -v curl >/dev/null 2>&1 || return 1
-  local body
-  body="$(curl -fsSL --max-time 5 "https://${host}/api/v1/version" 2>/dev/null)" || return 1
-  # The version endpoint returns {"version":"..."}. Forgejo advertises itself in
-  # the Server header; fall back to assuming gitea for the bare version payload.
-  case "$body" in
-    *version*)
-      local server
-      server="$(curl -fsSLI --max-time 5 "https://${host}/api/v1/version" 2>/dev/null | tr -d '\r')"
-      if grep -qi 'forgejo' <<<"$server"; then
-        printf 'forgejo'
-      else
-        printf 'gitea'
-      fi
-      return 0
-      ;;
-  esac
-  return 1
-}
-
-# ---------------------------------------------------------------------------
 # Provider detection
 # ---------------------------------------------------------------------------
 
-# forge_detect_provider [remote] [--probe]
+# forge_detect_provider [remote]
 #   Detect the forge provider for a remote (default origin).
-#   Pass --probe to allow the network /api/v1/version fallback (off by default
-#   so detection stays fast and offline-friendly).
-#   Echoes one of: github | forgejo | gitea | gitlab | unknown
+#   Echoes one of: github | gitea | gitlab | unknown
 forge_detect_provider() {
-  local remote="origin" probe="false"
-  local arg
-  for arg in "$@"; do
-    case "$arg" in
-      --probe) probe="true" ;;
-      *) remote="$arg" ;;
-    esac
-  done
+  local remote="${1:-origin}"
 
   local url host
   url="$(forge_remote_url "$remote")" || { printf 'unknown'; return 0; }
@@ -173,18 +134,9 @@ forge_detect_provider() {
   if forge_host_is_github "$host"; then printf 'github'; return 0; fi
   if forge_host_is_gitlab "$host"; then printf 'gitlab'; return 0; fi
   if forge_host_in_tea "$host"; then
-    if [[ "$probe" == "true" ]]; then
-      local fam
-      fam="$(forge_probe_gitea_family "$host")" && { printf '%s' "$fam"; return 0; }
-    fi
-    # tea is configured for this host but we can't tell Forgejo from Gitea
-    # offline — default to the generic family label.
+    # Local tea logins identify the family only.
     printf 'gitea'
     return 0
-  fi
-  if [[ "$probe" == "true" ]]; then
-    local fam
-    fam="$(forge_probe_gitea_family "$host")" && { printf '%s' "$fam"; return 0; }
   fi
   printf 'unknown'
 }
@@ -202,21 +154,6 @@ forge_cli() {
     gitlab) printf 'glab' ;;
     *) printf '' ;;
   esac
-}
-
-# forge_is_gitea_family <provider> — true for forgejo or gitea.
-forge_is_gitea_family() {
-  case "$1" in
-    forgejo|gitea) return 0 ;;
-    *) return 1 ;;
-  esac
-}
-
-# forge_cli_available <provider> — true if the provider's CLI is installed.
-forge_cli_available() {
-  local cli
-  cli="$(forge_cli "$1")"
-  [[ -n "$cli" ]] && command -v "$cli" >/dev/null 2>&1
 }
 
 # forge_auth_ok <provider> — true if the provider's CLI is authenticated.

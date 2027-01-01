@@ -37,14 +37,13 @@ SKILL prose references this document. The two must never diverge.
 | `unknown` | anything else                  | (none) | Skip host-API steps with a loud notice |
 
 `forgejo` and `gitea` are the **same tooling family** — both driven by `tea`.
-They are distinguished only for accurate user-facing messages. For command
-selection, treat them identically (`forge_cli` maps both to `tea`).
+Local detection returns `gitea`. The CLI helpers also accept `forgejo`.
 
 ---
 
 ## Detection algorithm
 
-`forge_detect_provider [remote] [--probe]` (default remote: `origin`):
+`forge_detect_provider [remote]` (default remote: `origin`):
 
 1. Read `git remote get-url <remote>`. No remote → `unknown`.
 2. Extract the bare host from the URL (handles `git@host:owner/repo.git`,
@@ -55,16 +54,10 @@ selection, treat them identically (`forge_cli` maps both to `tea`).
 4. **GitLab** if the host is `gitlab.com` / `*.gitlab.com`, or appears in
    `~/.config/glab-cli/config.yml`.
 5. **Gitea family** if the host matches a configured `tea login list` entry.
-   With `--probe`, a best-effort `GET https://<host>/api/v1/version` (plus the
-   Server header) distinguishes `forgejo` from `gitea`; offline, default to
-   `gitea`.
-6. With `--probe` and no local match, the `/api/v1/version` probe can still
-   classify an unconfigured Gitea/Forgejo host.
-7. Otherwise → `unknown`.
+   Both Forgejo and Gitea logins resolve to `gitea`.
+6. Otherwise → `unknown`.
 
-Steps 3–4 and the `tea login list` read in step 5 are **local only** — no
-network, no rate-limit cost. The `/api/v1/version` probe in steps 5–6 is
-opt-in via `--probe` so default detection stays fast and offline-friendly.
+Detection uses only local configuration and makes no network requests.
 
 ---
 

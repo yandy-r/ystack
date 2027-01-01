@@ -48,31 +48,11 @@ decision in `.git-cleanup/report.md` under "Host-API notes".
 
 ## Host inference from `origin`
 
-When `--host=auto` (default), parse `git remote get-url origin`:
-
-| Pattern match                                 | Inferred host   |
-| --------------------------------------------- | --------------- |
-| `github.com:`, `github.com/`, `*.github.com/` | GitHub          |
-| `gitlab.com:`, `gitlab.com/`, `/api/v4/`      | GitLab          |
-| Self-hosted GitHub Enterprise (`GHE_HOST`)    | GitHub          |
-| Self-hosted GitLab                            | GitLab          |
-| Self-hosted Forgejo / Gitea                   | Forgejo / Gitea |
-| Anything else                                 | Unknown         |
-
-Accept SSH, HTTPS, and `git://` URLs. Strip any `.git` suffix before matching.
-
-**Self-hosted GitHub Enterprise:** look for `GH_HOST` / `GITHUB_HOST` in the
-user's environment, or a match in `~/.config/gh/hosts.yml`. If found, treat
-as GitHub and route `gh` calls to that host.
-
-**Self-hosted GitLab:** `glab` reads its host list from `~/.config/glab-cli/`.
-If the `origin` host matches one of its configured hosts, treat as GitLab.
-
-**Self-hosted Forgejo / Gitea:** `tea` reads its login list from
-`~/.config/tea/`. If the `origin` host matches a configured `tea login list`
-entry, treat as the Gitea family and route `tea` calls to that host. The two are
-the same tooling family (`forge_cli` maps both to `tea`); the canonical reference
-distinguishes `forgejo` from `gitea` only for messaging.
+When `--host=auto` (default), run `forge_detect_provider origin` using the
+shared detection algorithm described above.
+A matching `tea login list` entry resolves to `gitea` for both Forgejo and
+Gitea hosts. The CLI helper accepts either `forgejo` or `gitea` and selects
+`tea` for both. An unrecognized host resolves to `unknown`.
 
 ## Detecting MCP availability
 

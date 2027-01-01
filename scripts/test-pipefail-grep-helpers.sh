@@ -247,6 +247,24 @@ else
     fail "validate-file-paths: missing final row overlooked (rc=$RC, out=$OUT)"
 fi
 
+for section in "Files to Change" "Absent"; do
+    for format in list backtick; do
+        run_capture "vfp-$format" -- bash -c "cd '$VFP_DIR' && PLANS_ROOT='$VFP_DIR' '$VFP_NEW' final.md --section '$section' --format '$format'"
+        if [[ "$RC" -eq 1 && "$ERR" == *"Unknown format: $format (expected: table)"* ]]; then
+            pass "validate-file-paths: rejects $format format for section '$section'"
+        else
+            fail "validate-file-paths: expected unsupported $format error for '$section' (rc=$RC, out=$OUT, err=$ERR)"
+        fi
+    done
+done
+
+run_capture vfp-absent -- bash -c "cd '$VFP_DIR' && PLANS_ROOT='$VFP_DIR' '$VFP_NEW' final.md --section Absent --format table"
+if [[ "$RC" -eq 0 && "$OUT" == *"Section '## Absent' not found"* && "$OUT" == *'VALID=0 INVALID=0 SKIPPED=0'* ]]; then
+    pass "validate-file-paths: missing table section still warns and succeeds"
+else
+    fail "validate-file-paths: unexpected missing section handling (rc=$RC, out=$OUT, err=$ERR)"
+fi
+
 # --- 4. git-workflow validate-commit.sh ---------------------------------------
 # BREAKING CHANGE footer early in the body, filler after: the old
 # `echo "$COMMIT_MSG" | grep -qE 'BREAKING CHANGE:'` SIGPIPEs, and the old
