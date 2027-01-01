@@ -11,8 +11,7 @@ disable-model-invocation: true
 # hooks-workflow
 
 This skill turns existing rule-file hook guidance into real, target-appropriate
-hook configuration. It reads `ycc/rules/<language>/hooks.md` (plus
-`ycc/rules/common/hooks.md` when present), resolves which hook events the
+hook configuration. It reads `ycc/rules/<language>/hooks.md`, resolves which hook events the
 requested target actually supports by consulting the capability matrix, and
 invokes `build-hook-config.sh` to emit the correct artifact. Explicit
 per-target boundaries are enforced at every step: Claude receives a concrete
@@ -41,7 +40,7 @@ Parse `$ARGUMENTS` for:
 
 - **language** (required, first positional) — the rules subdirectory name, e.g.
   `python`, `typescript`, `golang`. The skill resolves this to
-  `ycc/rules/<language>/hooks.md`. Use `Glob` on `ycc/rules/*/` to list valid
+  `ycc/rules/<language>/hooks.md`. Use `Glob` on `ycc/rules/*/hooks.md` to list valid
   values; abort with the full list if the provided value does not match.
 - **--target** (default `claude`) — one of `claude`, `cursor`, or `codex`.
   Determines which output format is produced and which matrix cells are checked.
@@ -71,9 +70,8 @@ Do not use stale or cached matrix data from a previous run.
 
 ### Phase 1: Resolve language and source rules files
 
-Use `Glob` to list all directories matching `ycc/rules/*/`. Extract the
-directory name (the trailing path segment) from each match to build the valid
-language list.
+Use `Glob` to list `ycc/rules/*/hooks.md`. Each parent directory name
+identifies a valid language.
 
 If the provided `<language>` is not in that list, STOP and emit:
 
@@ -81,17 +79,7 @@ If the provided `<language>` is not in that list, STOP and emit:
 Unknown language "<language>". Valid values: <sorted list of discovered names>.
 ```
 
-Resolved sources (read both if they exist; skip silently if absent):
-
-1. `ycc/rules/<language>/hooks.md` — language-specific hook recommendations
-2. `ycc/rules/common/hooks.md` — cross-language hook recommendations
-
-If neither file exists, STOP and emit:
-
-```
-No hooks.md found under ycc/rules/<language>/ or ycc/rules/common/.
-Nothing to generate.
-```
+Read the hook recommendations from `ycc/rules/<language>/hooks.md`.
 
 ### Phase 2: Resolve target and check matrix support
 
@@ -125,7 +113,7 @@ context, and continue to Phase 4, which renders the advisory-only fragment
 Hook commands live in one fenced `json hook-commands` block per source file:
 a JSON array of `{"event", "matcher", "command"}` objects. `build-hook-config.sh`
 reads only that block; the prose around it is guidance for people. A file with
-no block contributes no commands (`common/hooks.md` has none). A malformed block
+no block contributes no commands. A malformed block
 or entry makes the script exit 2 with the file and entry named.
 
 Read the block(s) to preview what will be emitted. If no source yields a
