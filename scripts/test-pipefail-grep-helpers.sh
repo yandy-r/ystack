@@ -247,6 +247,15 @@ else
     fail "validate-file-paths: missing final row overlooked (rc=$RC, out=$OUT)"
 fi
 
+for format in list backtick; do
+    run_capture "vfp-$format" -- bash -c "cd '$VFP_DIR' && PLANS_ROOT='$VFP_DIR' '$VFP_NEW' final.md --format '$format'"
+    if [[ "$RC" -eq 1 && "$ERR" == *"Unknown format: $format (expected: table)"* ]]; then
+        pass "validate-file-paths: rejects $format format"
+    else
+        fail "validate-file-paths: expected unsupported $format error (rc=$RC, out=$OUT, err=$ERR)"
+    fi
+done
+
 # --- 4. git-workflow validate-commit.sh ---------------------------------------
 # BREAKING CHANGE footer early in the body, filler after: the old
 # `echo "$COMMIT_MSG" | grep -qE 'BREAKING CHANGE:'` SIGPIPEs, and the old

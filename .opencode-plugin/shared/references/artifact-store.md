@@ -308,7 +308,7 @@ Linear mode stores a gitignored cache:
 4. Otherwise sanitize the branch name: lowercase it, replace `/` and every character outside `[a-z0-9._-]` with `-`, collapse repeated `-`, and trim leading/trailing separators.
 5. If no valid slug remains, ask the user.
 
-`get_feature_artifact_dir` accepts only `^[A-Za-z0-9][A-Za-z0-9._-]*$` and rejects `/` and any `..` path part. This is stricter than `get_feature_plan_dir`; see Local mode for legacy names.
+`get_feature_artifact_dir` accepts only `^[A-Za-z0-9][A-Za-z0-9._-]*$` and rejects `/` and any `..` path part. See Local mode for legacy names.
 
 ## Frontmatter
 
@@ -597,7 +597,7 @@ Never conclude "no plan" without querying Linear and asking the user. If Linear 
 - `ARTIFACT_ROOT=PLANS_ROOT`, `ARTIFACT_DIR=PLANS_DIR`, and `get_feature_artifact_dir <slug>` prints `${PLANS_DIR}/<slug>`.
 - Existing `docs/prps/` files stay there rather than moving under `docs/plans/`. Repo-level kinds resolve under `ARTIFACT_REPO_ROOT` (the physical current checkout git toplevel, or physical start directory outside git), independent of `PLANS_ROOT`.
 - `ensure_artifact_gitignore` is a no-op; `ensure_artifact_dir` only creates `ARTIFACT_DIR`. CLI `--ensure --kind=... --slug=...` instead creates only the resolved file's parent or the resolved directory, never an unrelated plans directory.
-- The new slug helper is stricter than `get_feature_plan_dir`. Existing names it rejects keep their existing paths rather than being silently renamed.
+- Legacy names that fail slug validation keep their existing paths rather than being silently renamed.
 
 ## Size and diagrams
 

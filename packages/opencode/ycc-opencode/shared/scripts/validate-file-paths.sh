@@ -4,7 +4,7 @@
 #
 # Options:
 #   --section "Name"    Section heading to extract paths from (default: "Files to Change")
-#   --format type       Path extraction format: table|list|backtick (default: table)
+#   --format type       Path extraction format: table (default: table)
 #   --skip-create       Skip paths in table rows where Action column says CREATE
 #
 # Exit codes:
@@ -93,20 +93,6 @@ _extract_table_paths() {
   done
 }
 
-# Extract paths from list items (- path or - `path`)
-_extract_list_paths() {
-  local section_content="$1"
-
-  echo "$section_content" | grep -E "^- " | sed -E 's/^- `?([^`,:]+)`?[,:]?.*/\1/' | sed 's/[[:space:]]*$//'
-}
-
-# Extract backtick-quoted paths from any content
-_extract_backtick_paths() {
-  local section_content="$1"
-
-  echo "$section_content" | grep -oE '`[^`]+\.[a-zA-Z]+`' | sed 's/`//g' | grep -E '/' | sort -u
-}
-
 # Main validation function — can be called when sourced
 validate_file_paths() {
   local file="$1"
@@ -128,23 +114,12 @@ validate_file_paths() {
     return 0
   fi
 
-  # Extract paths based on format
-  local paths=""
-  case "$format" in
-    table)
-      paths=$(_extract_table_paths "$section_content" "$skip_create")
-      ;;
-    list)
-      paths=$(_extract_list_paths "$section_content")
-      ;;
-    backtick)
-      paths=$(_extract_backtick_paths "$section_content")
-      ;;
-    *)
-      echo -e "${RED}ERROR${NC}: Unknown format: $format (expected: table|list|backtick)"
-      return 1
-      ;;
-  esac
+  if [[ "$format" != table ]]; then
+    echo -e "${RED}ERROR${NC}: Unknown format: $format (expected: table)" >&2
+    return 1
+  fi
+  local paths
+  paths=$(_extract_table_paths "$section_content" "$skip_create")
 
   if [[ -z "$paths" ]]; then
     echo -e "${YELLOW}WARNING${NC}: No file paths found in '## ${section}'"
@@ -218,7 +193,7 @@ if [[ "${BASH_SOURCE[0]:-}" == "${0:-}" ]]; then
         echo ""
         echo "Options:"
         echo "  --section \"Name\"    Section heading (default: \"Files to Change\")"
-        echo "  --format type       Path format: table|list|backtick (default: table)"
+        echo "  --format type       Path format: table (default: table)"
         echo "  --skip-create       Skip CREATE entries in table format"
         echo "  --help              Show this help"
         exit 0
@@ -236,7 +211,7 @@ if [[ "${BASH_SOURCE[0]:-}" == "${0:-}" ]]; then
 
   if [[ -z "$MARKDOWN_FILE" ]]; then
     echo "ERROR: Markdown file path required"
-    echo "Usage: validate-file-paths.sh <markdown-file> [--section \"Name\"] [--format table|list|backtick] [--skip-create]"
+    echo "Usage: validate-file-paths.sh <markdown-file> [--section \"Name\"] [--format table] [--skip-create]"
     exit 1
   fi
 
