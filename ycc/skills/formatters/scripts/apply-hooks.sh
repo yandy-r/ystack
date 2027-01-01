@@ -9,7 +9,7 @@
 # this preserves init-owned `pre-push` and `commit-msg` stages.
 #
 # Usage: apply-hooks.sh --target <dir> --profile-file <path>
-#                       [--tool=auto|lefthook|husky|native]
+#                       [--tool=auto|lefthook|husky]
 #                       [--template-dir <dir>] [--dry-run] [--force]
 
 set -euo pipefail
@@ -27,8 +27,8 @@ force=false
 usage() {
     cat >&2 <<'EOF'
 Usage: apply-hooks.sh --target <dir> --profile-file <path>
-                      [--tool=auto|lefthook|husky|native]
-                      [--template-dir <dir>] [--dry-run] [--force]
+		      [--tool=auto|lefthook|husky]
+		      [--template-dir <dir>] [--dry-run] [--force]
 EOF
 }
 
@@ -221,41 +221,13 @@ install_husky() {
     cp "$tpl" "$dest"
     chmod +x "$dest"
     info "wrote $dest"
-    warn "ensure 'husky install' ran (usually via package.json prepare script)"
-    warn "bypass a single commit with: git commit --no-verify"
-}
-
-install_native() {
-    local dest="$target/.git/hooks/pre-commit"
-    if [[ -f "$dest" && "$force" != "true" ]]; then
-        info ".git/hooks/pre-commit already exists; skipping (pass --force to overwrite)"
-        return 0
-    fi
-
-    if $dry_run; then
-        info "[dry-run] would write $dest"
-        return 0
-    fi
-
-    cat > "$dest" <<'EOF'
-#!/usr/bin/env sh
-# Managed by ycc:formatters (native install — not shared via git).
-# To bypass once: git commit --no-verify
-set -e
-./scripts/style.sh lint --staged --fix
-./scripts/style.sh format --staged
-git diff --name-only --diff-filter=ACMR --cached | xargs -r git add
-EOF
-    chmod +x "$dest"
-    info "wrote $dest"
-    warn "native hook is LOCAL ONLY — it is not shared via git. Prefer lefthook for repo-wide install."
+    warn "ensure Husky is initialized via the package.json prepare script"
     warn "bypass a single commit with: git commit --no-verify"
 }
 
 case "$tool" in
     lefthook) install_lefthook ;;
     husky)    install_husky ;;
-    native)   install_native ;;
     *) echo "[apply-hooks] ERROR: unknown tool: $tool" >&2; exit 1 ;;
 esac
 

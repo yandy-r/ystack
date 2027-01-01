@@ -216,10 +216,14 @@ EOF
   git add unrelated
   git commit -qm base
 
-  mkdir -p .husky/_ scripts
-  touch .husky/_/husky.sh
+  mkdir scripts
   printf 'has_git=true\nhas_husky=true\n' > profile
   "${BUNDLE_ROOT}/../apply-hooks.sh" --target . --profile-file profile >/dev/null
+  if "${BUNDLE_ROOT}/../apply-hooks.sh" --target . --profile-file profile --tool native 2> warnings; then
+    echo "unexpected native hook support" >&2
+    exit 1
+  fi
+  grep -q 'unknown tool: native' warnings
   cat > scripts/style.sh <<'EOF'
 #!/bin/sh
 echo "$*" >> calls

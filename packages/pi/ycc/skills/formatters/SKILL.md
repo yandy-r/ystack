@@ -174,7 +174,7 @@ Produce a summary with these sections:
 - **Aliases** — strategy chosen (package-json / makefile / justfile) and alias keys installed.
 - **Docs** — which file was appended or created; section name.
 - **CI** — paths written (`lint.yml` always; `lint-autofix.yml` unless `--no-autofix`), or "not requested".
-- **Hooks** — tool used (lefthook / husky / native), path written, or "not requested".
+- **Hooks** — tool used (lefthook / husky), path written, or "not requested".
 - **Next steps** — any of:
   - `git config commit.template .gitmessage` (unrelated to this skill but often useful alongside)
   - `lefthook install` (if `--hooks` + lefthook chosen)

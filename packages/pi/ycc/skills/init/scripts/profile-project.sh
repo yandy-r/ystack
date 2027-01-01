@@ -99,14 +99,6 @@ else
 fi
 
 # ---------------------------------------------------------------------------
-# has_git
-# ---------------------------------------------------------------------------
-has_git=false
-if dir_exists ".git" || git -C "$project_root" rev-parse --git-dir >/dev/null 2>&1; then
-    has_git=true
-fi
-
-# ---------------------------------------------------------------------------
 # Language + package manager detection
 # ---------------------------------------------------------------------------
 primary_language=unknown
@@ -358,9 +350,6 @@ esac
 # ---------------------------------------------------------------------------
 # Contextual checks
 # ---------------------------------------------------------------------------
-has_github_dir=false
-dir_exists ".github" && has_github_dir=true
-
 has_cursor_rules=false
 if dir_exists ".cursor/rules" || file_exists ".cursorrules"; then
     has_cursor_rules=true
@@ -457,25 +446,6 @@ if file_exists ".plans-config"; then
 fi
 
 # ---------------------------------------------------------------------------
-# CI provider detection
-# ---------------------------------------------------------------------------
-ci_provider=none
-
-if dir_exists ".github/workflows"; then
-    # Confirm there is at least one yaml file
-    yml_count=$(find "${project_root}/.github/workflows" -maxdepth 1 \( -name "*.yml" -o -name "*.yaml" \) 2>/dev/null | wc -l | tr -d ' ')
-    [[ "$yml_count" -gt 0 ]] && ci_provider=github-actions
-fi
-
-if [[ "$ci_provider" == "none" ]] && file_exists ".gitlab-ci.yml"; then
-    ci_provider=gitlab-ci
-fi
-
-if [[ "$ci_provider" == "none" ]] && file_exists ".circleci/config.yml"; then
-    ci_provider=circleci
-fi
-
-# ---------------------------------------------------------------------------
 # project_name
 # ---------------------------------------------------------------------------
 project_name=$(basename "$project_root")
@@ -485,7 +455,6 @@ project_name=$(basename "$project_root")
 # ---------------------------------------------------------------------------
 echo "project_root=${project_root}"
 echo "is_empty=${is_empty}"
-echo "has_git=${has_git}"
 echo "primary_language=${primary_language}"
 echo "secondary_languages=${secondary_languages}"
 echo "package_manager=${package_manager}"
@@ -497,7 +466,6 @@ echo "has_mypy=${has_mypy}"
 echo "has_mypy_targets=${has_mypy_targets}"
 echo "has_tsc=${has_tsc}"
 echo "build_cmd=${build_cmd}"
-echo "has_github_dir=${has_github_dir}"
 echo "has_cursor_rules=${has_cursor_rules}"
 echo "has_legacy_cursorrules=${has_legacy_cursorrules}"
 echo "has_modern_cursor_rules=${has_modern_cursor_rules}"
@@ -513,5 +481,4 @@ echo "has_commitlint_config=${has_commitlint_config}"
 echo "has_lefthook_config=${has_lefthook_config}"
 echo "has_releasing_md=${has_releasing_md}"
 echo "artifact_store=${artifact_store}"
-echo "ci_provider=${ci_provider}"
 echo "project_name=${project_name}"
