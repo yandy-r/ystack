@@ -163,21 +163,6 @@ wait_for_checks() {
 }
 
 # ---------------------------------------------------------------------------
-# Failure classification and signature
-# ---------------------------------------------------------------------------
-# classify_failure() and compute_signature() are sourced from lib/ci-classify.sh
-# above so PR-mode and release-mode monitors stay aligned on the failure law.
-
-# ---------------------------------------------------------------------------
-# Extract failing job name from run list
-# ---------------------------------------------------------------------------
-
-extract_job_name() {
-  local run_id="$1"
-  gh run view "$run_id" --json jobs --jq '[.jobs[] | select(.conclusion=="failure")] | .[0].name // "unknown"' 2>/dev/null || printf 'unknown'
-}
-
-# ---------------------------------------------------------------------------
 # Main
 # ---------------------------------------------------------------------------
 
@@ -382,7 +367,6 @@ main() {
   printf 'ci-monitor.sh: Watching CI checks for PR #%s on branch %s...\n' "$pr" "$branch" >&2
 
   local watch_result=0
-  # Use gh pr checks --watch; fallback to polling loop on older gh
   if gh pr checks "$pr" --watch 2>/dev/null; then
     watch_result=0
   else
@@ -441,88 +425,8 @@ main() {
     exit 11
   fi
 
-  # 8b: Fetch failing logs to tmpfile
-  local tmpfile
-  tmpfile="$(mktemp /tmp/ci-monitor-logs.XXXXXX)"
-  gh run view "$run_id" --log-failed > "$tmpfile" 2>/dev/null || true
-
-  local log_content
-  log_content="$(cat "$tmpfile")"
-
-  # 8c: Compute failure signature
-  local step_name sig
-  step_name="$(extract_step_name "$log_content")"
-  sig="$(compute_signature "$workflow_name" "$step_name")"
-
-  # 8d: Same-failure recurrence check
-  local prior_count
-  prior_count="$(count_log_signature "$log_file" "$sig")"
-  if [[ $(( prior_count + 1 )) -ge "$max_same_failure" ]]; then
-    log_jsonl "$log_file" "$ts" "$iteration" "$subject" "$run_id" "$workflow_name" "failure" "" "bail-recurrence" "$push_count" "$sig"
-    printf 'RESULT=bail-recurrence\n'
-    rm -f "$tmpfile"
-    exit 10
-  fi
-
-  # 8e: Classify failure
-  local category
-  category="$(classify_failure "$log_content")"
-
-  # 8f: Non-fixable handling
-  if [[ "$category" == "flake-suspected" ]]; then
-    # Count prior rerun attempts for this signature
-    local rerun_count
-    rerun_count="$(grep "\"action\":\"rerun\"" "$log_file" 2>/dev/null | grep -c "\"signature\":\"${sig}\"" 2>/dev/null || true)"
-    rerun_count="${rerun_count:-0}"
-    if [[ "$rerun_count" -eq 0 ]]; then
-      # One retry attempt; caller must wait for rerun to settle then re-invoke.
-      log_jsonl "$log_file" "$ts" "$iteration" "$subject" "$run_id" "$workflow_name" "failure" "$category" "rerun" "$push_count" "$sig"
-      gh run rerun --failed "$run_id" >/dev/null 2>&1 || true
-      printf 'ci-monitor.sh: Flaky failure suspected; retried run %s.\n' "$run_id" >&2
-      printf 'RESULT=rerun-pending\n'
-      printf 'REASON=flake-suspected (rerun triggered; sleep 30s then re-invoke)\n'
-      printf 'RUN_ID=%s\n' "$run_id"
-      printf 'WORKFLOW=%s\n' "$workflow_name"
-      printf 'CATEGORY=%s\n' "$category"
-      printf 'SIGNATURE=%s\n' "$sig"
-      rm -f "$tmpfile"
-      exit 21
-    else
-      # Already retried once; escalate
-      log_jsonl "$log_file" "$ts" "$iteration" "$subject" "$run_id" "$workflow_name" "failure" "$category" "bail-nonfixable" "$push_count" "$sig"
-      printf 'RESULT=bail-nonfixable\n'
-      printf 'REASON=flake-suspected (already retried; manual investigation required)\n'
-      rm -f "$tmpfile"
-      exit 11
-    fi
-  fi
-
-  if ! is_fixable_category "$category"; then
-    log_jsonl "$log_file" "$ts" "$iteration" "$subject" "$run_id" "$workflow_name" "failure" "$category" "bail-nonfixable" "$push_count" "$sig"
-    printf 'RESULT=bail-nonfixable\n'
-    printf 'REASON=%s\n' "$category"
-    rm -f "$tmpfile"
-    exit 11
-  fi
-
-  # 8g: Fixable — emit handoff
-  local job_name
-  job_name="$(extract_job_name "$run_id")"
-
-  local new_push_count
-  new_push_count="$(( push_count + 1 ))"
-  log_jsonl "$log_file" "$ts" "$iteration" "$subject" "$run_id" "$workflow_name" "failure" "$category" "handoff" "$new_push_count" "$sig"
-
-  printf 'RESULT=handoff\n'
-  printf 'RUN_ID=%s\n' "$run_id"
-  printf 'WORKFLOW=%s\n' "$workflow_name"
-  printf 'JOB=%s\n' "$job_name"
-  printf 'CATEGORY=%s\n' "$category"
-  printf 'SIGNATURE=%s\n' "$sig"
-  printf 'LOG_EXCERPT_FILE=%s\n' "$tmpfile"
-  printf 'SUGGESTED_COMMIT_TYPE=fix\n'
-  printf 'SUGGESTED_COMMIT_SCOPE=ci\n'
-  exit 20
+  handle_ci_failure "$run_id" "$workflow_name" "$log_file" "$ts" "$iteration" \
+    "$subject" "$push_count" "$max_same_failure"
 }
 
 main "$@"

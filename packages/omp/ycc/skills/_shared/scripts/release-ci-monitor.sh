@@ -272,14 +272,6 @@ run_conclusion() {
   gh run view "${repo_arg[@]}" "$run_id" --json conclusion --jq '.conclusion' 2>/dev/null || printf ''
 }
 
-extract_job_name() {
-  local run_id="$1"
-  local repo="$2"
-  local repo_arg=()
-  [[ -n "$repo" ]] && repo_arg=(--repo "$repo")
-  gh run view "${repo_arg[@]}" "$run_id" --json jobs --jq '[.jobs[] | select(.conclusion=="failure")] | .[0].name // "unknown"' 2>/dev/null || printf 'unknown'
-}
-
 # ---------------------------------------------------------------------------
 # Main
 # ---------------------------------------------------------------------------
@@ -482,87 +474,9 @@ main() {
     exit 0
   fi
 
-  # Failure path.
-  local tmpfile
-  tmpfile="$(mktemp /tmp/release-ci-monitor-logs.XXXXXX)"
-  local repo_arg=()
-  [[ -n "$resolved_repo" ]] && repo_arg=(--repo "$resolved_repo")
-  gh run view "${repo_arg[@]}" "$run_id" --log-failed > "$tmpfile" 2>/dev/null || true
-
-  local log_content
-  log_content="$(cat "$tmpfile")"
-
-  local step_name sig
-  step_name="$(extract_step_name "$log_content")"
-  sig="$(compute_signature "$workflow_name" "$step_name")"
-
-  local prior_count
-  prior_count="$(count_log_signature "$log_file" "$sig")"
-  if [[ $(( prior_count + 1 )) -ge "$max_same_failure" ]]; then
-    log_jsonl "$log_file" "$ts" "$iteration" "$subject" "$run_id" "$workflow_name" "failure" "" "bail-recurrence" "$push_count" "$sig"
-    printf 'RESULT=bail-recurrence\n'
-    rm -f "$tmpfile"
-    exit 10
-  fi
-
-  local category
-  category="$(classify_failure "$log_content")"
-
-  if [[ "$category" == "flake-suspected" ]]; then
-    local rerun_count
-    rerun_count="$(grep "\"action\":\"rerun\"" "$log_file" 2>/dev/null | grep -c "\"signature\":\"${sig}\"" 2>/dev/null || true)"
-    rerun_count="${rerun_count:-0}"
-    if [[ "$rerun_count" -eq 0 ]]; then
-      log_jsonl "$log_file" "$ts" "$iteration" "$subject" "$run_id" "$workflow_name" "failure" "$category" "rerun" "$push_count" "$sig"
-      gh run rerun "${repo_arg[@]}" --failed "$run_id" >/dev/null 2>&1 || true
-      printf 'release-ci-monitor.sh: Flaky failure suspected; retried release run %s.\n' "$run_id" >&2
-      printf 'RESULT=rerun-pending\n'
-      printf 'REASON=flake-suspected (rerun triggered; sleep 30s then re-invoke)\n'
-      printf 'RUN_ID=%s\n' "$run_id"
-      printf 'WORKFLOW=%s\n' "$workflow_name"
-      printf 'CATEGORY=%s\n' "$category"
-      printf 'SIGNATURE=%s\n' "$sig"
-      rm -f "$tmpfile"
-      exit 21
-    else
-      log_jsonl "$log_file" "$ts" "$iteration" "$subject" "$run_id" "$workflow_name" "failure" "$category" "bail-nonfixable" "$push_count" "$sig"
-      printf 'RESULT=bail-nonfixable\n'
-      printf 'REASON=flake-suspected (already retried; manual investigation required)\n'
-      rm -f "$tmpfile"
-      exit 11
-    fi
-  fi
-
-  if ! is_fixable_category "$category"; then
-    log_jsonl "$log_file" "$ts" "$iteration" "$subject" "$run_id" "$workflow_name" "failure" "$category" "bail-nonfixable" "$push_count" "$sig"
-    printf 'RESULT=bail-nonfixable\n'
-    printf 'REASON=%s\n' "$category"
-    rm -f "$tmpfile"
-    exit 11
-  fi
-
-  # Fixable — emit handoff.
-  local job_name
-  job_name="$(extract_job_name "$run_id" "$resolved_repo")"
-
-  local new_push_count
-  new_push_count="$(( push_count + 1 ))"
-  log_jsonl "$log_file" "$ts" "$iteration" "$subject" "$run_id" "$workflow_name" "failure" "$category" "handoff" "$new_push_count" "$sig"
-
-  printf 'RESULT=handoff\n'
-  printf 'RUN_ID=%s\n' "$run_id"
-  printf 'WORKFLOW=%s\n' "$workflow_name"
-  printf 'WORKFLOW_FILE=%s\n' "$resolved_workflow"
-  printf 'JOB=%s\n' "$job_name"
-  printf 'STEP=%s\n' "$step_name"
-  printf 'CATEGORY=%s\n' "$category"
-  printf 'SIGNATURE=%s\n' "$sig"
-  printf 'LOG_EXCERPT_FILE=%s\n' "$tmpfile"
-  printf 'TAG=%s\n' "$tag"
-  printf 'REPO=%s\n' "$resolved_repo"
-  printf 'SUGGESTED_COMMIT_TYPE=fix\n'
-  printf 'SUGGESTED_COMMIT_SCOPE=ci\n'
-  exit 20
+  handle_ci_failure "$run_id" "$workflow_name" "$log_file" "$ts" "$iteration" \
+    "$subject" "$push_count" "$max_same_failure" \
+    "$tag" "$resolved_workflow" "$resolved_repo"
 }
 
 main "$@"
