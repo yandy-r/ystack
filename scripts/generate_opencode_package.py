@@ -157,7 +157,7 @@ def native_version(model: PackageModel) -> str:
     return shared_version(model, REPO_ROOT)
 
 
-_BUNDLE_UNIT_PATTERN = re.compile(r"(?<![\w./${}-])\.opencode-plugin/(skills|agents)/([A-Za-z0-9_./-]*)")
+_BUNDLE_UNIT_PATTERN = re.compile(r"(?<![\w./${}-])\.opencode-plugin/(skills|agents|shared)/([A-Za-z0-9_./-]*)")
 
 
 def make_package_relative(
@@ -170,9 +170,9 @@ def make_package_relative(
     """Rewrite file-copy baked unit paths so they start at `prefix`.
 
     `prefix` is whatever reaches the package root for the holding file: a
-    relative climb for Markdown, `${SCRIPT_DIR}/` + climb for shell, or the
-    package-root token for agent prompts. Only shipped units are rewritten.
-    `.opencode-plugin/{skills,agents}/...` source-tree references are rewritten
+    package-root token for Markdown and agent prompts, or
+    `${SCRIPT_DIR}/` + climb for shell. Only shipped units are rewritten.
+    `.opencode-plugin/{skills,agents,shared}/...` source-tree references are rewritten
     only when the target exists in `known` (package-relative POSIX files), so
     placeholders such as `<skill-name>` and repo-only paths are never altered.
     """

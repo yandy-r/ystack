@@ -89,7 +89,7 @@ Compare the current version (reported by preflight output) against the requested
 Group the commits since the last tag into feature sets:
 
 ```
-.opencode-plugin/shared/scripts/release-feature-sets.sh --format text
+{{package-root}}/shared/scripts/release-feature-sets.sh --format text
 ```
 
 A single `feat` commit does not require a minor; a complete feature set does. When

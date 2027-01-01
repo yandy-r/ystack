@@ -392,7 +392,10 @@ def relocated(
         builtin_init = next(c["description"] for c in baseline.capture()["command"] if c["name"] == "init")
     finally:
         baseline.close()
-    sc = Scenario(lab, binary, "relocated", config(moved, provider))
+    # Only this scenario checks registration of the local MCP fixtures.
+    relocated_config = config(moved, provider)
+    relocated_config["plugins"] = [{"package": moved.as_uri(), "options": {"mcp": True}}]
+    sc = Scenario(lab, binary, "relocated", relocated_config)
     try:
         data = wait_ready(sc, command["name"])
         plugins = {p["id"]: p["state"]["status"] for p in data["plugin"] if p["source"]["type"] != "builtin"}

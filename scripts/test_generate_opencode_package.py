@@ -601,6 +601,8 @@ class OpencodeNpmPackageTests(unittest.TestCase):
                 "shared/references/forge-detection.md",
                 "{{package-root}}/skills/git-cleanup/references/host-detection.md",
             ),
+            ("shared/scripts/lib/ci-classify.sh", "${SCRIPT_DIR}/../../../shared/scripts/ci-monitor.sh"),
+            ("skills/bundle-release/SKILL.md", "{{package-root}}/shared/scripts/release-feature-sets.sh"),
             ("skills/backport/SKILL.md", "{{package-root}}/agents/backport-conflict-resolver.md"),
             ("skills/prp-plan/SKILL.md", "{{package-root}}/shared/references/worktree-strategy.md"),
             ("skills/blueprint/references/bootstrap-mapping.md", "{{package-root}}/skills/init/SKILL.md"),
@@ -608,7 +610,7 @@ class OpencodeNpmPackageTests(unittest.TestCase):
         for rel, expected in cases:
             with self.subTest(rel=rel):
                 self.assertIn(expected, (self.root / rel).read_text(encoding="utf-8"))
-        legacy = re.compile(r"\.opencode-plugin/(?:skills|agents)/")
+        legacy = re.compile(r"\.opencode-plugin/(?:skills|agents|shared)/")
         preserved = generator.verbatim_outputs(__import__("generate_opencode_skills")) | {
             "skills/bundle-author/SKILL.md",
             "skills/bundle-author/references/surface-map.md",

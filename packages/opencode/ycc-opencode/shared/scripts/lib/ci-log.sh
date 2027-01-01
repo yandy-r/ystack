@@ -2,8 +2,8 @@
 # ci-log.sh — Shared argument, audit-log and log-parsing helpers.
 #
 # Sourced by:
-#   - .opencode-plugin/shared/scripts/ci-monitor.sh         (PR-mode monitor)
-#   - .opencode-plugin/shared/scripts/release-ci-monitor.sh (release-mode monitor)
+#   - ${SCRIPT_DIR}/../../../shared/scripts/ci-monitor.sh         (PR-mode monitor)
+#   - ${SCRIPT_DIR}/../../../shared/scripts/release-ci-monitor.sh (release-mode monitor)
 #
 # The audit log schema is documented in _shared/references/ci-monitoring.md.
 # Callers must define usage() before calling require_arg.
