@@ -84,7 +84,7 @@ output from `git status --porcelain --ignored --untracked-files=all`, and no
 4. **Detect host CLIs and MCP tools**. Detection follows the bundle-wide
    contract in
    `~/.agents/ycc-shared/references/forge-detection.md`
-   (`forge_detect_provider origin` → `github` / `forgejo` / `gitea` / `gitlab` /
+   (`forge_detect_provider origin` → `github` / `gitea` / `gitlab` /
    `unknown`; `forge_cli` → `gh` / `tea` / `glab`); the git-cleanup-specific
    operation map lives in
    `~/.agents/skills/git-cleanup/references/host-detection.md` (read when mapping a host operation to a CLI or MCP call).

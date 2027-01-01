@@ -104,6 +104,11 @@ validate_file_paths() {
   local invalid=0
   local skipped=0
 
+  if [[ "$format" != table ]]; then
+    echo -e "${RED}ERROR${NC}: Unknown format: $format (expected: table)" >&2
+    return 1
+  fi
+
   # Extract section content
   local section_content
   section_content=$(_extract_section "$file" "$section")
@@ -114,10 +119,6 @@ validate_file_paths() {
     return 0
   fi
 
-  if [[ "$format" != table ]]; then
-    echo -e "${RED}ERROR${NC}: Unknown format: $format (expected: table)" >&2
-    return 1
-  fi
   local paths
   paths=$(_extract_table_paths "$section_content" "$skip_create")
 
