@@ -50,7 +50,7 @@ Display the subject, output path, four phases (8 personas, 2 crucible agents,
 `persona-findings/{historian,contrarian,analogist,systems-thinker,journalist,archaeologist,futurist,negative-space}.md`,
 `synthesis/{crucible-analysis,contradiction-mapping,tension-mapping,pattern-recognition,negative-space,innovation}.md`,
 `evidence/verification-log.md`, `report.md`.
-**STOP**: do not run prerequisite scripts, dispatch agents, create directories, or write artifacts.
+**STOP**: do not dispatch agents, create directories, or write artifacts.
 
 #### Agent-team dry-run additions
 
@@ -60,11 +60,7 @@ Do not call `TaskCreate`, `Agent`, or `SendMessage` in dry-run mode.
 
 ### Infrastructure and objective (not dry run)
 
-Step 2: before any write in linear mode, apply the **Linear call gate** from `../_shared/references/artifact-store.md`. Run the prerequisite script against the selected `OUTPUT_DIR` before creating it:
-
-```bash
-../deep-research/scripts/check-prerequisites.sh "$OUTPUT_DIR"
-```
+Step 2: before any write in linear mode, apply the **Linear call gate** from `../_shared/references/artifact-store.md`. Warn if `OUTPUT_DIR` already exists because research files may be overwritten.
 
 Step 3: in linear mode without explicit `--output-dir`, resolve the working directory with `--ensure` after the gate:
 
@@ -72,7 +68,7 @@ Step 3: in linear mode without explicit `--output-dir`, resolve the working dire
 OUTPUT_DIR="$(bash "../_shared/scripts/resolve-artifact-store.sh" ${STORE_FLAG} --ensure --kind=deep-research --slug=<slug>)"
 ```
 
-Then create `"$OUTPUT_DIR/persona-findings"`, `"$OUTPUT_DIR/synthesis"`, and `"$OUTPUT_DIR/evidence"` in either mode. Do not redirect an explicit `--output-dir` to the cache.
+Then create `"$OUTPUT_DIR/persona-findings"`, `"$OUTPUT_DIR/synthesis"`, and `"$OUTPUT_DIR/evidence"` in either mode. Stop and report the failing path if directory setup or writing `objective.md` fails. Do not redirect an explicit `--output-dir` to the cache.
 
 Write `$OUTPUT_DIR/objective.md` with 3–5 research questions, success criteria,
 evidence standards, perspectives to cover, and 2–3 subject-specific bias risks.
