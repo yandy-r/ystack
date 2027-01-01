@@ -19,9 +19,9 @@ The block below is read by tools; the table is generated from it. Change both wi
 
 ## Rules
 
-1. **Know the target before you branch.** Every issue carries a target release (see
-   [Planning](#planning)). No target: a bug in a shipped version is a patch; everything else
-   goes to the next release.
+1. **Know the target before you branch.** Check [Planning](#planning) for where to record
+   the target release. If no target is set, a fix for a shipped bug goes into a patch.
+   Everything else goes to the next release.
 2. **Branch off `{{TRUNK}}` and PR back into it.** Topic branches are short-lived (days, not
    weeks) and named `<type>/<issue-id>-<slug>`. If one falls behind, rebase it.
 3. **Never "sync" one long-lived branch into another.** No `sync {{TRUNK}} into …` PRs.

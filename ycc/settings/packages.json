@@ -273,8 +273,8 @@
             "docs/internal/adr/0001-package-model-and-versioning.md",
             "docs/internal/spikes/codex-marketplace.md"
           ],
-          "gates": ["YAN-1149 verifies hook trust and dispatch, or a later spike supersedes the YAN-1123 no-go"],
-          "notes": "Excluded: NO-GO until verified under YAN-1149 (YAN-1149 gate). Hooks stay out of the Codex bundle."
+          "gates": ["Implement and verify an adapted production reporter using SessionStart and UserPromptSubmit."],
+          "notes": "Excluded. YAN-1149 verified trust and dispatch for a recording-only hook. Production hooks remain out of the Codex bundle."
         },
         "cursor": {
           "status": "included",
