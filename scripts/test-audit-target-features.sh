@@ -46,3 +46,32 @@ cat > "$skill" <<'JSON'
 JSON
 report="$(audit)"
 grep -F 'surface=ycc/skills/example capability=HOOKS.Stop ' <<< "$report"
+
+# Compare JSON with the complete human report for the same mixed fixture.
+CLAUDE_PLUGIN_ROOT="$root/ycc" "$fixture/audit-target-features.sh" > "$fixture/report"
+CLAUDE_PLUGIN_ROOT="$root/ycc" "$fixture/audit-target-features.sh" --format=json > "$fixture/report.json"
+python3 - "$fixture" <<'PY'
+import json
+import sys
+from collections import Counter
+from pathlib import Path
+
+fixture = Path(sys.argv[1])
+rows = [
+    dict(field.split("=", 1) for field in line.split())
+    for line in (fixture / "report").read_text().splitlines()
+    if line.startswith("surface=")
+]
+counts = Counter(row["verdict"] for row in rows)
+assert counts["supported"] and counts["partial"] and counts["unsupported"], counts
+report = json.loads((fixture / "report.json").read_text())
+
+
+def key(row: dict) -> list:
+    return sorted(row.items())
+
+
+gaps = [row for row in rows if row["verdict"] != "supported"]
+assert sorted(report["findings"], key=key) == sorted(gaps, key=key)
+assert report["summary"] == {"total": len(rows), **counts}
+PY
