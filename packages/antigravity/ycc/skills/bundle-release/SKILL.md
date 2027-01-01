@@ -254,6 +254,5 @@ A failed commit hook, tag or push stops the run; never retry with `--no-verify` 
 - Never hand-edits generated paths, including `packages/**`; use `./scripts/sync.sh`.
 - Rollback command for any mid-run failure after Phase 3: the conditional
   `git checkout` loop from Phase 4 followed by `./scripts/sync.sh`.
-- See `references/release-checklist.md` for the full manual checklist.
 - `references/release-notes-template.md` is the release-notes template; `scripts/draft-notes.sh` reads it (Phase 6), so read it directly only when editing the notes layout.
 - See `references/version-policy.md` for semver bump rules and the never-edit list.

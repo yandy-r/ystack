@@ -521,11 +521,8 @@ wf ".codex-plugin/ycc/.codex-plugin/plugin.json" <<<'{"name": "ycc", "version": 
 wf "docs/inventory.json" <<<'{"skills": 1}'
 commit_fix "init"
 SKILL_DOC="${REPO_ROOT}/ycc/skills/bundle-release/SKILL.md"
-CHECKLIST_DOC="${REPO_ROOT}/ycc/skills/bundle-release/references/release-checklist.md"
 ROLLBACK_LOOP="$(awk '/^for path in/{flag=1; buf=""} flag{buf=buf $0 "\n"} /^done$/ && flag{print buf; exit}' "${SKILL_DOC}")"
 STAGE_LOOP="$(awk '/^for path in/{c++; buf=""} c==2{buf=buf $0 "\n"} /^done$/ && c==2{print buf; exit}' "${SKILL_DOC}" | sed 's/<new-version>/1.1.0/g')"
-CL_STAGE_LOOP="$(awk '/^for path in/{flag=1; buf=""} flag{buf=buf $0 "\n"} /^done$/ && flag{print buf; exit}' "${CHECKLIST_DOC}" | sed 's/<new-version>/1.1.0/g')"
-assert_eq "docs: SKILL.md and checklist staging loops match" "${STAGE_LOOP}" "${CL_STAGE_LOOP}"
 run_bump "${FIX}" "1.1.0"
 rm "${FIX}/packages/ycc/package.json"
 (cd "${FIX}" && eval "${ROLLBACK_LOOP}")
@@ -536,6 +533,7 @@ jset_all_versions "packages/ycc/package.json" "1.1.0"
 jset_all_versions ".codex-plugin/ycc/.codex-plugin/plugin.json" "1.1.0"
 wf "docs/releases/1.1.0.md" <<<'# v1.1.0'
 (cd "${FIX}" && eval "${STAGE_LOOP}")
+assert_contains "staging: includes new release notes" "$(git -C "${FIX}" diff --cached --name-only)" "docs/releases/1.1.0.md"
 assert_eq "staging: leaves zero unstaged changes" "" "$(git -C "${FIX}" diff --name-only)"
 assert_contains "staging: stages generated packages/" "$(git -C "${FIX}" diff --cached --name-only)" "packages/ycc/package.json"
 # Generated runtime copies must keep the source manifest discovery tuples.
