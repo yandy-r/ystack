@@ -13,21 +13,15 @@ name: PR title autofix
 #
 # The agent's runtime token often lacks pull_requests:write, so the agent itself
 # cannot fix the title after the fact — this workflow does it server-side with
-# the repo's GITHUB_TOKEN. The existing pr-title.yml validator re-runs on the
-# edited title. Both passes are idempotent so re-runs on already-clean titles
-# are a no-op and the title-edit webhook can't ping-pong.
+# the repo's GITHUB_TOKEN. Edits with this token do not trigger another
+# validation run. pr-title.yml calls this workflow before checking the title.
 
 on:
-  pull_request_target:
-    types: [opened, edited, reopened]
+  workflow_call:
 
 permissions:
   pull-requests: write
   issues: write
-
-concurrency:
-  group: pr-title-autofix-${{ github.event.pull_request.number }}
-  cancel-in-progress: true
 
 jobs:
   autofix:

@@ -111,14 +111,11 @@ before a helper preview; unresolved values are shown as placeholders, not passed
   standard diff-and-ask rule so user edits are preserved.
 - **Agent-facing PR guardrails**: `copilot-instructions.md`,
   `workflows/pr-title.yml`, and `workflows/pr-title-autofix.yml` ship
-  together under `--templates`. The validator enforces Conventional Commits
-  title rules — agents that open a PR with `[WIP]` / `Draft:` / `Initial
-plan` in the title get a failing required check, not a silent merge. The
-  autofix workflow runs in parallel and strips those placeholder prefixes
-  server-side because GitHub Copilot's coding-agent token often lacks
-  `pull_requests:write` and cannot self-correct after the instructions file
-  has been ignored. Only the validator should be a required status check;
-  the autofix is a corrective side effect. All three files follow
+  together under `--templates`. Update both workflows together. On open,
+  edit, and reopen, the validator calls autofix to strip placeholder prefixes
+  and normalize the type before checking the current title. Pushes only
+  validate. Titles that remain invalid fail the required check. Only the
+  validator should be a required status check. All three files follow
   diff-and-skip update semantics.
 
 ---

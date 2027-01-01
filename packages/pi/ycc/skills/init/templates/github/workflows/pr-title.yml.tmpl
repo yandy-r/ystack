@@ -21,7 +21,18 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  autofix:
+    if: github.event.action != 'synchronize'
+    permissions:
+      pull-requests: write
+      issues: write
+    uses: ./.github/workflows/pr-title-autofix.yml
+
   lint:
+    # The action fetches the current title after autofix finishes. Check it
+    # even if autofix failed or was skipped on a push.
+    needs: autofix
+    if: "!cancelled()"
     name: Validate Conventional Commit PR title
     runs-on: ubuntu-latest
     steps:

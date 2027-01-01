@@ -86,7 +86,7 @@ Adds the full GitHub templates bundle. Extends the default run or combines with 
   prefixes (`[WIP]`, `Draft:`, `Initial plan`) that agents often open PRs
   with. Enable as a required status check in branch protection — see the
   `--templates` next-step emitted at end of `/skill:init`.
-- `.github/workflows/pr-title-autofix.yml` — runs alongside the validator
+- `.github/workflows/pr-title-autofix.yml` — runs before validation on open, edit, and reopen
   in two passes, server-side using the repo's `GITHUB_TOKEN`: (1) strips
   placeholder prefixes and toggles the PR to draft; (2) normalizes a
   leading Conventional Commit type that was written without a colon or
